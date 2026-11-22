@@ -1,0 +1,32 @@
+# Credenciales y configuración local: nunca se versionan
+.env
+.env.*
+!.env.example
+
+# Datos generados (base de datos, renders, respaldos)
+data/
+*.db
+*.sqlite3
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node (si se usa alguna herramienta)
+node_modules/
+
+# Editor y sistema
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
