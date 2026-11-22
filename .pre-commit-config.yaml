@@ -1,0 +1,29 @@
+# Se ejecuta al hacer commit y solo si cambió código de version_1/backend.
+# Requiere el entorno virtual activo (version_1/backend/.venv) para encontrar ruff, mypy y pytest.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: python -m ruff format --check
+        language: system
+        types: [python]
+        files: ^version_1/backend/
+      - id: ruff-check
+        name: ruff check
+        entry: python -m ruff check
+        language: system
+        types: [python]
+        files: ^version_1/backend/
+      - id: mypy
+        name: mypy
+        entry: python -m mypy --config-file version_1/backend/pyproject.toml version_1/backend/app version_1/backend/tests version_1/backend/scripts version_1/backend/alembic
+        language: system
+        pass_filenames: false
+        files: ^version_1/backend/.*\.py$
+      - id: pytest
+        name: pytest
+        entry: python -m pytest version_1/backend
+        language: system
+        pass_filenames: false
+        files: ^version_1/backend/.*\.py$

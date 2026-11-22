@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Del plano al departamento · Portal inmobiliario</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Kumbh+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/cliente.css">
+</head>
+<body>
+  <!-- Login -->
+  <main class="login" id="login" hidden>
+    <section class="login-brand">
+      <span class="login-logo">Dkasa</span>
+      <svg class="login-plan" viewBox="0 0 400 300" aria-hidden="true">
+        <rect x="10" y="10" width="380" height="280"/>
+        <path d="M10 150 H150 M150 10 V150 M150 210 V290 M150 210 H260 M260 150 V290 M260 150 H390 M200 10 V80 M200 80 H260"/>
+        <path d="M60 150 a30 30 0 0 1 30 -30 M150 240 a26 26 0 0 0 -26 -26 M260 215 a26 26 0 0 1 26 -26"/>
+      </svg>
+      <div class="login-copy">
+        <h1>Del plano al departamento</h1>
+        <p>Muestra a tus clientes cómo se vería cada ambiente antes de comprar.</p>
+      </div>
+    </section>
+    <section class="login-panel">
+      <form id="login-form" novalidate>
+        <h2>Ingresa a tu cuenta</h2>
+        <label for="login-user">Usuario
+          <input id="login-user" name="user" autocomplete="username" autocapitalize="none" spellcheck="false">
+        </label>
+        <label for="login-pass">Contraseña
+          <input id="login-pass" name="pass" type="password" autocomplete="current-password">
+        </label>
+        <p class="login-error" id="login-error" role="alert" hidden></p>
+        <button class="btn btn-primary" type="submit">Ingresar</button>
+        <p class="login-note">Acceso de demostración. La sesión se mantiene en este navegador.</p>
+      </form>
+    </section>
+  </main>
+
+  <div id="app" hidden>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="logo" href="#planos">Dkasa</a>
+      <nav class="steps" aria-label="Pasos">
+        <a href="#planos" data-nav="planos" aria-label="Planos"><b>1</b><span>Planos</span></a>
+        <a href="#visualizar" data-nav="visualizar" aria-label="Visualizar"><b>2</b><span>Visualizar</span></a>
+        <a href="#clientes" data-nav="clientes" aria-label="Clientes"><b>3</b><span>Clientes</span></a>
+      </nav>
+      <span class="project-chip" id="project-chip"></span>
+      <div class="header-actions">
+        <span class="user-chip" id="user-chip"></span>
+        <button class="btn btn-ghost" id="btn-logout" type="button">Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Pantalla 1: carga de planos -->
+  <main class="wrap view" id="view-planos" hidden>
+    <section class="page-head">
+      <p class="tag" id="planos-tag"></p>
+      <h1>Planos del proyecto</h1>
+      <p class="lead">Sube los planos de cada tipología. El portal identifica los ambientes y sus medidas, y con eso arma las imágenes de cómo se vería cada departamento.</p>
+    </section>
+
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="file-input" accept="image/*,.pdf" multiple hidden>
+      <strong>Arrastra aquí los planos o haz clic para seleccionarlos</strong>
+      <span>Imágenes o PDF del tríptico</span>
+    </label>
+    <div id="new-uploads"></div>
+
+    <p class="banner-ok" id="upload-banner"></p>
+    <div id="typology-cards"></div>
+  </main>
+
+  <!-- Pantalla 2: visualización -->
+  <main class="wrap view" id="view-visualizar" hidden>
+    <section class="page-head">
+      <p class="tag">Del plano al departamento</p>
+      <h1>Así se vería por dentro</h1>
+      <div class="tabs typ-tabs" id="typ-tabs" role="tablist" aria-label="Tipologías"></div>
+    </section>
+
+    <div class="pubbar" id="pubbar" role="status" aria-live="polite">
+      <div class="pubbar-main">
+        <span class="state" id="pub-state"></span>
+        <span class="pubbar-meta" id="pub-meta"></span>
+        <span class="pubbar-where" id="pub-where"></span>
+        <button class="link-btn" id="pub-all-rooms" type="button">Incluir todas las paletas en todos los ambientes</button>
+        <a class="link-btn" id="pub-preview" href="#cliente">Ver como cliente</a>
+      </div>
+      <button class="btn btn-amber" id="btn-publish" type="button">Publicar cambios</button>
+    </div>
+
+    <section class="stage">
+      <div class="viewer">
+        <div class="tabs" id="room-tabs" role="tablist" aria-label="Ambientes"></div>
+        <div class="frame">
+          <div class="image" id="room-image"></div>
+          <span class="badge" id="image-badge"></span>
+          <span class="badge badge-right" id="image-size"></span>
+        </div>
+        <div class="options">
+          <div class="options-head">
+            <div>
+              <p class="options-title">Opciones de este ambiente</p>
+              <p class="options-hint">Una opción por paleta. Haz clic para verla y marca «Publicar» en las que verá el cliente.</p>
+            </div>
+            <div class="pub-tools">
+              <span id="pub-count"></span>
+              <button class="link-btn" id="pub-all" type="button">Incluir todas las paletas</button>
+              <button class="link-btn" id="pub-one" type="button">Solo la elegida</button>
+              <button class="link-btn" id="pub-none" type="button">Ninguna</button>
+            </div>
+          </div>
+          <p class="pub-note" id="pub-note" role="status" hidden></p>
+          <div class="option-list" id="option-list"></div>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <div id="use-block">
+          <h2>¿Cómo quieres usar este ambiente?</h2>
+          <div class="card-list" id="use-list"></div>
+        </div>
+        <h2>Paleta de colores</h2>
+        <div class="card-list" id="palette-list"></div>
+        <div class="panel-actions">
+          <button class="btn btn-ghost" id="btn-apply-all">Aplicar paleta a todo el departamento</button>
+          <button class="btn btn-ghost" id="btn-reset">Volver al estándar</button>
+        </div>
+        <div class="plan-mini">
+          <p id="plan-mini-label"></p>
+          <div id="plan-mini"></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="chat" aria-labelledby="chat-title">
+      <div class="chat-head">
+        <div>
+          <h2 id="chat-title">Crear una opción con el asistente</h2>
+          <p>Describe cómo quieres que se vea y elige dónde se aplica. La opción nueva queda guardada junto a las demás.</p>
+        </div>
+        <span class="chip-sim">Simulación · imágenes de ejemplo</span>
+      </div>
+      <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+      <form class="chat-form" id="chat-form">
+        <div class="chat-chips" aria-label="Ejemplos de pedido">
+          <button type="button" data-prompt="Necesito una opción más enfocada a una familia con un bebé">Familia con bebé</button>
+          <button type="button" data-prompt="Necesito una opción para una familia con hijos pequeños">Hijos pequeños</button>
+          <button type="button" data-prompt="Quiero un espacio para trabajar desde casa, con escritorio">Home office</button>
+          <button type="button" data-prompt="Quiero una opción pensada para recibir visitas, en tonos cálidos">Recibir visitas</button>
+        </div>
+        <div class="chat-compose">
+          <div class="chat-field">
+            <label for="chat-input">Tu pedido</label>
+            <textarea id="chat-input" rows="3" placeholder="Ej.: Necesito una opción más enfocada a una familia con un bebé"></textarea>
+          </div>
+          <div class="chat-side">
+            <label for="chat-scope">Aplicar a</label>
+            <select id="chat-scope"></select>
+            <button class="btn btn-primary" type="submit" id="chat-send">Crear opción</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- Pantalla 3: clientes y sus gustos -->
+  <main class="wrap view" id="view-clientes" hidden>
+    <section class="page-head">
+      <p class="tag">Seguimiento comercial</p>
+      <h1>Clientes</h1>
+      <p class="lead">Quién se registró, qué tipologías y paletas le gustaron y si siguen disponibles. Con eso armas un seguimiento a medida.</p>
+      <p class="banner-demo" id="cli-demo">Modo de prueba: los clientes y su actividad se guardan solo en este navegador. En la versión final se guardan en un servidor y se ven desde cualquier equipo.</p>
+    </section>
+
+    <section class="cli-block" aria-labelledby="stock-title">
+      <h2 id="stock-title">Disponibilidad por tipología</h2>
+      <p class="cli-hint">Márcala como agotada cuando se venda. El seguimiento solo ofrece lo que sigue disponible.</p>
+      <div class="stock-list" id="cli-stock"></div>
+    </section>
+
+    <section class="cli-block" id="cli-insights" aria-labelledby="ins-title"></section>
+
+    <section class="cli-block" aria-labelledby="list-title">
+      <div class="cli-head">
+        <h2 id="list-title">Registrados</h2>
+        <div class="cli-tools">
+          <label class="sr" for="cli-q">Buscar cliente</label>
+          <input id="cli-q" type="search" placeholder="Buscar por DNI, nombre, correo o celular" autocomplete="off">
+          <button class="btn btn-primary" id="cli-new" type="button">Registrar cliente</button>
+        </div>
+      </div>
+      <div id="cli-list"></div>
+      <p class="cli-samples" id="cli-samples"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Las imágenes son referenciales. Las medidas por ambiente son aproximadas y se estimaron a partir de los planos; no reemplazan a los planos oficiales del proyecto.</p>
+    </div>
+  </footer>
+
+  <dialog id="publish-dialog" aria-labelledby="pd-title">
+    <div class="sent">
+      <h3 id="pd-title">Publicar cambios · <span id="pd-typ"></span></h3>
+      <p>Esto es lo que verá el cliente a partir de ahora.</p>
+      <ul class="dialog-summary" id="pd-list"></ul>
+      <p class="pd-warn" id="pd-warn" hidden></p>
+      <p class="pd-note" id="pd-note"></p>
+      <p class="login-error" id="pd-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="pd-cancel">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="pd-confirm">Publicar ahora</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="cd" id="cli-detail" aria-labelledby="cd-title">
+    <div class="cd-shell">
+      <header class="cd-head">
+        <div><p class="tag" id="cd-sub"></p><h2 id="cd-title"></h2></div>
+        <button class="btn btn-ghost" id="cd-close" type="button">Cerrar</button>
+      </header>
+      <div class="cd-body" id="cd-body"></div>
+    </div>
+  </dialog>
+  </div>
+
+  <!-- Versión para el cliente (#cliente): no pide inicio de sesión -->
+  <div id="client" class="cl" hidden>
+    <div class="cl-preview" id="cl-preview" hidden>
+      <span>Vista previa del agente: así lo ve el cliente.</span>
+      <span class="cl-active" id="cl-active"></span>
+      <button type="button" id="cl-test-reg">Probar el registro</button>
+      <button type="button" id="cl-reset">Dejar de ver como este cliente</button>
+      <a href="#visualizar">Volver al panel</a>
+    </div>
+
+    <header class="cl-top">
+      <div class="cl-wrap cl-top-row">
+        <a class="cl-logo" href="#cliente" data-cl-scroll="cl-inicio" aria-label="Dkasa, ir al inicio">Dkasa</a>
+        <nav class="cl-nav" aria-label="Secciones">
+          <button type="button" data-cl-scroll="cl-departamentos">Departamentos</button>
+          <button type="button" data-cl-scroll="cl-ubicacion">Visítanos</button>
+        </nav>
+        <span class="cl-hello" id="cl-hello" hidden></span>
+        <button class="cl-favbtn" id="cl-favs" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.6-9.4C1 8 2.8 4.5 6.3 4.5c2.1 0 3.6 1.1 4.4 2.3.4.6 1.2.6 1.6 0 .8-1.2 2.3-2.3 4.4-2.3 3.5 0 5.3 3.5 3.9 6.6-2.1 4.7-9.6 9.4-9.6 9.4z"/></svg>
+          <span>Mis favoritas</span><b id="cl-favs-n">0</b>
+        </button>
+        <button class="cl-btn cl-btn--sm cl-top-cta" type="button" data-cl-scroll="cl-departamentos">Ver departamentos</button>
+      </div>
+    </header>
+
+    <main id="cl-inicio">
+      <section class="cl-hero" aria-label="Magna">
+        <img src="assets/proyecto/fachada.jpg" alt="Fachada del edificio Magna al atardecer, en la Av. Tacna" fetchpriority="high">
+        <div class="cl-hero-shade"></div>
+        <div class="cl-wrap cl-hero-copy">
+          <div class="cl-hero-row">
+            <div>
+              <p class="cl-eyebrow">En construcción · San Miguel</p>
+              <h1>Magna</h1>
+              <p class="cl-hero-sub" id="cl-hero-sub"></p>
+              <div class="cl-hero-cta">
+                <button class="cl-btn" type="button" data-cl-scroll="cl-departamentos">Elige tu departamento</button>
+                <a class="cl-btn cl-btn--light" id="cl-hero-maps" href="#" target="_blank" rel="noopener">Cómo llegar</a>
+              </div>
+            </div>
+            <div class="cl-price">
+              <small>Desde</small>
+              <strong id="cl-hero-price"></strong>
+              <span>Precio referencial</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cl-facts" aria-label="Datos del proyecto">
+        <div class="cl-wrap"><div class="cl-facts-grid" id="cl-facts-grid"></div></div>
+      </section>
+
+      <section class="cl-deptos" id="cl-departamentos" style="background:var(--bg)">
+        <div class="cl-wrap">
+          <div class="cl-deptos-head">
+            <p class="cl-eyebrow">Tipologías</p>
+            <h2>Elige tu departamento</h2>
+            <p class="cl-lead">Entra a cada tipología, recorre sus ambientes y mira cómo se vería con distintas paletas de color.</p>
+          </div>
+          <div class="cl-cards" id="cl-cards"></div>
+        </div>
+      </section>
+
+      <section class="cl-visit" id="cl-ubicacion">
+        <div class="cl-wrap cl-visit-grid">
+          <div>
+            <p class="cl-eyebrow">Visítanos</p>
+            <h2>Conoce Magna en la sala de ventas</h2>
+            <p class="cl-lead">Te atendemos todos los días en la Av. Tacna 650. Ven con tu selección de ambientes y resolvemos tus dudas.</p>
+            <div class="cl-visit-cta">
+              <a class="cl-btn" id="cl-maps" href="#" target="_blank" rel="noopener">Ver en Google Maps</a>
+              <a class="cl-btn cl-btn--light" id="cl-waze" href="#" target="_blank" rel="noopener">Abrir en Waze</a>
+            </div>
+          </div>
+          <div class="cl-info" id="cl-info"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="cl-foot">
+      <div class="cl-wrap cl-foot-row">
+        <a class="cl-logo" href="#cliente" data-cl-scroll="cl-inicio">Dkasa</a>
+        <p>Proyecto Magna, Av. Tacna 650, San Miguel. Las imágenes de los ambientes son ilustraciones referenciales y pueden variar. Las áreas, los precios y la disponibilidad son referenciales y están sujetos a cambio sin previo aviso. <a href="#planos">Acceso para asesores</a></p>
+      </div>
+    </footer>
+
+    <!-- Mis favoritas: resumen por tipología y enlace personal -->
+    <dialog class="fv" id="fv" aria-labelledby="fv-title">
+      <div class="fv-shell">
+        <header class="ex-head">
+          <div>
+            <p class="ex-eyebrow">Magna</p>
+            <h2 id="fv-title">Mis favoritas</h2>
+          </div>
+          <button class="ex-iconbtn" id="fv-close" type="button" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Cerrar</span>
+          </button>
+        </header>
+        <div class="fv-body" id="fv-body"></div>
+      </div>
+    </dialog>
+
+    <!-- Explorador: ventana grande para ver cada opción -->
+    <dialog class="ex" id="ex" aria-labelledby="ex-title">
+      <div class="ex-shell">
+        <header class="ex-head">
+          <div>
+            <p class="ex-eyebrow" id="ex-eyebrow"></p>
+            <h2 id="ex-title"></h2>
+          </div>
+          <div class="ex-headbtns">
+            <button class="ex-iconbtn" id="ex-cinema" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Ampliar</span>
+            </button>
+            <button class="ex-iconbtn" id="ex-close" type="button" aria-label="Cerrar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Cerrar</span>
+            </button>
+          </div>
+        </header>
+        <div class="ex-body">
+          <section class="ex-stage" aria-label="Opción elegida">
+            <nav class="ex-rooms" id="ex-rooms" aria-label="Ambientes"></nav>
+            <div class="ex-figure" id="ex-figure">
+              <div class="ex-frame">
+              <div class="ex-img" id="ex-img"></div>
+              <button class="ex-heart" id="ex-heart" type="button" aria-pressed="false" aria-label="Marcar como favorita"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.6-9.4C1 8 2.8 4.5 6.3 4.5c2.1 0 3.6 1.1 4.4 2.3.4.6 1.2.6 1.6 0 .8-1.2 2.3-2.3 4.4-2.3 3.5 0 5.3 3.5 3.9 6.6-2.1 4.7-9.6 9.4-9.6 9.4z"/></svg></button>
+              <button class="ex-nav ex-prev" id="ex-prev" type="button" aria-label="Opción anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <button class="ex-nav ex-next" id="ex-next" type="button" aria-label="Opción siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+              <div class="ex-caption" aria-live="polite">
+                <div><strong id="ex-opt"></strong><span id="ex-optsub"></span></div>
+                <span class="ex-count" id="ex-count"></span>
+              </div>
+              </div>
+            </div>
+            <div class="ex-strip" id="ex-strip" role="group" aria-label="Opciones de este ambiente"></div>
+          </section>
+          <aside class="ex-side">
+            <div>
+              <h3>Este ambiente</h3>
+              <dl class="ex-dl" id="ex-dl"></dl>
+              <p class="ex-note" id="ex-note" style="margin:8px 0 0;font-size:12px;color:var(--text-2)"></p>
+            </div>
+            <button class="ex-fav" id="ex-fav" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.6-9.4C1 8 2.8 4.5 6.3 4.5c2.1 0 3.6 1.1 4.4 2.3.4.6 1.2.6 1.6 0 .8-1.2 2.3-2.3 4.4-2.3 3.5 0 5.3 3.5 3.9 6.6-2.1 4.7-9.6 9.4-9.6 9.4z"/></svg>
+              <span id="ex-fav-text">Me gusta esta opción</span>
+            </button>
+            <div class="ex-sel">
+              <h3>Mi selección</h3>
+              <ul id="ex-sel"></ul>
+              <div class="ex-share">
+                <button class="cl-btn cl-btn--ghost" id="ex-copy" type="button" aria-disabled="true">Copiar mi selección</button>
+                <a class="cl-btn" id="ex-wa" href="#" target="_blank" rel="noopener" aria-disabled="true">Enviar por WhatsApp</a>
+              </div>
+              <p class="ex-copied" id="ex-copied" role="status"></p>
+            </div>
+            <div class="ex-plan" id="ex-plan"></div>
+          </aside>
+        </div>
+      </div>
+    </dialog>
+  </div>
+
+  <div class="cl-toast" id="cl-toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Registro de clientes (lo abre el cliente o el agente) -->
+  <dialog class="rg" id="reg" aria-labelledby="reg-title">
+    <form class="rg-form" id="reg-form" novalidate>
+      <p class="rg-brand">Dkasa <span>· Magna</span></p>
+      <h2 id="reg-title">Guarda tus favoritas y sigue desde casa</h2>
+      <p class="rg-lead" id="reg-lead"></p>
+      <div class="rg-grid">
+        <label class="rg-full">DNI
+          <input class="rg-in" id="reg-dni" name="dni" inputmode="numeric" maxlength="8" autocomplete="off" aria-describedby="reg-hint reg-err-dni">
+          <small class="rg-hint" id="reg-hint"></small>
+          <small class="rg-err" id="reg-err-dni"></small>
+        </label>
+        <label>Nombre
+          <input class="rg-in" id="reg-nombre" name="nombre" autocomplete="given-name" aria-describedby="reg-err-nombre">
+          <small class="rg-err" id="reg-err-nombre"></small>
+        </label>
+        <label>Apellido
+          <input class="rg-in" id="reg-apellido" name="apellido" autocomplete="family-name" aria-describedby="reg-err-apellido">
+          <small class="rg-err" id="reg-err-apellido"></small>
+        </label>
+        <label>Correo electrónico
+          <input class="rg-in" id="reg-email" name="email" type="email" autocomplete="email" inputmode="email" aria-describedby="reg-err-email">
+          <small class="rg-err" id="reg-err-email"></small>
+        </label>
+        <label>Celular
+          <input class="rg-in" id="reg-celular" name="celular" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="reg-err-celular">
+          <small class="rg-err" id="reg-err-celular"></small>
+        </label>
+      </div>
+      <label class="rg-check">
+        <input type="checkbox" id="reg-ok" name="ok" aria-describedby="reg-err-ok">
+        <span id="reg-ok-text">Acepto el tratamiento de mis datos personales para recibir información sobre Magna.</span>
+      </label>
+      <small class="rg-err" id="reg-err-ok"></small>
+      <button class="cl-btn" type="submit" id="reg-submit">Entrar y ver departamentos</button>
+      <button class="rg-skip" id="reg-skip" type="button" hidden>Solo quiero mirar</button>
+      <p class="rg-note" id="reg-note">Tus datos y tus favoritas se guardan en este dispositivo.</p>
+    </form>
+    <div class="rg-done" id="reg-done" hidden>
+      <p class="rg-brand">Dkasa <span>· Magna</span></p>
+      <h2>¡Listo, <span id="reg-hello"></span>!</h2>
+      <p class="rg-lead" id="reg-done-text"></p>
+      <div class="rg-linkbox">
+        <label for="reg-link">Enlace único</label>
+        <input class="rg-in" id="reg-link" readonly>
+        <div class="rg-linkbtns">
+          <button class="cl-btn cl-btn--ghost" id="reg-copy" type="button">Copiar enlace</button>
+          <a class="cl-btn cl-btn--ghost" id="reg-mail" href="#">Enviar por correo</a>
+          <a class="cl-btn cl-btn--ghost" id="reg-wa" href="#" target="_blank" rel="noopener" hidden>Enviar por WhatsApp</a>
+        </div>
+      </div>
+      <p class="rg-sim" id="reg-sim">Modo de prueba: el enlace solo abre en este dispositivo.</p>
+      <button class="cl-btn" id="reg-go" type="button">Ver departamentos</button>
+    </div>
+  </dialog>
+
+  <script src="js/data.js"></script>
+  <script src="js/illustrations.js"></script>
+  <script src="js/assistant.js"></script>
+  <script src="js/publicacion.js"></script>
+  <script src="js/clientes.js"></script>
+  <script src="js/cliente.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

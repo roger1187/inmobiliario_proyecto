@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dkasa-portal"
+version = "0.1.0"
+description = "Portal inmobiliario de Dkasa (proyecto Magna): API y servidor del frontend."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",              # framework web y documentación OpenAPI
+    "uvicorn[standard]",    # servidor ASGI
+    "pydantic-settings",    # configuración tipada desde .env
+    "sqlalchemy>=2.0",      # acceso a datos (SQLite hoy, PostgreSQL mañana)
+    "alembic",              # migraciones del esquema
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "httpx2",               # cliente HTTP que usa TestClient de FastAPI/Starlette
+    "ruff",
+    "mypy",
+    "pre-commit",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "D", "SIM"]
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]  # la carpeta alembic/ local no es el paquete
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+"alembic/**" = ["D"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+python_version = "3.12"
+mypy_path = "$MYPY_CONFIG_FILE_DIR"
+explicit_package_bases = true
+exclude = ["^\\.venv/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=app --cov-report=term-missing"

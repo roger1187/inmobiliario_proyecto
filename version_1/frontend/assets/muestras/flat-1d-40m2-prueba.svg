@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" width="960" height="700" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <pattern id="wood" width="60" height="14" patternUnits="userSpaceOnUse">
+      <rect width="60" height="14" fill="#CBA77C"/>
+      <path d="M0 13.5H60" stroke="#B8935F" stroke-width="1"/>
+      <path d="M30 0V14" stroke="#BF9B6D" stroke-width="1"/>
+    </pattern>
+    <pattern id="tile" width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect width="40" height="40" fill="#E9DFCC"/>
+      <path d="M0 0H40V40" stroke="#D5C8AE" stroke-width="1" fill="none"/>
+    </pattern>
+    <pattern id="tileb" width="30" height="30" patternUnits="userSpaceOnUse">
+      <rect width="30" height="30" fill="#CDD3D7"/>
+      <path d="M0 0H30V30" stroke="#B5BDC2" stroke-width="1" fill="none"/>
+    </pattern>
+  </defs>
+  <rect width="960" height="700" fill="#FFFFFF"/>
+
+  <!-- Pisos -->
+  <rect x="80" y="300" width="460" height="280" fill="url(#wood)"/>
+  <rect x="80" y="80" width="320" height="220" fill="url(#tile)"/>
+  <rect x="400" y="80" width="140" height="220" fill="url(#wood)"/>
+  <rect x="540" y="80" width="340" height="320" fill="url(#wood)"/>
+  <rect x="540" y="400" width="200" height="180" fill="url(#tileb)"/>
+  <rect x="740" y="400" width="140" height="180" fill="url(#tileb)"/>
+
+  <!-- Alfombra de la sala -->
+  <rect x="110" y="396" width="270" height="176" rx="8" fill="#E6DFD4" opacity=".92"/>
+
+  <!-- Cocina -->
+  <g stroke="#9A958E" stroke-width="1.5">
+    <rect x="86" y="86" width="308" height="50" fill="#B9B4AD"/>
+    <rect x="86" y="136" width="50" height="150" fill="#B9B4AD"/>
+    <rect x="190" y="240" width="200" height="48" fill="#B9B4AD"/>
+  </g>
+  <rect x="200" y="96" width="70" height="30" fill="#2A2A2A"/>
+  <g fill="#555"><circle cx="218" cy="105" r="7"/><circle cx="252" cy="105" r="7"/><circle cx="218" cy="118" r="7"/><circle cx="252" cy="118" r="7"/></g>
+  <rect x="290" y="96" width="70" height="30" fill="#D5DADD" stroke="#9AA3A8" stroke-width="1.5"/>
+  <ellipse cx="325" cy="111" rx="24" ry="9" fill="#BFC7CC"/>
+  <rect x="92" y="222" width="38" height="58" fill="#ECECEC" stroke="#A8A8A8" stroke-width="1.5"/>
+  <g fill="#A8794A"><circle cx="230" cy="312" r="16"/><circle cx="290" cy="312" r="16"/><circle cx="350" cy="312" r="16"/></g>
+
+  <!-- Entrada -->
+  <rect x="496" y="186" width="34" height="88" fill="#A8794A"/>
+  <rect x="420" y="72" width="90" height="16" fill="#CBA77C"/>
+  <path d="M420 80V170" stroke="#7A7A7A" stroke-width="3"/>
+  <path d="M510 80A90 90 0 0 1 420 170" stroke="#9A9A9A" stroke-width="1.5" fill="none"/>
+
+  <!-- Sala -->
+  <rect x="144" y="508" width="244" height="68" rx="10" fill="#9AA1A7"/>
+  <rect x="150" y="556" width="232" height="18" rx="6" fill="#7E858B"/>
+  <rect x="150" y="508" width="16" height="50" rx="6" fill="#868D93"/>
+  <rect x="366" y="508" width="16" height="50" rx="6" fill="#868D93"/>
+  <rect x="200" y="436" width="132" height="58" rx="6" fill="#A8794A" stroke="#8D6238" stroke-width="1.5"/>
+  <rect x="108" y="440" width="62" height="62" rx="14" fill="#B58A5C"/>
+
+  <!-- Comedor -->
+  <rect x="410" y="342" width="110" height="80" rx="6" fill="#A8794A" stroke="#8D6238" stroke-width="1.5"/>
+  <g fill="#5F6368"><rect x="424" y="308" width="30" height="28" rx="5"/><rect x="476" y="308" width="30" height="28" rx="5"/><rect x="424" y="428" width="30" height="28" rx="5"/><rect x="476" y="428" width="30" height="28" rx="5"/></g>
+
+  <!-- Dormitorio -->
+  <rect x="660" y="88" width="160" height="14" fill="#6F4E32"/>
+  <rect x="660" y="100" width="160" height="180" rx="6" fill="#F2F2F0" stroke="#CFCFCF" stroke-width="1.5"/>
+  <rect x="660" y="172" width="160" height="108" rx="4" fill="#D9DCDF" stroke="#C2C6CA" stroke-width="1"/>
+  <rect x="672" y="112" width="62" height="34" rx="8" fill="#FFFFFF" stroke="#D9D9D9"/>
+  <rect x="746" y="112" width="62" height="34" rx="8" fill="#FFFFFF" stroke="#D9D9D9"/>
+  <rect x="622" y="92" width="32" height="32" rx="3" fill="#A8794A"/>
+  <rect x="826" y="92" width="32" height="32" rx="3" fill="#A8794A"/>
+  <rect x="548" y="100" width="46" height="190" fill="#8A8F94" stroke="#6B7075" stroke-width="1.5"/>
+  <g stroke="#6B7075" stroke-width="1.2"><path d="M548 140H594M548 180H594M548 220H594M548 260H594"/></g>
+
+  <!-- Baño -->
+  <rect x="650" y="408" width="84" height="84" fill="#DDE6EA" stroke="#8FA3AE" stroke-width="2"/>
+  <path d="M650 408L734 492" stroke="#B3C4CC" stroke-width="1.5"/>
+  <circle cx="692" cy="450" r="6" fill="#9FB1B9"/>
+  <rect x="566" y="550" width="38" height="24" rx="4" fill="#FFFFFF" stroke="#B5B5B5" stroke-width="1.5"/>
+  <ellipse cx="585" cy="528" rx="18" ry="22" fill="#FFFFFF" stroke="#B5B5B5" stroke-width="1.5"/>
+  <rect x="640" y="530" width="84" height="44" rx="6" fill="#F4F4F4" stroke="#B5B5B5" stroke-width="1.5"/>
+  <ellipse cx="682" cy="552" rx="26" ry="14" fill="#DDE3E6" stroke="#B5B5B5"/>
+
+  <!-- Lavandería -->
+  <rect x="782" y="500" width="78" height="72" rx="4" fill="#F0F0F0" stroke="#A8A8A8" stroke-width="1.5"/>
+  <circle cx="821" cy="536" r="24" fill="#C6D3DA" stroke="#9AA9B1" stroke-width="2"/>
+
+  <!-- Muros: exteriores gruesos, interiores medios -->
+  <g stroke="#5E6064" stroke-linecap="square" fill="none">
+    <rect x="80" y="80" width="800" height="500" stroke-width="16"/>
+    <g stroke-width="9">
+      <path d="M540 80V300M540 380V440M540 520V580"/>
+      <path d="M540 400H760M850 400H880"/>
+      <path d="M740 400V580"/>
+    </g>
+  </g>
+
+  <!-- Ventanas -->
+  <g fill="#BFE0F0" stroke="#FFFFFF" stroke-width="2">
+    <rect x="200" y="573" width="200" height="14"/>
+    <rect x="73" y="380" width="14" height="120"/>
+    <rect x="873" y="150" width="14" height="150"/>
+    <rect x="150" y="73" width="170" height="14"/>
+  </g>
+
+  <!-- Puertas -->
+  <g stroke="#7A7A7A" stroke-width="3" fill="none">
+    <path d="M540 300H620M540 440H620M760 400V490"/>
+  </g>
+  <g stroke="#9A9A9A" stroke-width="1.5" fill="none">
+    <path d="M620 300A80 80 0 0 1 540 380"/>
+    <path d="M620 440A80 80 0 0 1 540 520"/>
+    <path d="M850 400A90 90 0 0 1 760 490"/>
+  </g>
+
+  <!-- Cotas -->
+  <g stroke="#6B6B6B" stroke-width="1.5" fill="none"><path d="M80 52H880M80 44V60M880 44V60M52 80V580M44 80H60M44 580H60"/></g>
+  <g fill="#444" font-size="18" text-anchor="middle">
+    <rect x="450" y="40" width="80" height="22" fill="#fff" stroke="none"/>
+    <text x="480" y="57">8,00 m</text>
+    <text x="30" y="335" transform="rotate(-90 30 335)">5,00 m</text>
+  </g>
+
+  <text x="480" y="650" text-anchor="middle" font-size="24" font-weight="700" fill="#2B2B2B">Flat 1 dormitorio · 40 m²</text>
+  <text x="480" y="678" text-anchor="middle" font-size="15" fill="#777">Plano ficticio para pruebas</text>
+</svg>
