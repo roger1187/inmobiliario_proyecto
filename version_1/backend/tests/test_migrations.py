@@ -8,7 +8,7 @@ from app.config import Settings
 from app.infrastructure.db.engine import create_db_engine
 from tests.conftest import alembic_config
 
-CATALOG_TABLES = {
+TABLES = {
     "real_estate_agencies",
     "projects",
     "typologies",
@@ -16,6 +16,10 @@ CATALOG_TABLES = {
     "rooms",
     "palettes",
     "room_uses",
+    "roles",
+    "users",
+    "user_sessions",
+    "audit_log",
 }
 INSERT_AGENCY = "INSERT INTO real_estate_agencies (slug, name) VALUES ('a', 'A')"
 INSERT_PROJECT = (
@@ -31,10 +35,10 @@ def test_upgrade_creates_the_catalog_tables_and_downgrade_removes_them(settings:
     engine = create_db_engine(settings.database_url)
 
     command.upgrade(config, "head")
-    assert set(inspect(engine).get_table_names()) >= CATALOG_TABLES
+    assert set(inspect(engine).get_table_names()) >= TABLES
 
     command.downgrade(config, "base")
-    assert not CATALOG_TABLES & set(inspect(engine).get_table_names())
+    assert not TABLES & set(inspect(engine).get_table_names())
     engine.dispose()
 
 

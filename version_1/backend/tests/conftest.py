@@ -56,6 +56,12 @@ def seeded_settings(migrated_settings: Settings, db_session: Session) -> Setting
 
 
 @pytest.fixture
+def seeded_db(seeded_settings: Settings, db_session: Session) -> Session:
+    """Sesión sobre la base migrada y con el catálogo cargado (incluye a Dkasa)."""
+    return db_session
+
+
+@pytest.fixture
 def client(settings: Settings) -> Iterator[TestClient]:
     """Cliente HTTP con la aplicación completa sobre una base sin migrar."""
     with TestClient(create_app(settings)) as test_client:

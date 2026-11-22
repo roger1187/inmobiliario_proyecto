@@ -13,6 +13,7 @@ dependencies = [
     "pydantic-settings",    # configuración tipada desde .env
     "sqlalchemy>=2.0",      # acceso a datos (SQLite hoy, PostgreSQL mañana)
     "alembic",              # migraciones del esquema
+    "argon2-cffi",          # hash seguro de claves de usuarios
 ]
 
 [project.optional-dependencies]

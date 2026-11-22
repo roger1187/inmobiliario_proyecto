@@ -16,3 +16,17 @@ class RoomKind(StrEnum):
     BANO = "bano"
     TERRAZA = "terraza"
     ESTAR = "estar"
+
+
+class RoleCode(StrEnum):
+    """Rol de un usuario del sistema. Hoy solo existe el agente inmobiliario."""
+
+    REAL_ESTATE_AGENT = "real_estate_agent"
+
+
+class AuditAction(StrEnum):
+    """Acción registrada en la bitácora ``audit_log`` (solo se agregan filas)."""
+
+    LOGIN = "login"
+    LOGOUT = "logout"
+    LOGIN_FAILED = "login_failed"

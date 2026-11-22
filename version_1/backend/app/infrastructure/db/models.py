@@ -1,11 +1,21 @@
-"""Modelos ORM del catálogo (reemplazan a ``js/data.js`` del mockup)."""
+"""Modelos ORM: catálogo (reemplaza a ``js/data.js`` del mockup), usuarios y bitácora."""
 
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, String, UniqueConstraint, func
+from sqlalchemy import (
+    JSON,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.domain.enums import RoomKind
+from app.domain.enums import AuditAction, RoomKind
 from app.infrastructure.db.base import Base
 
 ROOM_KIND_VALUES = ", ".join(f"'{kind.value}'" for kind in RoomKind)
@@ -173,3 +183,78 @@ class RoomUseModel(TimestampMixin, Base):
     description: Mapped[str] = mapped_column(String(200))
     scene: Mapped[str] = mapped_column(String(40))
     sort_order: Mapped[int]
+
+
+class RoleModel(TimestampMixin, Base):
+    """Rol de un usuario. Hoy solo existe ``real_estate_agent`` (se carga en la migración)."""
+
+    __tablename__ = "roles"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(40), unique=True)
+    name: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str] = mapped_column(String(200))
+
+
+class UserModel(TimestampMixin, Base):
+    """Usuario que inicia sesión (agente inmobiliario de una inmobiliaria)."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    role_id: Mapped[int] = mapped_column(ForeignKey("roles.id", ondelete="RESTRICT"))
+    agency_id: Mapped[int] = mapped_column(
+        ForeignKey("real_estate_agencies.id", ondelete="RESTRICT")
+    )
+    username: Mapped[str] = mapped_column(String(40), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    display_name: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str | None] = mapped_column(String(200))
+    is_active: Mapped[bool] = mapped_column(default=True)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    role: Mapped[RoleModel] = relationship()
+    agency: Mapped[RealEstateAgencyModel] = relationship()
+
+
+class UserSessionModel(Base):
+    """Sesión de un usuario. Guarda el hash del token de la cookie, nunca el token."""
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ip_masked: Mapped[str | None] = mapped_column(String(45))
+    user_agent: Mapped[str | None] = mapped_column(String(300))
+
+
+class AuditLogModel(Base):
+    """Bitácora de cambios: quién hizo qué y en qué sesión. Solo se agregan filas."""
+
+    __tablename__ = "audit_log"
+    __table_args__ = (
+        CheckConstraint(
+            "action IN ({})".format(", ".join(f"'{action.value}'" for action in AuditAction)),
+            name="action",
+        ),
+        Index("ix_audit_log_user_id_created_at", "user_id", "created_at"),
+        Index("ix_audit_log_session_id", "session_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    session_id: Mapped[int | None] = mapped_column(
+        ForeignKey("user_sessions.id", ondelete="RESTRICT")
+    )
+    action: Mapped[str] = mapped_column(String(40))
+    entity: Mapped[str | None] = mapped_column(String(60))
+    entity_id: Mapped[str | None] = mapped_column(String(60))
+    detail_json: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

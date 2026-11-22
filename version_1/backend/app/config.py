@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import field_validator, model_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -40,6 +40,8 @@ class Settings(BaseSettings):
         database_url: URL de la base de datos; las rutas SQLite relativas se
             interpretan respecto a ``version_1/``.
         log_level: nivel de logging.
+        initial_agent_username: usuario del primer agente (lo usa ``scripts.create_agent``).
+        initial_agent_password: clave del primer agente; nunca se muestra en logs.
     """
 
     model_config = SettingsConfigDict(
@@ -56,6 +58,8 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:8000"]
     database_url: str = "sqlite:///./data/portal.db"
     log_level: str = "INFO"
+    initial_agent_username: str = ""
+    initial_agent_password: SecretStr = SecretStr("")
 
     @field_validator("cors_origins", mode="before")
     @classmethod
