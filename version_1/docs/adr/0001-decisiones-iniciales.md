@@ -30,8 +30,15 @@ Cambiar cualquiera de estas decisiones no exige reescribir capas: los adaptadore
 
 ## Decisiones propias de H1
 - **Solo el catálogo:** `0001_catalogo` crea las 6 tablas del catálogo. Las demás tablas (clientes, publicaciones, renders…) llegan con su hito, cada una en su propia migración.
-- **Columnas añadidas a `projects`** respecto al esquema del prompt, para que el catálogo salga idéntico a `data.js`: `agency`, `bedrooms_label` (el texto "1 a 3") y `registration_required`. También `sort_order` en tipologías, ambientes, paletas y usos, porque el orden se muestra tal cual.
+- **Columnas añadidas a `projects`** respecto al esquema del prompt, para que el catálogo salga idéntico a `data.js`: `bedrooms_label` (el texto "1 a 3") y `registration_required`. También `sort_order` en tipologías, ambientes, paletas y usos, porque el orden se muestra tal cual.
 - **El campo `agent` de `PROJECT` no está en la API:** era un texto de relleno (`[NOMBRE DEL ASESOR]`) que ningún script usa; en el producto el asesor sale del agente con sesión (H2). La prueba de equivalencia lo excluye de forma explícita.
 - **Fuente del seed:** `scripts/seed.py` lee `js/data.js` del mockup (con `scripts/js_catalog.py`, que convierte el literal JavaScript a JSON). Si algún día se retira el mockup, el catálogo se pasa a un JSON propio.
 - **Frontend:** `data.js` se eliminó de `version_1/frontend`. `js/main.js` (módulo ES) pide el catálogo, lo publica como los globales `PROJECT`, `TYPOLOGIES`, `USES` y `PALETTES` y carga en orden los scripts clásicos. Mientras tanto se ve "Cargando…"; si falla, el mensaje del error con un botón para reintentar. El resto de archivos sigue como scripts clásicos hasta que empiecen a llamar a la API (H2 y H3), que es cuando conviene convertirlos a módulos.
 - **Lint:** se ignora la regla `N818` de ruff, porque el prompt fija nombres de errores de dominio sin sufijo `Error` (`ClientAlreadyRegistered`, `InvalidDni`…).
+
+## Inmobiliaria como entidad propia (migración `0002`)
+- **Tabla `real_estate_agencies`** (todo en inglés): `slug` único, `name`, `legal_name`, `tax_id`, `website_url`, `contact_email`, `contact_phone`, `address`, `brand_primary_color`, `brand_secondary_color` y las marcas de tiempo. Una inmobiliaria tiene varios proyectos (`projects.agency_id`, obligatorio, `ON DELETE RESTRICT`: no se puede borrar una inmobiliaria que aún tiene proyectos).
+- **Reemplaza** a la columna de texto `projects.agency`. La migración conserva los datos: cada nombre ya escrito en `projects` pasa a ser una fila de la nueva tabla, y el `downgrade` lo devuelve a texto.
+- **Datos de Dkasa:** solo se cargan los que se conocen por su sitio público (nombre, <https://www.dkasa.com.pe> y los colores de marca). Razón social, RUC, correo, teléfono y dirección de oficina quedan vacíos (`NULL`) hasta que Dkasa los confirme; no se inventan.
+- **La API no cambia:** `project.agency` sigue siendo el nombre ("Dkasa"), como en `data.js`.
+- **El seed** recibe los datos de la inmobiliaria con la clave `AGENCY` (constante `DKASA_AGENCY` en `scripts/seed.py`) y actualiza la fila existente en vez de duplicarla; al reemplazar el catálogo no se borra la inmobiliaria.

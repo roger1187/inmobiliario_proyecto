@@ -5,8 +5,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.infrastructure.db.catalog_seeder import CatalogSeeder
-from app.infrastructure.db.models import RoomModel, RoomUseModel
+from app.infrastructure.db.models import (
+    ProjectModel,
+    RealEstateAgencyModel,
+    RoomModel,
+    RoomUseModel,
+)
 from scripts.js_catalog import load_js_catalog
+from scripts.seed import load_seed_document
 from tests.conftest import MOCKUP_DATA_JS
 
 # El asesor del mockup es un texto de relleno: en el producto sale del agente con sesión (H2).
@@ -57,7 +63,7 @@ def test_catalog_without_seed_answers_503_with_the_standard_error(
 
 
 def test_seeding_twice_replaces_the_catalog_without_duplicates(db_session: Session) -> None:
-    document = _mockup_catalog()
+    document = load_seed_document(MOCKUP_DATA_JS)
     with db_session.begin():
         first = CatalogSeeder(db_session).seed(document)
     with db_session.begin():
@@ -67,3 +73,30 @@ def test_seeding_twice_replaces_the_catalog_without_duplicates(db_session: Sessi
     assert (first.typologies, first.palettes) == (3, 7)
     assert db_session.scalar(select(func.count()).select_from(RoomModel)) == first.rooms
     assert db_session.scalar(select(func.count()).select_from(RoomUseModel)) == first.room_uses
+
+
+def test_seed_stores_dkasa_and_links_it_to_the_project(db_session: Session) -> None:
+    with db_session.begin():
+        CatalogSeeder(db_session).seed(load_seed_document(MOCKUP_DATA_JS))
+
+    agency = db_session.scalars(select(RealEstateAgencyModel)).one()
+    project = db_session.scalars(select(ProjectModel)).one()
+
+    assert (agency.slug, agency.name) == ("dkasa", "Dkasa")
+    assert agency.website_url == "https://www.dkasa.com.pe"
+    assert agency.brand_primary_color == "#C10230"
+    assert agency.tax_id is None  # pendiente de validar con Dkasa: no se inventa
+    assert project.agency_id == agency.id
+    assert agency.projects == [project]
+
+
+def test_seeding_again_updates_the_same_agency_instead_of_duplicating_it(
+    db_session: Session,
+) -> None:
+    document = load_seed_document(MOCKUP_DATA_JS)
+    with db_session.begin():
+        CatalogSeeder(db_session).seed(document)
+    with db_session.begin():
+        CatalogSeeder(db_session).seed(document)
+
+    assert db_session.scalar(select(func.count()).select_from(RealEstateAgencyModel)) == 1

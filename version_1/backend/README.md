@@ -39,7 +39,7 @@ Para que se ejecuten solas al hacer commit: `pre-commit install` (desde la raíz
 | `app/application/` | Servicios (hoy `CatalogService`) |
 | `app/core/` | Logging con identificador por petición y dependencias comunes |
 | `app/infrastructure/db/` | Motor SQLAlchemy (SQLite con `foreign_keys` y WAL), modelos ORM, repositorio y cargador (`CatalogSeeder`) del catálogo |
-| `alembic/` | Migraciones: `0001_catalogo` crea las 6 tablas del catálogo |
+| `alembic/` | Migraciones: `0001_catalogo` (6 tablas del catálogo) y `0002_inmobiliaria` (tabla `real_estate_agencies` y llave foránea desde `projects`) |
 | `tests/` | Pruebas con pytest |
 | `scripts/` | `seed.py` (carga el catálogo), `js_catalog.py` (lee `data.js`), `check.ps1` y `run.ps1`; `create_agent.py` llega en H2 |
 

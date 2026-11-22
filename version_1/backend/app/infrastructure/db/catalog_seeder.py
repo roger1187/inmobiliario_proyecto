@@ -1,18 +1,20 @@
 """Carga del catálogo inicial en la base de datos.
 
 Recibe el catálogo con la **misma forma** que tiene ``js/data.js`` en el mockup
-(``PROJECT``, ``TYPOLOGIES``, ``USES`` y ``PALETTES``).
+(``PROJECT``, ``TYPOLOGIES``, ``USES`` y ``PALETTES``) más la clave ``AGENCY`` con los datos
+de la inmobiliaria (campos de ``RealEstateAgencyModel``, en inglés).
 """
 
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.infrastructure.db.models import (
     PaletteModel,
     ProjectModel,
+    RealEstateAgencyModel,
     RoomModel,
     RoomUseModel,
     TypologyModel,
@@ -20,6 +22,17 @@ from app.infrastructure.db.models import (
 )
 
 FIRST_LEVEL = 1
+AGENCY_FIELDS = (
+    "name",
+    "legal_name",
+    "tax_id",
+    "website_url",
+    "contact_email",
+    "contact_phone",
+    "address",
+    "brand_primary_color",
+    "brand_secondary_color",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,8 +60,8 @@ class CatalogSeeder:
         """Carga el catálogo, reemplazando el que hubiera.
 
         Args:
-            document: diccionario con las claves ``PROJECT``, ``TYPOLOGIES``, ``USES`` y
-                ``PALETTES``, con la forma de ``js/data.js``.
+            document: diccionario con las claves ``AGENCY``, ``PROJECT``, ``TYPOLOGIES``,
+                ``USES`` y ``PALETTES`` (estas cuatro últimas con la forma de ``js/data.js``).
 
         Returns:
             Cuántas tipologías, ambientes, paletas y usos se cargaron.
@@ -57,7 +70,8 @@ class CatalogSeeder:
             KeyError: si falta alguna de las claves del documento o de sus elementos.
         """
         self._clear()
-        project = self._build_project(document["PROJECT"], document["TYPOLOGIES"])
+        agency = self._upsert_agency(document["AGENCY"])
+        project = self._build_project(agency, document["PROJECT"], document["TYPOLOGIES"])
         palettes = self._build_palettes(document["PALETTES"])
         uses = self._build_uses(document["USES"])
         self._session.add(project)
@@ -71,6 +85,21 @@ class CatalogSeeder:
             room_uses=len(uses),
         )
 
+    def _upsert_agency(self, data: dict[str, Any]) -> RealEstateAgencyModel:
+        """Crea la inmobiliaria o actualiza la que ya tiene ese ``slug``.
+
+        No se borra al reemplazar el catálogo: otras tablas pueden depender de ella.
+        """
+        agency = self._session.scalar(
+            select(RealEstateAgencyModel).where(RealEstateAgencyModel.slug == data["slug"])
+        )
+        if agency is None:
+            agency = RealEstateAgencyModel(slug=data["slug"], name=data["name"])
+            self._session.add(agency)
+        for field in AGENCY_FIELDS:
+            setattr(agency, field, data.get(field))
+        return agency
+
     def _clear(self) -> None:
         """Borra el catálogo actual (los hijos de cada proyecto caen en cascada)."""
         for model in (RoomUseModel, PaletteModel, ProjectModel):
@@ -78,13 +107,15 @@ class CatalogSeeder:
         self._session.expire_all()
 
     @staticmethod
-    def _build_project(data: dict[str, Any], typologies: list[dict[str, Any]]) -> ProjectModel:
+    def _build_project(
+        agency: RealEstateAgencyModel, data: dict[str, Any], typologies: list[dict[str, Any]]
+    ) -> ProjectModel:
         info = data["info"]
         return ProjectModel(
             slug=data["id"],
             name=data["name"],
             address=data["address"],
-            agency=data["agency"],
+            agency=agency,
             status=info["status"],
             floors=info["floors"],
             bedrooms_label=info["bedrooms"],

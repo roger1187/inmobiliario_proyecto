@@ -11,7 +11,7 @@ from app.config import VERSION_DIR, Settings
 from app.infrastructure.db.catalog_seeder import CatalogSeeder
 from app.infrastructure.db.engine import create_db_engine
 from app.main import create_app
-from scripts.js_catalog import load_js_catalog
+from scripts.seed import load_seed_document
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 MOCKUP_DATA_JS = VERSION_DIR.parent / "js" / "data.js"
@@ -51,7 +51,7 @@ def db_session(migrated_settings: Settings) -> Iterator[Session]:
 def seeded_settings(migrated_settings: Settings, db_session: Session) -> Settings:
     """Ajustes cuya base está migrada y con el catálogo de ``data.js`` cargado."""
     with db_session.begin():
-        CatalogSeeder(db_session).seed(load_js_catalog(MOCKUP_DATA_JS))
+        CatalogSeeder(db_session).seed(load_seed_document(MOCKUP_DATA_JS))
     return migrated_settings
 
 

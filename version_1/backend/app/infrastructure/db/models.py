@@ -21,6 +21,26 @@ class TimestampMixin:
     )
 
 
+class RealEstateAgencyModel(TimestampMixin, Base):
+    """Inmobiliaria que comercializa uno o varios proyectos (por ejemplo, Dkasa)."""
+
+    __tablename__ = "real_estate_agencies"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(60), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
+    legal_name: Mapped[str | None] = mapped_column(String(200))
+    tax_id: Mapped[str | None] = mapped_column(String(20))
+    website_url: Mapped[str | None] = mapped_column(String(300))
+    contact_email: Mapped[str | None] = mapped_column(String(200))
+    contact_phone: Mapped[str | None] = mapped_column(String(30))
+    address: Mapped[str | None] = mapped_column(String(200))
+    brand_primary_color: Mapped[str | None] = mapped_column(String(7))
+    brand_secondary_color: Mapped[str | None] = mapped_column(String(7))
+
+    projects: Mapped[list["ProjectModel"]] = relationship(back_populates="agency")
+
+
 class ProjectModel(TimestampMixin, Base):
     """Proyecto inmobiliario."""
 
@@ -30,7 +50,9 @@ class ProjectModel(TimestampMixin, Base):
     slug: Mapped[str] = mapped_column(String(60), unique=True)
     name: Mapped[str] = mapped_column(String(120))
     address: Mapped[str] = mapped_column(String(200))
-    agency: Mapped[str] = mapped_column(String(120))
+    agency_id: Mapped[int] = mapped_column(
+        ForeignKey("real_estate_agencies.id", ondelete="RESTRICT")
+    )
     status: Mapped[str] = mapped_column(String(60))
     floors: Mapped[int]
     bedrooms_label: Mapped[str] = mapped_column(String(30))
@@ -42,6 +64,7 @@ class ProjectModel(TimestampMixin, Base):
     public_url: Mapped[str] = mapped_column(String(300))
     registration_required: Mapped[bool]
 
+    agency: Mapped[RealEstateAgencyModel] = relationship(back_populates="projects")
     typologies: Mapped[list["TypologyModel"]] = relationship(
         back_populates="project",
         order_by="TypologyModel.sort_order",

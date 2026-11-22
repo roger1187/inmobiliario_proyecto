@@ -123,7 +123,7 @@ class CatalogSchema(_Schema):
                 id=project.slug,
                 name=project.name,
                 address=project.address,
-                agency=project.agency,
+                agency=project.agency.name,
                 public_url=project.public_url,
                 registro=RegistroSchema(obligatorio=project.registration_required),
                 info=ProjectInfoSchema(

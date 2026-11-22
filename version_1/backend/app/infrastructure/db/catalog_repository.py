@@ -1,13 +1,23 @@
 """Repositorio SQL del catálogo."""
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.domain.catalog import Catalog, Palette, Plan, Project, Room, RoomUse, Typology
+from app.domain.catalog import (
+    Agency,
+    Catalog,
+    Palette,
+    Plan,
+    Project,
+    Room,
+    RoomUse,
+    Typology,
+)
 from app.domain.enums import RoomKind
 from app.infrastructure.db.models import (
     PaletteModel,
     ProjectModel,
+    RealEstateAgencyModel,
     RoomModel,
     RoomUseModel,
     TypologyModel,
@@ -35,6 +45,7 @@ class SqlCatalogRepository:
             select(ProjectModel)
             .order_by(ProjectModel.id)
             .options(
+                joinedload(ProjectModel.agency),
                 selectinload(ProjectModel.typologies).selectinload(TypologyModel.plans),
                 selectinload(ProjectModel.typologies).selectinload(TypologyModel.rooms),
             )
@@ -66,7 +77,7 @@ def _to_project(model: ProjectModel) -> Project:
         slug=model.slug,
         name=model.name,
         address=model.address,
-        agency=model.agency,
+        agency=_to_agency(model.agency),
         status=model.status,
         floors=model.floors,
         bedrooms_label=model.bedrooms_label,
@@ -77,6 +88,21 @@ def _to_project(model: ProjectModel) -> Project:
         amenities=tuple(model.amenities_json),
         public_url=model.public_url,
         registration_required=model.registration_required,
+    )
+
+
+def _to_agency(model: RealEstateAgencyModel) -> Agency:
+    return Agency(
+        slug=model.slug,
+        name=model.name,
+        legal_name=model.legal_name,
+        tax_id=model.tax_id,
+        website_url=model.website_url,
+        contact_email=model.contact_email,
+        contact_phone=model.contact_phone,
+        address=model.address,
+        brand_primary_color=model.brand_primary_color,
+        brand_secondary_color=model.brand_secondary_color,
     )
 
 

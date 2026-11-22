@@ -6,13 +6,29 @@ from app.domain.enums import RoomKind
 
 
 @dataclass(frozen=True, slots=True)
+class Agency:
+    """Inmobiliaria que comercializa el proyecto. Los datos no cargados son ``None``."""
+
+    slug: str
+    name: str
+    legal_name: str | None
+    tax_id: str | None
+    website_url: str | None
+    contact_email: str | None
+    contact_phone: str | None
+    address: str | None
+    brand_primary_color: str | None
+    brand_secondary_color: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class Project:
     """Proyecto inmobiliario (por ejemplo, Magna)."""
 
     slug: str
     name: str
     address: str
-    agency: str
+    agency: Agency
     status: str
     floors: int
     bedrooms_label: str
