@@ -3,6 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 
 from app.config import get_settings
+from app.infrastructure.db import models  # noqa: F401  (registra las tablas en Base.metadata)
 from app.infrastructure.db.base import Base
 from app.infrastructure.db.engine import create_db_engine
 
@@ -11,7 +12,8 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
-database_url = get_settings().database_url
+# Las pruebas fijan sqlalchemy.url; en uso normal la URL sale de la configuración (.env).
+database_url = config.get_main_option("sqlalchemy.url") or get_settings().database_url
 
 
 def run_migrations_offline() -> None:

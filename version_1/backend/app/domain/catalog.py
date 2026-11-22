@@ -1,0 +1,99 @@
+"""Entidades del catálogo: proyecto, tipologías, ambientes, usos y paletas."""
+
+from dataclasses import dataclass
+
+from app.domain.enums import RoomKind
+
+
+@dataclass(frozen=True, slots=True)
+class Project:
+    """Proyecto inmobiliario (por ejemplo, Magna)."""
+
+    slug: str
+    name: str
+    address: str
+    agency: str
+    status: str
+    floors: int
+    bedrooms_label: str
+    from_area: float
+    from_price_pen: int
+    sales_hours: str
+    financing: str
+    amenities: tuple[str, ...]
+    public_url: str
+    registration_required: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Plan:
+    """Imagen de la planta de una tipología y el recorte (x, y, ancho, alto) que la muestra."""
+
+    label: str
+    image_path: str
+    crop: tuple[int, int, int, int]
+
+
+@dataclass(frozen=True, slots=True)
+class Room:
+    """Ambiente de una tipología, con sus medidas aproximadas en metros."""
+
+    code: str
+    name: str
+    kind: RoomKind | None
+    level: int | None
+    default_use: str | None
+    width: float
+    length: float
+    area: float
+
+
+@dataclass(frozen=True, slots=True)
+class Typology:
+    """Tipología de departamento con sus plantas y ambientes."""
+
+    code: str
+    name: str
+    area: float
+    bedrooms: int
+    bathrooms: int
+    area_note: str | None
+    plans: tuple[Plan, ...]
+    rooms: tuple[Room, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class RoomUse:
+    """Uso posible de un tipo de ambiente; ``scene`` es la ilustración que se dibuja."""
+
+    code: str
+    name: str
+    description: str
+    scene: str
+
+
+@dataclass(frozen=True, slots=True)
+class Palette:
+    """Paleta de color; ``colors`` asocia cada rol (pared, piso…) con su color hexadecimal."""
+
+    code: str
+    name: str
+    description: str
+    colors: dict[str, str]
+
+
+@dataclass(frozen=True, slots=True)
+class Catalog:
+    """Catálogo completo de un proyecto.
+
+    Attributes:
+        project: datos generales del proyecto.
+        typologies: tipologías en el orden en que se muestran.
+        uses: usos por tipo de ambiente; el primero de cada tipo es el estándar.
+        palettes: paletas en orden; la primera es la estándar.
+    """
+
+    project: Project
+    typologies: tuple[Typology, ...]
+    uses: dict[RoomKind, tuple[RoomUse, ...]]
+    palettes: tuple[Palette, ...]

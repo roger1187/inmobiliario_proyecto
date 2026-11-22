@@ -2,10 +2,27 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session, sessionmaker
 
-from app.config import Settings
+from app.config import VERSION_DIR, Settings
+from app.infrastructure.db.catalog_seeder import CatalogSeeder
+from app.infrastructure.db.engine import create_db_engine
 from app.main import create_app
+from scripts.js_catalog import load_js_catalog
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+MOCKUP_DATA_JS = VERSION_DIR.parent / "js" / "data.js"
+
+
+def alembic_config(database_url: str) -> Config:
+    """Configuración de Alembic apuntando a una base de datos de prueba."""
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    config.set_main_option("sqlalchemy.url", database_url)
+    return config
 
 
 @pytest.fixture
@@ -15,7 +32,45 @@ def settings(tmp_path: Path) -> Settings:
 
 
 @pytest.fixture
+def migrated_settings(settings: Settings) -> Settings:
+    """Ajustes cuya base ya tiene todas las migraciones aplicadas (sin datos)."""
+    command.upgrade(alembic_config(settings.database_url), "head")
+    return settings
+
+
+@pytest.fixture
+def db_session(migrated_settings: Settings) -> Iterator[Session]:
+    """Sesión sobre la base migrada."""
+    engine = create_db_engine(migrated_settings.database_url)
+    with sessionmaker(engine)() as session:
+        yield session
+    engine.dispose()
+
+
+@pytest.fixture
+def seeded_settings(migrated_settings: Settings, db_session: Session) -> Settings:
+    """Ajustes cuya base está migrada y con el catálogo de ``data.js`` cargado."""
+    with db_session.begin():
+        CatalogSeeder(db_session).seed(load_js_catalog(MOCKUP_DATA_JS))
+    return migrated_settings
+
+
+@pytest.fixture
 def client(settings: Settings) -> Iterator[TestClient]:
-    """Cliente HTTP con la aplicación completa (lifespan incluido)."""
+    """Cliente HTTP con la aplicación completa sobre una base sin migrar."""
     with TestClient(create_app(settings)) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def seeded_client(seeded_settings: Settings) -> Iterator[TestClient]:
+    """Cliente HTTP sobre una base migrada y con el catálogo cargado."""
+    with TestClient(create_app(seeded_settings)) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def empty_catalog_client(migrated_settings: Settings) -> Iterator[TestClient]:
+    """Cliente HTTP sobre una base migrada pero sin catálogo."""
+    with TestClient(create_app(migrated_settings)) as test_client:
         yield test_client

@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 FRONTEND_FILES = [
     "/css/styles.css",
     "/css/cliente.css",
-    "/js/data.js",
+    "/js/main.js",
     "/js/illustrations.js",
     "/js/assistant.js",
     "/js/publicacion.js",

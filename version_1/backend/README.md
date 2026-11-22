@@ -1,6 +1,6 @@
 # Backend de `version_1`
 
-API (FastAPI) y servidor del frontend del portal inmobiliario de Dkasa. Estado: **H0** (estructura, configuración, salud, frontend servido). Las reglas de negocio llegan en H1–H7 (ver `docs/PROMPT_PRODUCCION.md` en la raíz).
+API (FastAPI) y servidor del frontend del portal inmobiliario de Dkasa. Estado: **H1** (catálogo en base de datos y `GET /api/v1/catalog`). Las reglas de negocio llegan en H2–H7 (ver `docs/PROMPT_PRODUCCION.md` en la raíz).
 
 ## Requisitos
 Python 3.12 o superior. No hace falta Node.
@@ -14,6 +14,7 @@ python -m venv .venv
 pip install -e ".[dev]"
 copy ..\.env.example ..\.env     # una sola vez; completa las claves reales en version_1\.env
 alembic upgrade head
+python -m scripts.seed           # carga el catálogo de Magna (lee ..\..\js\data.js del mockup)
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -32,14 +33,15 @@ Para que se ejecuten solas al hacer commit: `pre-commit install` (desde la raíz
 | Carpeta | Contenido |
 |---|---|
 | `app/config.py` | Único lugar que lee `.env` y variables de entorno |
-| `app/api/v1/` | Rutas HTTP (hoy solo `GET /api/v1/health`) |
+| `app/api/v1/` | Rutas HTTP: `GET /api/v1/health` y `GET /api/v1/catalog` (con sus esquemas en `schemas/`) |
+| `app/api/errors.py` | Único lugar que traduce errores del dominio a HTTP (`{"error": {"code", "message"}}`) |
+| `app/domain/` | Entidades del catálogo, enumeraciones, errores y las interfaces de repositorio |
+| `app/application/` | Servicios (hoy `CatalogService`) |
 | `app/core/` | Logging con identificador por petición y dependencias comunes |
-| `app/infrastructure/db/` | Motor SQLAlchemy (SQLite con `foreign_keys` y WAL) y base declarativa |
-| `alembic/` | Migraciones (aún sin revisiones: el esquema llega en H1) |
+| `app/infrastructure/db/` | Motor SQLAlchemy (SQLite con `foreign_keys` y WAL), modelos ORM, repositorio y cargador (`CatalogSeeder`) del catálogo |
+| `alembic/` | Migraciones: `0001_catalogo` crea las 6 tablas del catálogo |
 | `tests/` | Pruebas con pytest |
-| `scripts/` | `check.ps1`, `run.ps1` y, más adelante, `seed.py` y `create_agent.py` |
-
-Las capas `domain/` y `application/` se crearán cuando haya reglas de negocio que alojar (H1 en adelante).
+| `scripts/` | `seed.py` (carga el catálogo), `js_catalog.py` (lee `data.js`), `check.ps1` y `run.ps1`; `create_agent.py` llega en H2 |
 
 ## Dependencias (una línea de justificación por paquete)
 

@@ -584,3 +584,21 @@ dialog label.check { display: flex; align-items: center; gap: 8px; }
   .cd-dl dt { margin-top: 10px; font-size: 13px; }
   .cd-dl dd { overflow-wrap: break-word; word-break: normal; }
 }
+
+/* Pantalla de arranque: se ve mientras se pide el catálogo a la API (js/main.js) */
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background: var(--bg);
+  color: var(--text-2);
+  text-align: center;
+}
+.boot[hidden] { display: none; }
+.boot[data-state="error"] p { color: var(--danger); }

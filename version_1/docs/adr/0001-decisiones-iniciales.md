@@ -27,3 +27,11 @@
 
 ## Consecuencias
 Cambiar cualquiera de estas decisiones no exige reescribir capas: los adaptadores están detrás de interfaces y la base se accede solo por SQLAlchemy.
+
+## Decisiones propias de H1
+- **Solo el catálogo:** `0001_catalogo` crea las 6 tablas del catálogo. Las demás tablas (clientes, publicaciones, renders…) llegan con su hito, cada una en su propia migración.
+- **Columnas añadidas a `projects`** respecto al esquema del prompt, para que el catálogo salga idéntico a `data.js`: `agency`, `bedrooms_label` (el texto "1 a 3") y `registration_required`. También `sort_order` en tipologías, ambientes, paletas y usos, porque el orden se muestra tal cual.
+- **El campo `agent` de `PROJECT` no está en la API:** era un texto de relleno (`[NOMBRE DEL ASESOR]`) que ningún script usa; en el producto el asesor sale del agente con sesión (H2). La prueba de equivalencia lo excluye de forma explícita.
+- **Fuente del seed:** `scripts/seed.py` lee `js/data.js` del mockup (con `scripts/js_catalog.py`, que convierte el literal JavaScript a JSON). Si algún día se retira el mockup, el catálogo se pasa a un JSON propio.
+- **Frontend:** `data.js` se eliminó de `version_1/frontend`. `js/main.js` (módulo ES) pide el catálogo, lo publica como los globales `PROJECT`, `TYPOLOGIES`, `USES` y `PALETTES` y carga en orden los scripts clásicos. Mientras tanto se ve "Cargando…"; si falla, el mensaje del error con un botón para reintentar. El resto de archivos sigue como scripts clásicos hasta que empiecen a llamar a la API (H2 y H3), que es cuando conviene convertirlos a módulos.
+- **Lint:** se ignora la regla `N818` de ruff, porque el prompt fija nombres de errores de dominio sin sufijo `Error` (`ClientAlreadyRegistered`, `InvalidDni`…).

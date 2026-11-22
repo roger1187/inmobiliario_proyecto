@@ -1,0 +1,57 @@
+import pytest
+from alembic import command
+from sqlalchemy import inspect, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.config import Settings
+from app.infrastructure.db.engine import create_db_engine
+from tests.conftest import alembic_config
+
+CATALOG_TABLES = {"projects", "typologies", "typology_plans", "rooms", "palettes", "room_uses"}
+
+
+def test_upgrade_creates_the_catalog_tables_and_downgrade_removes_them(settings: Settings) -> None:
+    config = alembic_config(settings.database_url)
+    engine = create_db_engine(settings.database_url)
+
+    command.upgrade(config, "head")
+    assert set(inspect(engine).get_table_names()) >= CATALOG_TABLES
+
+    command.downgrade(config, "base")
+    assert not CATALOG_TABLES & set(inspect(engine).get_table_names())
+    engine.dispose()
+
+
+def test_a_room_with_an_unknown_kind_is_rejected(db_session: Session) -> None:
+    db_session.execute(
+        text(
+            "INSERT INTO projects (slug, name, address, agency, status, floors, bedrooms_label,"
+            " from_area, from_price_pen, sales_hours, financing, amenities_json, public_url,"
+            " registration_required) VALUES ('p', 'P', 'a', 'a', 's', 1, '1', 1, 1, 'h', 'f',"
+            " '[]', 'u', 1)"
+        )
+    )
+    db_session.execute(
+        text(
+            "INSERT INTO typologies (project_id, code, name, area, bedrooms, bathrooms, sort_order)"
+            " VALUES (1, 't', 'T', 1, 1, 1, 0)"
+        )
+    )
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text(
+                "INSERT INTO rooms (typology_id, code, name, kind, width, length, area, sort_order)"
+                " VALUES (1, 'r', 'R', 'inexistente', 1, 1, 1, 0)"
+            )
+        )
+
+
+def test_foreign_keys_are_enforced(db_session: Session) -> None:
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text(
+                "INSERT INTO typologies (project_id, code, name, area, bedrooms, bathrooms,"
+                " sort_order) VALUES (999, 't', 'T', 1, 1, 1, 0)"
+            )
+        )
