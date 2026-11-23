@@ -41,6 +41,12 @@ def main(argv: list[str] | None = None, settings: Settings | None = None) -> int
     parser = argparse.ArgumentParser(description="Crea un agente inmobiliario.")
     parser.add_argument("--display-name", help="nombre para mostrar (por omisión, el usuario)")
     parser.add_argument("--email", help="correo del agente (opcional)")
+    parser.add_argument("--phone", help="celular del agente, 9 a 15 dígitos (opcional)")
+    parser.add_argument(
+        "--allow-weak-password",
+        action="store_true",
+        help="NO exige el largo mínimo de la clave; solo para claves provisionales de prueba",
+    )
     parser.add_argument("--agency", default=DEFAULT_AGENCY_SLUG, help="slug de la inmobiliaria")
     args = parser.parse_args(argv)
 
@@ -56,6 +62,8 @@ def main(argv: list[str] | None = None, settings: Settings | None = None) -> int
                 display_name=args.display_name or username,
                 agency_slug=args.agency,
                 email=args.email,
+                phone=args.phone,
+                enforce_password_policy=not args.allow_weak_password,
             )
     except DomainError as error:
         print(f"No se creó el agente: {error.message}", file=sys.stderr)
@@ -63,6 +71,8 @@ def main(argv: list[str] | None = None, settings: Settings | None = None) -> int
     finally:
         engine.dispose()
     print(f"Agente «{user.username}» creado en la inmobiliaria «{user.agency_slug}».")
+    if args.allow_weak_password:
+        print("AVISO: la clave no cumple la política; cámbiala antes de usar datos reales.")
     return 0
 
 

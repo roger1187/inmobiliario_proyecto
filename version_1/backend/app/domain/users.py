@@ -1,6 +1,7 @@
 """Entidades de usuarios y de la bitácora de cambios."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from app.domain.enums import AuditAction, RoleCode
@@ -14,6 +15,7 @@ class NewUser:
     password_hash: str
     display_name: str
     email: str | None
+    phone: str | None
     role: RoleCode
     agency_slug: str
 
@@ -26,9 +28,43 @@ class User:
     username: str
     display_name: str
     email: str | None
+    phone: str | None
     role: RoleCode
     agency_slug: str
     is_active: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Credentials:
+    """Usuario junto con el hash de su clave, para verificar un inicio de sesión."""
+
+    user: User
+    password_hash: str
+
+
+@dataclass(frozen=True, slots=True)
+class ActiveSession:
+    """Sesión vigente de un usuario."""
+
+    id: int
+    user: User
+
+
+@dataclass(frozen=True, slots=True)
+class LoginResult:
+    """Resultado de un inicio de sesión correcto.
+
+    Attributes:
+        user: el usuario autenticado.
+        session_id: identificador de la sesión creada.
+        token: token en texto plano que viaja en la cookie (solo se guarda su hash).
+        expires_at: cuándo vence la sesión.
+    """
+
+    user: User
+    session_id: int
+    token: str
+    expires_at: datetime
 
 
 @dataclass(frozen=True, slots=True)

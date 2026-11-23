@@ -660,20 +660,29 @@ $("pd-confirm").addEventListener("click", async () => {
   }
 });
 
-// --- Login (demostración) ---
-// Las credenciales viven en el navegador, así que esto solo controla la
-// entrada a la demo. Para uso real, la validación debe hacerla un servidor.
+// --- Login (contra la API) ---
+// La sesión vive en una cookie HttpOnly que entrega el servidor (POST /api/v1/auth/login):
+// el navegador no guarda ni ve la clave ni el token.
 
-const USERS = { rcaceres: "123456", arubio: "123456" };
-const SESSION_KEY = "portal-sesion-v1";
+const AUTH_URL = "/api/v1/auth";
+const LOGIN_ERRORS = {
+  invalid: "Usuario o contraseña incorrectos.",
+  server: "No se pudo iniciar sesión. Intenta de nuevo.",
+  network: "No hay conexión con el servidor.",
+};
 
-function getSession() {
-  if (window.__session) return window.__session;
+let currentSession = null; // { user: nombre de usuario, name: nombre para mostrar }
+
+const getSession = () => currentSession;
+const sessionFrom = (u) => ({ user: u.username, name: u.display_name });
+
+// Pregunta al servidor si hay una sesión vigente (por ejemplo, al recargar la página).
+async function loadSession() {
   try {
-    const s = JSON.parse(localStorage.getItem(SESSION_KEY));
-    return s && Object.hasOwn(USERS, s.user) ? s : null;
+    const response = await fetch(`${AUTH_URL}/me`);
+    currentSession = response.ok ? sessionFrom(await response.json()) : null;
   } catch {
-    return null;
+    currentSession = null;
   }
 }
 
@@ -692,38 +701,52 @@ function gate() {
   $("login").hidden = !!session;
   $("app").hidden = !session;
   if (session) {
-    $("user-chip").textContent = session.user;
+    $("user-chip").textContent = session.name;
     route();
   } else {
     $("login-user").focus({ preventScroll: true });
   }
 }
 
-$("login-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const user = $("login-user").value.trim().toLowerCase();
-  const pass = $("login-pass").value;
-  const ok = Object.hasOwn(USERS, user) && USERS[user] === pass;
-  $("login-error").hidden = ok;
-  if (!ok) {
-    $("login-error").textContent = "Usuario o contraseña incorrectos.";
-    return;
-  }
+// Envía las credenciales. Devuelve el texto del error, o null si el ingreso fue correcto.
+async function submitLogin(username, password) {
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ user, at: new Date().toISOString() }));
+    const response = await fetch(`${AUTH_URL}/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    if (response.status === 401) return LOGIN_ERRORS.invalid;
+    if (!response.ok) return LOGIN_ERRORS.server;
+    currentSession = sessionFrom(await response.json());
+    return null;
   } catch {
-    // Sin almacenamiento la sesión dura hasta recargar la página.
-    window.__session = { user };
+    return LOGIN_ERRORS.network;
+  }
+}
+
+$("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const button = e.target.querySelector('button[type="submit"]');
+  button.disabled = true;
+  const error = await submitLogin($("login-user").value.trim(), $("login-pass").value);
+  button.disabled = false;
+  $("login-error").hidden = !error;
+  if (error) {
+    $("login-error").textContent = error;
+    return;
   }
   $("login-pass").value = "";
   gate();
 });
 
-$("btn-logout").addEventListener("click", () => {
+$("btn-logout").addEventListener("click", async () => {
   try {
-    localStorage.removeItem(SESSION_KEY);
-  } catch {}
-  window.__session = null;
+    await fetch(`${AUTH_URL}/logout`, { method: "POST" });
+  } catch {
+    // Sin conexión: igual se cierra la sesión en pantalla; el servidor la vence sola.
+  }
+  currentSession = null;
   $("login-user").value = "";
   gate();
 });
@@ -733,4 +756,4 @@ renderPlanos();
 window.addEventListener("hashchange", gate);
 PubStore.onChange(renderPublishBar);
 PubStore.init(TYPOLOGIES.map((x) => x.id));
-gate();
+loadSession().then(gate);

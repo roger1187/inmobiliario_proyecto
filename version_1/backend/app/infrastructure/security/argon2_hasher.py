@@ -1,6 +1,7 @@
 """Hash de claves con Argon2."""
 
 from argon2 import PasswordHasher as _Argon2
+from argon2.exceptions import InvalidHashError, VerificationError
 
 
 class Argon2PasswordHasher:
@@ -20,3 +21,18 @@ class Argon2PasswordHasher:
             El hash en formato ``$argon2id$…``.
         """
         return self._argon2.hash(password)
+
+    def verify(self, password_hash: str, password: str) -> bool:
+        """Comprueba una clave contra un hash.
+
+        Args:
+            password_hash: hash guardado.
+            password: clave en texto plano a comprobar.
+
+        Returns:
+            ``True`` si la clave corresponde; ``False`` si no coincide o el hash es inválido.
+        """
+        try:
+            return self._argon2.verify(password_hash, password)
+        except (VerificationError, InvalidHashError):
+            return False

@@ -3,12 +3,14 @@
 import re
 
 from app.domain.enums import RoleCode
-from app.domain.errors import InvalidDisplayName, InvalidUsername, WeakPassword
+from app.domain.errors import InvalidContact, InvalidDisplayName, InvalidUsername, WeakPassword
 from app.domain.repositories import UserRepository
 from app.domain.security import PasswordHasher
 from app.domain.users import NewUser, User
 
 USERNAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,39}$")
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+PHONE_PATTERN = re.compile(r"^[0-9]{9,15}$")
 MIN_PASSWORD_LENGTH = 12
 
 
@@ -32,6 +34,8 @@ class UserService:
         display_name: str,
         agency_slug: str,
         email: str | None = None,
+        phone: str | None = None,
+        enforce_password_policy: bool = True,
     ) -> User:
         """Crea un agente inmobiliario de una inmobiliaria.
 
@@ -42,6 +46,9 @@ class UserService:
             display_name: nombre que se muestra en pantalla.
             agency_slug: inmobiliaria a la que pertenece (por ejemplo, ``"dkasa"``).
             email: correo opcional.
+            phone: celular opcional (9 a 15 dígitos).
+            enforce_password_policy: si es ``False`` no se exige el largo mínimo de la clave.
+                Es solo para claves provisionales de prueba, que luego deben cambiarse.
 
         Returns:
             El usuario creado.
@@ -49,6 +56,7 @@ class UserService:
         Raises:
             InvalidUsername: si el nombre de usuario no cumple el formato.
             InvalidDisplayName: si el nombre para mostrar está vacío.
+            InvalidContact: si el correo o el celular no tienen un formato válido.
             WeakPassword: si la clave es demasiado corta.
             AgencyNotFound: si la inmobiliaria no existe.
             RoleNotFound: si el rol de agente no existe.
@@ -62,14 +70,21 @@ class UserService:
             )
         if not display_name.strip():
             raise InvalidDisplayName("El nombre para mostrar no puede estar vacío.")
-        if len(password) < MIN_PASSWORD_LENGTH:
+        email = email.strip() if email else None
+        phone = phone.strip() if phone else None
+        if (email and not EMAIL_PATTERN.fullmatch(email)) or (
+            phone and not PHONE_PATTERN.fullmatch(phone)
+        ):
+            raise InvalidContact("El correo o el celular no tienen un formato válido.")
+        if enforce_password_policy and len(password) < MIN_PASSWORD_LENGTH:
             raise WeakPassword(f"La clave debe tener al menos {MIN_PASSWORD_LENGTH} caracteres.")
         return self._users.add(
             NewUser(
                 username=normalized,
                 password_hash=self._hasher.hash(password),
                 display_name=display_name.strip(),
-                email=email.strip() if email and email.strip() else None,
+                email=email or None,
+                phone=phone or None,
                 role=RoleCode.REAL_ESTATE_AGENT,
                 agency_slug=agency_slug,
             )

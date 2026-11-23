@@ -15,7 +15,7 @@ pip install -e ".[dev]"
 copy ..\.env.example ..\.env     # una sola vez; completa las claves reales en version_1\.env
 alembic upgrade head
 python -m scripts.seed           # carga el catálogo de Magna (lee ..\..\js\data.js del mockup)
-python -m scripts.create_agent   # crea el primer agente (usuario y clave del .env, o los pide)
+python -m scripts.create_agent   # crea un agente (usuario y clave del .env, o los pide)
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -34,13 +34,13 @@ Para que se ejecuten solas al hacer commit: `pre-commit install` (desde la raíz
 | Carpeta | Contenido |
 |---|---|
 | `app/config.py` | Único lugar que lee `.env` y variables de entorno |
-| `app/api/v1/` | Rutas HTTP: `GET /api/v1/health` y `GET /api/v1/catalog` (con sus esquemas en `schemas/`) |
+| `app/api/v1/` | Rutas HTTP: `GET /health`, `GET /catalog` y `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` (esquemas en `schemas/`) |
 | `app/api/errors.py` | Único lugar que traduce errores del dominio a HTTP (`{"error": {"code", "message"}}`) |
 | `app/domain/` | Entidades del catálogo, enumeraciones, errores y las interfaces de repositorio |
-| `app/application/` | Servicios: `CatalogService`, `UserService` (crea agentes) y `AuditLogService` (registra cambios) |
+| `app/application/` | Servicios: `CatalogService`, `UserService` (crea agentes), `AuthService` (login, sesión y logout) y `AuditLogService` (registra cambios) |
 | `app/core/` | Logging con identificador por petición y dependencias comunes |
 | `app/infrastructure/db/` | Motor SQLAlchemy (SQLite con `foreign_keys` y WAL), modelos ORM, repositorio y cargador (`CatalogSeeder`) del catálogo |
-| `alembic/` | Migraciones: `0001_catalogo` (6 tablas), `0002_inmobiliaria` (`real_estate_agencies` y su llave foránea desde `projects`) y `0003_usuarios_roles_bitacora` (`roles`, `users`, `user_sessions`, `audit_log`) |
+| `alembic/` | Migraciones: `0001_catalogo` (6 tablas), `0002_inmobiliaria` (`real_estate_agencies` y su llave foránea desde `projects`) y `0003_usuarios_roles_bitacora` (`roles`, `users`, `user_sessions`, `audit_log`) y `0004_telefono_usuario` |
 | `tests/` | Pruebas con pytest |
 | `scripts/` | `seed.py` (carga el catálogo), `create_agent.py` (crea un agente), `js_catalog.py` (lee `data.js`), `check.ps1` y `run.ps1` |
 

@@ -15,45 +15,14 @@ from app.domain.errors import (
     UsernameAlreadyTaken,
     WeakPassword,
 )
-from app.domain.users import AuditEntry, NewUser, User
+from app.domain.users import AuditEntry, NewUser
 from app.infrastructure.db.audit_log_repository import SqlAuditLogRepository
 from app.infrastructure.db.models import AuditLogModel, RoleModel, UserModel, UserSessionModel
 from app.infrastructure.db.user_repository import SqlUserRepository
 from app.infrastructure.security.argon2_hasher import Argon2PasswordHasher
+from tests.fakes import FakeAuditLog, FakeHasher, FakeUsers
 
 GOOD_PASSWORD = "una-clave-larga-123"
-
-
-class FakeUsers:
-    """Repositorio en memoria para probar el servicio sin base de datos."""
-
-    def __init__(self) -> None:
-        self.saved: list[NewUser] = []
-
-    def add(self, new_user: NewUser) -> User:
-        self.saved.append(new_user)
-        return User(
-            1,
-            new_user.username,
-            new_user.display_name,
-            new_user.email,
-            new_user.role,
-            new_user.agency_slug,
-            True,
-        )
-
-
-class FakeHasher:
-    def hash(self, password: str) -> str:
-        return f"hash::{password[::-1]}"
-
-
-class FakeAuditLog:
-    def __init__(self) -> None:
-        self.entries: list[AuditEntry] = []
-
-    def add(self, entry: AuditEntry) -> None:
-        self.entries.append(entry)
 
 
 def _service() -> tuple[UserService, FakeUsers]:
@@ -152,7 +121,9 @@ def _seeded_users(seeded_db: Session) -> SqlUserRepository:
 
 
 def _new_user(username: str = "rcaceres", agency: str = "dkasa") -> NewUser:
-    return NewUser(username, "$argon2id$hash", "Roger", None, RoleCode.REAL_ESTATE_AGENT, agency)
+    return NewUser(
+        username, "$argon2id$hash", "Roger", None, None, RoleCode.REAL_ESTATE_AGENT, agency
+    )
 
 
 def test_migration_loads_the_real_estate_agent_role(db_session: Session) -> None:

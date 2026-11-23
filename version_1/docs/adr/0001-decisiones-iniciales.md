@@ -51,3 +51,14 @@ Cambiar cualquiera de estas decisiones no exige reescribir capas: los adaptadore
 - **Registro explícito:** cada servicio llama a `AuditLogService.record(...)` dentro de su transacción. No hay captura automática de todos los cambios, para controlar qué se guarda. `record` rechaza claves de datos personales o secretos (`dni`, `email`, `phone`, `username`, `password`, `token`…), en cualquier nivel del detalle.
 - **Acciones hoy:** `login`, `logout` y `login_failed`. Un login fallido se guarda sin usuario y sin el nombre escrito (no se registran contraseñas mal tipeadas ni nombres). Cada hito agrega sus acciones (publicar, borrar cliente, disponibilidad…) con una migración que amplía el CHECK.
 - **`scripts/create_agent.py`:** crea el agente con `INITIAL_AGENT_USERNAME` e `INITIAL_AGENT_PASSWORD`, o los pide por consola. Reglas: usuario de 3 a 40 caracteres (minúsculas, dígitos, `.`, `_`, `-`) y clave de al menos 12. **No se cargan** los usuarios de demostración del mockup (`123456`).
+
+## Login real de agentes (migración `0004`)
+- **`users.phone`** (opcional, 9 a 15 dígitos) y correo con formato validado.
+- **Rutas:** `POST /api/v1/auth/login` (crea la sesión y entrega la cookie `portal_session`: `HttpOnly`, `SameSite=Lax`, `Secure` en producción), `POST /api/v1/auth/logout` (revoca la sesión y borra la cookie) y `GET /api/v1/auth/me`. La duración de la sesión sale de `SESSION_TTL_HOURS` (12 por omisión).
+- **Respuesta genérica:** usuario inexistente, desactivado o clave incorrecta devuelven el mismo `401` con el mismo mensaje, y un usuario inexistente igual cuesta una verificación de clave (sin diferencia de tiempo evidente).
+- **Token:** se genera con una fuente criptográfica y solo se guarda su hash SHA-256 en `user_sessions`. La IP se guarda enmascarada (`192.168.1.x`).
+- **Bitácora:** `login` y `logout` con usuario y sesión; `login_failed` sin usuario ni nombre escrito.
+- **Transacción por petición:** `get_session` confirma al terminar bien y deshace si falla; por eso el login fallido responde `401` sin lanzar excepción, para que su registro en la bitácora se confirme.
+- **Frontend:** `app.js` ya no tiene la lista de usuarios; pide `/auth/me` al cargar y hace el login y logout contra la API. La sesión ya no se guarda en `localStorage`.
+- **Claves provisionales:** `create_agent --allow-weak-password` omite el largo mínimo (12) y avisa. Se usó para crear `rcaceres`, `arubio` y `ccaceres` con la clave `123456` a pedido del dueño del proyecto. **Pendiente:** cambiar esas claves antes de usar datos reales; no hay aún una pantalla ni un comando para cambiarlas.
+- **Pendiente (H7):** límite de intentos de login por IP (`LOGIN_RATE_LIMIT`). Con claves débiles esto importa más.

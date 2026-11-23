@@ -3,10 +3,11 @@
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from app.domain.errors import CatalogNotSeeded, DomainError
+from app.domain.errors import CatalogNotSeeded, DomainError, NotAuthenticated
 
 STATUS_BY_ERROR: dict[type[DomainError], int] = {
     CatalogNotSeeded: status.HTTP_503_SERVICE_UNAVAILABLE,
+    NotAuthenticated: status.HTTP_401_UNAUTHORIZED,
 }
 
 
@@ -19,10 +20,14 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(DomainError, _handle_domain_error)  # type: ignore[arg-type]
 
 
-async def _handle_domain_error(_request: Request, error: DomainError) -> JSONResponse:
-    """Responde con el formato único ``{"error": {"code", "message"}}``."""
-    http_status = STATUS_BY_ERROR.get(type(error), status.HTTP_500_INTERNAL_SERVER_ERROR)
+def error_response(http_status: int, code: str, message: str) -> JSONResponse:
+    """Arma la respuesta de error con el formato único ``{"error": {"code", "message"}}``."""
     return JSONResponse(
-        status_code=http_status,
-        content={"error": {"code": error.code, "message": error.message}},
+        status_code=http_status, content={"error": {"code": code, "message": message}}
     )
+
+
+async def _handle_domain_error(_request: Request, error: DomainError) -> JSONResponse:
+    """Traduce un error del dominio a su respuesta HTTP."""
+    http_status = STATUS_BY_ERROR.get(type(error), status.HTTP_500_INTERNAL_SERVER_ERROR)
+    return error_response(http_status, error.code, error.message)

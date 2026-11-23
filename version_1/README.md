@@ -4,7 +4,8 @@ Desarrollo de producción del portal de Dkasa (proyecto Magna). **El mockup de l
 
 ## Estado
 - **H0 completado:** el frontend (copia del mockup) lo sirve un backend FastAPI con configuración por `.env`, SQLite y ruta de salud.
-- **H1 completado:** el catálogo (proyecto, tipologías, ambientes, usos y paletas) vive en la base de datos y el frontend lo carga de `GET /api/v1/catalog`, con la misma forma que tenía `data.js`. Aún no hay login real, clientes ni publicación en el servidor: siguen en `localStorage` hasta H2 y H3.
+- **H1 completado:** el catálogo (proyecto, tipologías, ambientes, usos y paletas) vive en la base de datos y el frontend lo carga de `GET /api/v1/catalog`, con la misma forma que tenía `data.js`. Los clientes y lo publicado siguen en `localStorage` hasta H2 y H3.
+- **Login real de agentes:** la pantalla de login valida contra la base (`POST /api/v1/auth/login`, cookie `HttpOnly`). Los agentes se crean con `python -m scripts.create_agent`. Cada ingreso, salida e intento fallido queda en `audit_log`.
 
 ## Cómo correrlo
 Ver [`backend/README.md`](backend/README.md). Resumen:

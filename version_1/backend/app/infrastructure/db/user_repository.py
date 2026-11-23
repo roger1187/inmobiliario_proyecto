@@ -1,12 +1,14 @@
 """Repositorio SQL de usuarios."""
 
+from datetime import datetime
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.domain.enums import RoleCode
 from app.domain.errors import AgencyNotFound, RoleNotFound, UsernameAlreadyTaken
-from app.domain.users import NewUser, User
+from app.domain.users import Credentials, NewUser, User
 from app.infrastructure.db.models import RealEstateAgencyModel, RoleModel, UserModel
 
 
@@ -50,18 +52,49 @@ class SqlUserRepository:
             password_hash=new_user.password_hash,
             display_name=new_user.display_name,
             email=new_user.email,
+            phone=new_user.phone,
         )
         try:
             with self._session.begin_nested():
                 self._session.add(model)
         except IntegrityError as error:
             raise UsernameAlreadyTaken from error
-        return User(
-            id=model.id,
-            username=model.username,
-            display_name=model.display_name,
-            email=model.email,
-            role=RoleCode(role.code),
-            agency_slug=agency.slug,
-            is_active=model.is_active,
+        return to_user(model)
+
+    def get_credentials(self, username: str) -> Credentials | None:
+        """Busca un usuario activo por su nombre, con el hash de su clave.
+
+        Args:
+            username: nombre de usuario ya normalizado.
+
+        Returns:
+            El usuario y su hash, o ``None`` si no existe o está desactivado.
+        """
+        model = self._session.scalar(
+            select(UserModel).where(UserModel.username == username, UserModel.is_active.is_(True))
         )
+        return None if model is None else Credentials(to_user(model), model.password_hash)
+
+    def mark_login(self, user_id: int, at: datetime) -> None:
+        """Guarda la fecha del último inicio de sesión.
+
+        Args:
+            user_id: usuario que inició sesión.
+            at: momento del inicio de sesión (UTC).
+        """
+        model = self._session.get_one(UserModel, user_id)
+        model.last_login_at = at
+
+
+def to_user(model: UserModel) -> User:
+    """Convierte un modelo ORM de usuario en la entidad de dominio."""
+    return User(
+        id=model.id,
+        username=model.username,
+        display_name=model.display_name,
+        email=model.email,
+        phone=model.phone,
+        role=RoleCode(model.role.code),
+        agency_slug=model.agency.slug,
+        is_active=model.is_active,
+    )

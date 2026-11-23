@@ -40,6 +40,7 @@ class Settings(BaseSettings):
         database_url: URL de la base de datos; las rutas SQLite relativas se
             interpretan respecto a ``version_1/``.
         log_level: nivel de logging.
+        session_ttl_hours: horas que dura una sesión de agente.
         initial_agent_username: usuario del primer agente (lo usa ``scripts.create_agent``).
         initial_agent_password: clave del primer agente; nunca se muestra en logs.
     """
@@ -58,6 +59,7 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:8000"]
     database_url: str = "sqlite:///./data/portal.db"
     log_level: str = "INFO"
+    session_ttl_hours: int = 12
     initial_agent_username: str = ""
     initial_agent_password: SecretStr = SecretStr("")
 

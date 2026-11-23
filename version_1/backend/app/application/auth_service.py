@@ -1,0 +1,150 @@
+"""Servicio de autenticación de agentes: inicio y cierre de sesión."""
+
+import hashlib
+import secrets
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+
+from app.application.audit_log_service import AuditLogService
+from app.domain.enums import AuditAction
+from app.domain.errors import NotAuthenticated
+from app.domain.repositories import SessionRepository, UserRepository
+from app.domain.security import PasswordHasher
+from app.domain.users import ActiveSession, LoginResult
+
+TOKEN_BYTES = 32
+USER_AGENT_MAX_LENGTH = 300
+SESSION_ENTITY = "session"
+INVALID_CREDENTIALS_REASON = "invalid_credentials"
+# Se verifica contra este hash cuando el usuario no existe, para que responder
+# "usuario inexistente" no sea más rápido que responder "clave incorrecta".
+DUMMY_PASSWORD = "contraseña-que-nadie-usa"
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+class AuthService:
+    """Autentica agentes y administra sus sesiones, dejando cada suceso en la bitácora."""
+
+    def __init__(
+        self,
+        users: UserRepository,
+        sessions: SessionRepository,
+        audit: AuditLogService,
+        hasher: PasswordHasher,
+        session_ttl: timedelta,
+        clock: Callable[[], datetime] = _utc_now,
+    ) -> None:
+        """Crea el servicio.
+
+        Args:
+            users: repositorio de usuarios.
+            sessions: repositorio de sesiones.
+            audit: bitácora de cambios.
+            hasher: verifica las claves.
+            session_ttl: cuánto dura una sesión.
+            clock: devuelve la hora actual en UTC (se inyecta en las pruebas).
+        """
+        self._users = users
+        self._sessions = sessions
+        self._audit = audit
+        self._hasher = hasher
+        self._session_ttl = session_ttl
+        self._clock = clock
+        self._dummy_hash = hasher.hash(DUMMY_PASSWORD)
+
+    def login(
+        self,
+        username: str,
+        password: str,
+        ip_masked: str | None = None,
+        user_agent: str | None = None,
+    ) -> LoginResult | None:
+        """Inicia sesión.
+
+        Un intento fallido se registra en la bitácora **sin** el usuario ni la clave escritos.
+
+        Args:
+            username: nombre de usuario (se normaliza a minúsculas).
+            password: clave en texto plano.
+            ip_masked: IP del cliente con el último tramo oculto.
+            user_agent: navegador del cliente.
+
+        Returns:
+            El resultado con el token de la sesión, o ``None`` si las credenciales no son
+            válidas (usuario inexistente, desactivado o clave incorrecta).
+        """
+        credentials = self._users.get_credentials(username.strip().lower())
+        stored_hash = credentials.password_hash if credentials else self._dummy_hash
+        valid = self._hasher.verify(stored_hash, password)
+        if credentials is None or not valid:
+            self._audit.record(
+                AuditAction.LOGIN_FAILED, detail={"reason": INVALID_CREDENTIALS_REASON}
+            )
+            return None
+
+        now = self._clock()
+        token = secrets.token_urlsafe(TOKEN_BYTES)
+        expires_at = now + self._session_ttl
+        session_id = self._sessions.add(
+            user_id=credentials.user.id,
+            token_hash=_hash_token(token),
+            expires_at=expires_at,
+            ip_masked=ip_masked,
+            user_agent=user_agent[:USER_AGENT_MAX_LENGTH] if user_agent else None,
+        )
+        self._users.mark_login(credentials.user.id, now)
+        self._audit.record(
+            AuditAction.LOGIN,
+            user_id=credentials.user.id,
+            session_id=session_id,
+            entity=SESSION_ENTITY,
+            entity_id=str(session_id),
+        )
+        return LoginResult(credentials.user, session_id, token, expires_at)
+
+    def authenticate(self, token: str | None) -> ActiveSession:
+        """Devuelve la sesión vigente que corresponde a un token.
+
+        Args:
+            token: token de la cookie; puede ser ``None`` si no vino.
+
+        Returns:
+            La sesión vigente, con su usuario.
+
+        Raises:
+            NotAuthenticated: si no hay token o la sesión no existe, venció o fue revocada.
+        """
+        if not token:
+            raise NotAuthenticated
+        session = self._sessions.get_active(_hash_token(token), self._clock())
+        if session is None:
+            raise NotAuthenticated
+        return session
+
+    def logout(self, token: str | None) -> None:
+        """Cierra la sesión de un token; si ya no es válida, no hace nada.
+
+        Args:
+            token: token de la cookie; puede ser ``None``.
+        """
+        if not token:
+            return
+        session = self._sessions.get_active(_hash_token(token), self._clock())
+        if session is None:
+            return
+        self._sessions.revoke(session.id, self._clock())
+        self._audit.record(
+            AuditAction.LOGOUT,
+            user_id=session.user.id,
+            session_id=session.id,
+            entity=SESSION_ENTITY,
+            entity_id=str(session.id),
+        )
+
+
+def _hash_token(token: str) -> str:
+    """Calcula el hash SHA-256 (64 caracteres) con el que se guarda el token."""
+    return hashlib.sha256(token.encode()).hexdigest()

@@ -74,6 +74,22 @@ class AgencyNotFound(DomainError):
     code = "agency_not_found"
 
 
+class InvalidContact(DomainError):
+    """El correo o el celular no tienen un formato válido."""
+
+    code = "invalid_contact"
+
+
+class NotAuthenticated(DomainError):
+    """No hay una sesión vigente."""
+
+    code = "not_authenticated"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("Debes iniciar sesión.")
+
+
 class SensitiveAuditDetail(DomainError):
     """El detalle de una entrada de bitácora contiene datos personales o secretos."""
 
