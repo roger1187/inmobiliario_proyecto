@@ -141,6 +141,25 @@ class SqlChatRepository:
             status=RenderStatus(render.status),
         )
 
+    def other_names(self, room_id: int, render_id: int) -> list[str]:
+        """Devuelve los nombres de las demás imágenes listas de un ambiente.
+
+        Args:
+            room_id: ambiente.
+            render_id: imagen que se excluye (la que se está nombrando).
+
+        Returns:
+            Los nombres de las otras imágenes listas.
+        """
+        return list(
+            self._session.scalars(
+                select(RenderModel.name)
+                .where(RenderModel.room_id == room_id)
+                .where(RenderModel.id != render_id)
+                .where(RenderModel.status == RenderStatus.READY.value)
+            )
+        )
+
     def complete(
         self, render_id: int, title: str, reply: str, image_path: str, prompt: str, model: str
     ) -> None:

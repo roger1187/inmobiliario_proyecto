@@ -270,6 +270,18 @@ class ChatRepository(Protocol):
         """
         ...
 
+    def other_names(self, room_id: int, render_id: int) -> list[str]:
+        """Devuelve los nombres de las demás imágenes listas de un ambiente.
+
+        Args:
+            room_id: ambiente.
+            render_id: imagen que se excluye (la que se está nombrando).
+
+        Returns:
+            Los nombres de las otras imágenes listas.
+        """
+        ...
+
     def complete(
         self, render_id: int, title: str, reply: str, image_path: str, prompt: str, model: str
     ) -> None:

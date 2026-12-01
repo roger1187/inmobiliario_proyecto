@@ -71,7 +71,8 @@ def test_a_request_answers_with_a_pending_image_that_is_ready_afterwards(
     (agent, assistant) = typology_client.get(chat_url()).json()["messages"]
     render = assistant["render"]
     assert render["status"] == "ready" and render["added"] is False
-    assert render["name"] == REQUEST  # el título del respaldo es el comienzo del pedido
+    # el título del respaldo son las primeras cinco palabras del pedido
+    assert render["name"] == "Una opción para una familia"
     assert REQUEST in assistant["text"]
     image = typology_client.get("/" + render["img"])
     assert image.status_code == 200 and image.content.startswith(PNG_MAGIC)
@@ -243,6 +244,20 @@ def test_the_new_image_starts_from_the_original_one_and_uses_the_enriched_prompt
     saved = db_session.get_one(RenderModel, render_id)
     assert (saved.name, saved.status, saved.model) == ("Con bebé", "ready", "recorder")
     assert saved.prompt == recorder.prompt and saved.in_options is False
+
+
+def test_a_repeated_name_in_the_same_room_becomes_option_1_then_option_2(
+    typology_client: TestClient, db_session: Session, migrated_settings: Settings
+) -> None:
+    service = make_chat_service(db_session, migrated_settings, Recorder())
+    names = []
+    with db_session.begin():
+        for _ in range(3):
+            render_id = service.send(CODE, "dorm1", REQUEST, user_id=1, session_id=1)
+            service.generate_reply(render_id)
+            names.append(db_session.get_one(RenderModel, render_id).name)
+
+    assert names == ["Con bebé", "Opción 1", "Opción 2"]
 
 
 def test_a_failing_generator_leaves_the_request_as_failed_with_the_reason(

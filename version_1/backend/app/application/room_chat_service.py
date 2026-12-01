@@ -13,6 +13,7 @@ from pathlib import Path
 
 from app.application.audit_log_service import AuditLogService
 from app.application.image_budget import BUDGET_MESSAGE, ImageBudget
+from app.application.render_naming import unique_name
 from app.domain.chat import ChatMessage, ChatRender, DraftJob, Interpretation
 from app.domain.enums import AuditAction, RenderStatus
 from app.domain.errors import (
@@ -166,9 +167,12 @@ class RoomChatService:
             logger.exception("No se pudo leer o guardar la imagen del pedido %s", render_id)
             self._chat.fail(render_id, FAILED_REPLY, FILE_ERROR_MESSAGE)
         else:
+            name = unique_name(
+                interpretation.title, self._chat.other_names(job.context.room_id, render_id)
+            )
             self._chat.complete(
                 render_id,
-                interpretation.title,
+                name,
                 interpretation.reply,
                 path,
                 prompt,

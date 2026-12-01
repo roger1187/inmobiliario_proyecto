@@ -76,7 +76,7 @@ Una fila por ambiente. Columnas: `codigo`, `nombre`, `ancho_m`, `largo_m` (oblig
 
 ## Chat del asistente: cómo funciona
 1. `POST /api/v1/typologies/<tipología>/rooms/<ambiente>/chat` guarda el pedido y responde de inmediato; la imagen se genera en segundo plano y el frontend consulta el avance (`GET` a la misma ruta).
-2. **Claude interpreta y enriquece el pedido** (título, instrucciones visuales y una respuesta breve). Requiere `ANTHROPIC_API_KEY` en `.env`; `ANTHROPIC_MODEL` vacío usa el modelo por defecto (verifícalo en la documentación al agregar la clave). Sin clave, o si Claude falla, se usa el texto del agente tal cual.
+2. **Claude interpreta y enriquece el pedido** (título de hasta 5 palabras, instrucciones visuales y una respuesta breve). Si el título coincide con el de otra opción del mismo ambiente, la opción se llama «Opción 1», «Opción 2», etc. Requiere `ANTHROPIC_API_KEY` en `.env`; `ANTHROPIC_MODEL` vacío usa el modelo por defecto (verifícalo en la documentación al agregar la clave). Sin clave, o si Claude falla, se usa el texto del agente tal cual.
 3. **Gemini genera la imagen** partiendo de la imagen original del ambiente (la primera opción lista) más el prompt de `backend/app/application/prompts/room_variation.txt` (marcadores `{typology_name}`, `{room_name}`, `{width}`, `{length}`, `{area}`, `{instructions}`). El prompt que interpreta Claude vive en `request_interpreter.txt`. Ambos se releen en cada pedido.
 4. Cada pedido parte siempre de la imagen original (no de la última generada) y se limita a un ambiente. Mientras una imagen se genera no se acepta otro pedido en ese ambiente.
 5. Cuenta para el tope diario `IMAGE_DAILY_BUDGET_USD`, igual que las imágenes de las tipologías.
