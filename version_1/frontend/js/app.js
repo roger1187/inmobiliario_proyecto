@@ -242,7 +242,12 @@ function route() {
   $("view-planos").hidden = view !== "planos";
   $("view-visualizar").hidden = view !== "visualizar";
   $("view-clientes").hidden = view !== "clientes";
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === view));
+  document.querySelectorAll("[data-nav]").forEach((a) => {
+    const active = a.dataset.nav === view;
+    a.classList.toggle("active", active);
+    if (active) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
   if (view === "proyectos") ProjectsPanel.render();
   if (view === "visualizar") renderVisualizar();
   if (view === "clientes") ClientsPanel.render();

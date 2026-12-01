@@ -43,17 +43,20 @@
   </main>
 
   <div id="app" hidden>
+  <aside class="side" aria-label="Navegación principal">
+    <a class="side-logo logo" href="#proyectos" data-bind="logo">Dkasa</a>
+    <nav class="side-nav" aria-label="Secciones del portal">
+      <a href="#proyectos" data-nav="proyectos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg><span>Proyectos</span></a>
+      <a href="#planos" data-nav="planos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h9M12 3v9M12 17h9M17 12v9"/></svg><span>Planos</span></a>
+      <a href="#visualizar" data-nav="visualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Visualizar</span></a>
+      <a href="#clientes" data-nav="clientes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.2.7 3.5 2.6 3.5 5.7"/></svg><span>Clientes</span></a>
+    </nav>
+  </aside>
+  <div class="app-body">
   <header class="site-header">
-    <div class="wrap header-row">
-      <a class="logo" href="#proyectos" data-bind="logo">Dkasa</a>
-      <nav class="steps" aria-label="Pasos">
-        <a href="#planos" data-nav="planos" aria-label="Planos"><b>1</b><span>Planos</span></a>
-        <a href="#visualizar" data-nav="visualizar" aria-label="Visualizar"><b>2</b><span>Visualizar</span></a>
-        <a href="#clientes" data-nav="clientes" aria-label="Clientes"><b>3</b><span>Clientes</span></a>
-      </nav>
+    <div class="header-row">
       <span class="project-chip" id="project-chip" data-bind="chip"></span>
       <div class="header-actions">
-        <a class="btn btn-ghost" href="#proyectos" data-nav="proyectos">Proyectos</a>
         <span class="user-chip" id="user-chip"></span>
         <button class="btn btn-ghost" id="btn-logout" type="button">Salir</button>
       </div>
@@ -294,6 +297,7 @@
       <p>Las imágenes son referenciales. Las medidas por ambiente son aproximadas y se estimaron a partir de los planos; no reemplazan a los planos oficiales del proyecto.</p>
     </div>
   </footer>
+  </div>
 
   <dialog id="publish-dialog" aria-labelledby="pd-title">
     <div class="sent">
