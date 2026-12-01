@@ -1,9 +1,9 @@
 /* Versión para el cliente: presentación comercial del proyecto y explorador de opciones.
-   Tipografía y colores de Dkasa (Kumbh Sans, carmín y gris carbón). */
+   Tipografía y colores de la marca: salen de la inmobiliaria (variables --brand y --font-brand; Dkasa usa Kumbh Sans, carmín y gris carbón). */
 
 .cl {
   --cl-gutter: max(20px, env(safe-area-inset-left, 0px));
-  font-family: "Kumbh Sans", Inter, system-ui, sans-serif;
+  font-family: var(--font-brand);
   font-size: 17px;
   line-height: 1.6;
   color: var(--text);
@@ -135,7 +135,7 @@
 
 /* ---------- Explorador de opciones (ventana grande) ---------- */
 
-.ex { border: 0; padding: 0; margin: auto; width: min(1320px, 100vw); height: min(920px, 100dvh); max-width: 100vw; max-height: 100dvh; border-radius: 24px; overflow: hidden; background: #fff; color: var(--text); font-family: "Kumbh Sans", Inter, system-ui, sans-serif; box-shadow: 0 30px 90px rgba(0, 0, 0, .45); }
+.ex { border: 0; padding: 0; margin: auto; width: min(1320px, 100vw); height: min(920px, 100dvh); max-width: 100vw; max-height: 100dvh; border-radius: 24px; overflow: hidden; background: #fff; color: var(--text); font-family: var(--font-brand); box-shadow: 0 30px 90px rgba(0, 0, 0, .45); }
 .ex::backdrop { background: rgba(24, 22, 23, .82); backdrop-filter: blur(4px); }
 .ex-shell { display: flex; flex-direction: column; height: 100%; }
 .ex-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 20px 14px 26px; border-bottom: 1px solid var(--border); }
@@ -284,7 +284,7 @@ body.cl-lock { overflow: hidden; }
 .cl-toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; max-width: min(92vw, 520px); padding: 12px 20px; border-radius: 999px; background: var(--brand-dark); color: #fff; font-weight: 600; font-size: 15px; text-align: center; box-shadow: 0 12px 34px rgba(0, 0, 0, .3); }
 
 /* Registro */
-.rg { border: 0; padding: 0; margin: auto; width: min(580px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; border-radius: 24px; background: #fff; color: var(--text); font-family: "Kumbh Sans", Inter, system-ui, sans-serif; box-shadow: 0 30px 90px rgba(0, 0, 0, .45); }
+.rg { border: 0; padding: 0; margin: auto; width: min(580px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; border-radius: 24px; background: #fff; color: var(--text); font-family: var(--font-brand); box-shadow: 0 30px 90px rgba(0, 0, 0, .45); }
 .rg::backdrop { background: rgba(24, 22, 23, .82); backdrop-filter: blur(4px); }
 .rg .rg-form, .rg .rg-done { padding: clamp(24px, 5vw, 40px); display: grid; gap: 16px; }
 .rg-brand { margin: 0; font-weight: 700; font-size: 24px; letter-spacing: -.02em; color: var(--brand-dark); }
@@ -293,7 +293,7 @@ body.cl-lock { overflow: hidden; }
 .rg-lead { margin: 0; color: var(--text-2); font-size: 16px; line-height: 1.55; }
 .rg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .rg label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
-.rg input.rg-in { font: 500 16px "Kumbh Sans", Inter, system-ui, sans-serif; padding: 13px 14px; width: 100%; border: 1.5px solid var(--line-strong); border-radius: 12px; background: #fff; color: var(--text); }
+.rg input.rg-in { font: 500 16px var(--font-brand); padding: 13px 14px; width: 100%; border: 1.5px solid var(--line-strong); border-radius: 12px; background: #fff; color: var(--text); }
 .rg input.rg-in:focus { outline: 3px solid var(--brand-tint); border-color: var(--brand); }
 .rg input.rg-in[aria-invalid="true"] { border-color: var(--danger); }
 .rg-err { min-height: 0; font-size: 13px; font-weight: 500; color: var(--danger); }
@@ -305,7 +305,7 @@ body.cl-lock { overflow: hidden; }
 .rg-note { margin: 0; text-align: center; font-size: 13px; color: var(--text-2); }
 
 /* Mis favoritas */
-.fv { border: 0; padding: 0; margin: auto; width: min(800px, 100vw); max-height: min(900px, 100dvh); border-radius: 24px; overflow: hidden; background: #fff; color: var(--text); font-family: "Kumbh Sans", Inter, system-ui, sans-serif; box-shadow: 0 30px 90px rgba(0, 0, 0, .45); }
+.fv { border: 0; padding: 0; margin: auto; width: min(800px, 100vw); max-height: min(900px, 100dvh); border-radius: 24px; overflow: hidden; background: #fff; color: var(--text); font-family: var(--font-brand); box-shadow: 0 30px 90px rgba(0, 0, 0, .45); }
 .fv::backdrop { background: rgba(24, 22, 23, .82); backdrop-filter: blur(4px); }
 .fv-shell { display: flex; flex-direction: column; max-height: min(900px, 100dvh); }
 .fv-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 26px 28px; display: flex; flex-direction: column; gap: 22px; }
@@ -373,8 +373,10 @@ body.cl-lock { overflow: hidden; }
 .rg .rg-linkbtns .cl-btn { width: auto; padding: 10px 18px; font-size: 14px; }
 .rg-sim { margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-text); font-size: 13px; }
 
-.cl-toast { font-family: "Kumbh Sans", Inter, system-ui, sans-serif; }
+.cl-toast { font-family: var(--font-brand); }
 .cl-active { font-weight: 700; }
 
 /* Imágenes realistas en lugar de ilustraciones */
 .ex-room .t img, .ex-opt .t img, .ex-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.cl-logo img { display: block; max-height: 40px; width: auto; }

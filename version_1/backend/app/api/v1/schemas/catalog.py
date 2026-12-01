@@ -35,6 +35,16 @@ class ProjectInfoSchema(_Schema):
     amenities: list[str]
 
 
+class BrandSchema(_Schema):
+    """Marca de la inmobiliaria: colores base, tipografía y logo (los opcionales se omiten)."""
+
+    primary: str | None = None
+    secondary: str | None = None
+    accent: str | None = None
+    font: str | None = None
+    logo: str | None = None
+
+
 class ProjectSchema(_Schema):
     """Proyecto."""
 
@@ -42,6 +52,9 @@ class ProjectSchema(_Schema):
     name: str
     address: str
     agency: str
+    brand: BrandSchema
+    sales_phone: str | None = Field(default=None, alias="salesPhone")
+    sales_whatsapp: str | None = Field(default=None, alias="salesWhatsapp")
     public_url: str = Field(alias="publicUrl")
     registro: RegistroSchema
     info: ProjectInfoSchema
@@ -147,6 +160,15 @@ class CatalogSchema(_Schema):
                 name=project.name,
                 address=project.address,
                 agency=project.agency.name,
+                brand=BrandSchema(
+                    primary=project.agency.brand_primary_color,
+                    secondary=project.agency.brand_secondary_color,
+                    accent=project.agency.brand_accent_color,
+                    font=project.agency.brand_font,
+                    logo=project.agency.logo_path,
+                ),
+                sales_phone=project.sales_phone,
+                sales_whatsapp=project.sales_whatsapp,
                 public_url=project.public_url,
                 registro=RegistroSchema(obligatorio=project.registration_required),
                 info=ProjectInfoSchema(

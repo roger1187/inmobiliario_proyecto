@@ -126,10 +126,13 @@ def _new_user(username: str = "rcaceres", agency: str = "dkasa") -> NewUser:
     )
 
 
-def test_migration_loads_the_real_estate_agent_role(db_session: Session) -> None:
+def test_migration_loads_the_agent_and_admin_roles(db_session: Session) -> None:
     roles = db_session.scalars(select(RoleModel)).all()
 
-    assert [(r.code, r.name) for r in roles] == [("real_estate_agent", "Agente inmobiliario")]
+    assert [(r.code, r.name) for r in roles] == [
+        ("real_estate_agent", "Agente inmobiliario"),
+        ("admin", "Administrador"),
+    ]
 
 
 def test_a_user_is_saved_with_its_role_and_agency(seeded_db: Session) -> None:
@@ -138,7 +141,10 @@ def test_a_user_is_saved_with_its_role_and_agency(seeded_db: Session) -> None:
 
     model = seeded_db.get(UserModel, user.id)
     assert model is not None
-    assert (model.role.code, model.agency.slug) == ("real_estate_agent", "dkasa")
+    assert ([role.code for role in model.roles], model.agency.slug) == (
+        ["real_estate_agent"],
+        "dkasa",
+    )
     assert model.is_active is True
 
 

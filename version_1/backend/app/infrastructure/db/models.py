@@ -55,6 +55,9 @@ class RealEstateAgencyModel(TimestampMixin, Base):
     address: Mapped[str | None] = mapped_column(String(200))
     brand_primary_color: Mapped[str | None] = mapped_column(String(7))
     brand_secondary_color: Mapped[str | None] = mapped_column(String(7))
+    brand_accent_color: Mapped[str | None] = mapped_column(String(7))
+    brand_font: Mapped[str | None] = mapped_column(String(60))
+    logo_path: Mapped[str | None] = mapped_column(String(200))
 
     projects: Mapped[list["ProjectModel"]] = relationship(back_populates="agency")
 
@@ -81,6 +84,8 @@ class ProjectModel(TimestampMixin, Base):
     amenities_json: Mapped[list[str]] = mapped_column(JSON)
     public_url: Mapped[str] = mapped_column(String(300))
     registration_required: Mapped[bool]
+    sales_phone: Mapped[str | None] = mapped_column(String(15))
+    sales_whatsapp: Mapped[str | None] = mapped_column(String(15))
 
     agency: Mapped[RealEstateAgencyModel] = relationship(back_populates="projects")
     typologies: Mapped[list["TypologyModel"]] = relationship(
@@ -237,7 +242,7 @@ class RoomUseModel(TimestampMixin, Base):
 
 
 class RoleModel(TimestampMixin, Base):
-    """Rol de un usuario. Hoy solo existe ``real_estate_agent`` (se carga en la migración)."""
+    """Rol de un usuario: ``real_estate_agent`` y ``admin`` (se cargan en las migraciones)."""
 
     __tablename__ = "roles"
 
@@ -253,7 +258,6 @@ class UserModel(TimestampMixin, Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    role_id: Mapped[int] = mapped_column(ForeignKey("roles.id", ondelete="RESTRICT"))
     agency_id: Mapped[int] = mapped_column(
         ForeignKey("real_estate_agencies.id", ondelete="RESTRICT")
     )
@@ -265,8 +269,21 @@ class UserModel(TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(default=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    role: Mapped[RoleModel] = relationship()
+    roles: Mapped[list[RoleModel]] = relationship(secondary="user_roles", order_by="RoleModel.id")
     agency: Mapped[RealEstateAgencyModel] = relationship()
+
+
+class UserRoleModel(Base):
+    """Un rol de un usuario. Un usuario puede tener varios roles."""
+
+    __tablename__ = "user_roles"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    role_id: Mapped[int] = mapped_column(
+        ForeignKey("roles.id", ondelete="RESTRICT"), primary_key=True
+    )
 
 
 class UserSessionModel(Base):

@@ -33,7 +33,13 @@ def test_catalog_api_equals_the_mockup_data_js(seeded_client: TestClient) -> Non
 
     assert response.status_code == 200
     body = response.json()
-    assert body["project"] == expected_project
+    brand = {
+        "primary": "#C10230",
+        "secondary": "#424041",
+        "accent": "#9B0505",
+        "font": "Kumbh Sans",
+    }
+    assert body["project"] == {**expected_project, "brand": brand}
     assert body["typologies"] == mockup["TYPOLOGIES"]
     assert body["uses"] == mockup["USES"]
     assert body["palettes"] == mockup["PALETTES"]

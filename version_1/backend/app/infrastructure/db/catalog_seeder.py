@@ -32,6 +32,8 @@ AGENCY_FIELDS = (
     "address",
     "brand_primary_color",
     "brand_secondary_color",
+    "brand_accent_color",
+    "brand_font",
 )
 
 

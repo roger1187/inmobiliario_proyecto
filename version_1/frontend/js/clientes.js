@@ -272,16 +272,16 @@ const ClientsPanel = (() => {
     const link = Clients.linkFor(rec);
     const ids = interest(rec);
     const free = ids.filter((id) => Clients.isAvailable(id));
-    const hi = `Hola ${rec.nombre}, te escribe tu asesor de Dkasa. `;
+    const hi = `Hola ${rec.nombre}, te escribe tu asesor de ${PROJECT.agency}. `;
     if (!ids.length) {
-      return `${hi}Vi que te registraste para conocer Magna. ¿Te gustaría que coordinemos una visita a la sala de ventas en ${PROJECT.address}? Aquí tienes tu enlace para seguir viendo opciones: ${link}`;
+      return `${hi}Vi que te registraste para conocer ${PROJECT.name}. ¿Te gustaría que coordinemos una visita a la sala de ventas en ${PROJECT.address}? Aquí tienes tu enlace para seguir viendo opciones: ${link}`;
     }
     if (!free.length) {
-      return `${hi}El departamento que te gustó ya no está disponible, pero tenemos otras tipologías en Magna que pueden encajar con lo que buscas. ¿Te cuento cuáles? Tu enlace: ${link}`;
+      return `${hi}El departamento que te gustó ya no está disponible, pero tenemos otras tipologías en ${PROJECT.name} que pueden encajar con lo que buscas. ¿Te cuento cuáles? Tu enlace: ${link}`;
     }
     const t = typ(free[0]);
     const likes = favRows(rec).filter((r) => r.typId === t.id && r.paleta).slice(0, 3).map((r) => `${palName(r.paleta)} en ${roomOf(t.id, r.roomId)?.name.toLowerCase()}`);
-    return `${hi}Vi que te gustó el ${t.name} (${area2(t.area)} m²) de Magna${likes.length ? ", con la paleta " + likes.join(", ") : ""}. Sigue disponible. ¿Coordinamos una visita para verlo en persona? Tu enlace: ${link}`;
+    return `${hi}Vi que te gustó el ${t.name} (${area2(t.area)} m²) de ${PROJECT.name}${likes.length ? ", con la paleta " + likes.join(", ") : ""}. Sigue disponible. ¿Coordinamos una visita para verlo en persona? Tu enlace: ${link}`;
   }
 
   function renderDetail() {

@@ -1,0 +1,385 @@
+// Pantalla inicial después del login: proyectos de la inmobiliaria.
+//
+// Rutas (hash): #proyectos (lista), #proyectos-editar-<proyecto> (datos del proyecto) y
+// #proyectos-marca (datos de la inmobiliaria, colores, tipografía y logo).
+//
+// Todos pueden ver los proyectos; solo un administrador (roles del usuario) puede editarlos.
+// El servidor vuelve a comprobar el rol y valida cada dato: esta pantalla solo muestra sus
+// mensajes. Al guardar se vuelve a pedir el catálogo y se repinta el portal con los datos nuevos.
+//
+// API: GET /api/v1/projects, PUT /api/v1/projects/<slug>, GET/PUT /api/v1/agency,
+//      PUT/DELETE /api/v1/agency/logo.
+
+const ProjectsPanel = (() => {
+  const API = "/api/v1";
+  const EDIT_PREFIX = "proyectos-editar";
+  const BRAND_HASH = "proyectos-marca";
+  const MAX_LOGO_BYTES = 1024 * 1024;
+  const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
+  const MESSAGES = {
+    session: "Tu sesión venció. Inicia sesión de nuevo.",
+    forbidden: "Solo un administrador puede hacer este cambio.",
+    network: "No hay conexión con el servidor. Revisa tu red e inténtalo de nuevo.",
+    server: "No se pudo completar la operación. Inténtalo de nuevo.",
+    load: "No se pudieron cargar los datos del proyecto.",
+    saved: "✓ Cambios guardados. Ya se ven en todo el portal.",
+    stale: "Se guardaron, pero no se pudo actualizar la pantalla. Recarga la página.",
+    logoType: "El logo debe ser una imagen PNG, JPG o WebP.",
+    logoSize: "El logo pesa más de 1 MB.",
+    logoSaved: "✓ Logo guardado.",
+    logoRemoved: "✓ Logo quitado.",
+    contrast: (ratio) =>
+      `El texto blanco sobre el color principal es difícil de leer (contraste ${ratio.toFixed(1).replace(".", ",")}:1; lo recomendado es ${Brand.MIN_CONTRAST.toString().replace(".", ",")}:1 o más). Prueba un tono más oscuro.`,
+  };
+  const money = new Intl.NumberFormat("es-PE");
+  const el = (id) => document.getElementById(id);
+  const text = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  let projects = [];
+  let agency = null;
+  let flash = "";
+
+  const isAdmin = () => !!getSession()?.isAdmin;
+
+  // --- API ---
+
+  async function request(path, options = {}) {
+    try {
+      const response = await fetch(`${API}${path}`, { headers: { Accept: "application/json" }, ...options });
+      const body = response.status === 204 ? null : await response.json().catch(() => null);
+      return { ok: response.ok, status: response.status, body };
+    } catch {
+      return { ok: false, status: 0, body: null };
+    }
+  }
+
+  /** Mensaje en español para una respuesta que falló. */
+  function errorText(result) {
+    if (result.status === 0) return MESSAGES.network;
+    if (result.status === 401) return MESSAGES.session;
+    if (result.status === 403) return MESSAGES.forbidden;
+    return result.body?.error?.message || MESSAGES.server;
+  }
+
+  async function load() {
+    const [list, owner] = await Promise.all([request("/projects"), request("/agency")]);
+    if (!list.ok || !owner.ok) return errorText(list.ok ? owner : list) || MESSAGES.load;
+    projects = list.body;
+    agency = owner.body;
+    return null;
+  }
+
+  /** Vuelve a pedir el catálogo para que planos, visualizar y cliente muestren los datos nuevos. */
+  async function refreshPortal() {
+    const result = await request("/catalog");
+    if (!result.ok) return false;
+    window.PROJECT = result.body.project;
+    Brand.apply(PROJECT);
+    renderPlanos();
+    return true;
+  }
+
+  // --- Lista ---
+
+  const factHtml = (value, label) => `<div><dt>${text(label)}</dt><dd>${text(value)}</dd></div>`;
+
+  function contactHtml(project) {
+    const rows = [];
+    if (project.sales_phone) rows.push(`Teléfono: ${text(project.sales_phone)}`);
+    if (project.sales_whatsapp) rows.push(`WhatsApp: ${text(project.sales_whatsapp)}`);
+    return rows.length ? `<p class="pj-line">${rows.join(" · ")}</p>` : "";
+  }
+
+  function projectCardHtml(project) {
+    const amenities = project.amenities.map((a) => `<li>${text(a)}</li>`).join("");
+    const edit = isAdmin()
+      ? `<a class="btn btn-ghost" href="#${EDIT_PREFIX}-${text(project.slug)}">Editar datos</a>`
+      : "";
+    return `
+      <article class="pj-card">
+        <div class="pj-card-head"><h2>${text(project.name)}</h2><span class="pj-status">${text(project.status)}</span></div>
+        <p class="pj-addr">${text(project.address)}</p>
+        <dl class="pj-facts">
+          ${factHtml(project.floors, "Pisos")}
+          ${factHtml(project.bedrooms_label, "Dormitorios")}
+          ${factHtml(`${String(project.from_area).replace(".", ",")} m²`, "Áreas desde")}
+          ${factHtml(`S/ ${money.format(project.from_price_pen)}`, "Precios desde")}
+        </dl>
+        <p class="pj-line">Atención: ${text(project.sales_hours)}</p>
+        <p class="pj-line">Financiamiento: ${text(project.financing)}</p>
+        ${contactHtml(project)}
+        ${amenities ? `<ul class="pj-chips" aria-label="Áreas comunes">${amenities}</ul>` : ""}
+        <div class="pj-actions"><a class="btn btn-primary" href="#planos">Entrar al proyecto</a>${edit}</div>
+      </article>`;
+  }
+
+  function swatchesHtml(brand) {
+    return Brand.relatedColors(brand)
+      .map(({ name, hex }) => `<li><span style="background:${text(hex)}"></span><b>${text(name)}</b><code>${text(hex)}</code></li>`)
+      .join("");
+  }
+
+  function brandCardHtml() {
+    const brand = { primary: agency.brand_primary_color, secondary: agency.brand_secondary_color, accent: agency.brand_accent_color };
+    const logo = agency.logo_path ? `<img class="pj-logo" src="${text(agency.logo_path)}" alt="Logo de ${text(agency.name)}">` : "";
+    const edit = isAdmin() ? `<a class="btn btn-ghost" href="#${BRAND_HASH}">Editar inmobiliaria y marca</a>` : "";
+    return `
+      <div class="pj-card-head"><h2 id="pj-brand-title">${text(agency.name)}</h2>${logo}</div>
+      <p class="pj-line">Tipografía: ${text(agency.brand_font || "Kumbh Sans")}</p>
+      <ul class="pj-swatches" aria-label="Colores de la marca">${swatchesHtml(brand)}</ul>
+      <div class="pj-actions">${edit}</div>`;
+  }
+
+  function renderList() {
+    el("pj-tag").textContent = agency.name;
+    el("pj-cards").innerHTML = projects.map(projectCardHtml).join("");
+    el("pj-brand-card").innerHTML = brandCardHtml();
+    el("pj-readonly").hidden = isAdmin();
+    el("pj-saved").hidden = !flash;
+    el("pj-saved").textContent = flash;
+    flash = "";
+  }
+
+  // --- Formulario del proyecto ---
+
+  const field = (id) => el(id);
+  const clean = (id) => field(id).value.trim();
+  const orNull = (value) => (value ? value : null);
+
+  function fillProjectForm(project) {
+    el("pj-edit-title").textContent = project.name;
+    field("pj-name").value = project.name;
+    field("pj-status").value = project.status;
+    field("pj-address").value = project.address;
+    field("pj-floors").value = project.floors;
+    field("pj-bedrooms").value = project.bedrooms_label;
+    field("pj-area").value = project.from_area;
+    field("pj-price").value = project.from_price_pen;
+    field("pj-hours").value = project.sales_hours;
+    field("pj-financing").value = project.financing;
+    field("pj-phone").value = project.sales_phone || "";
+    field("pj-whatsapp").value = project.sales_whatsapp || "";
+    field("pj-url").value = project.public_url;
+    field("pj-amenities").value = project.amenities.join("\n");
+    field("pj-registro").checked = project.registration_required;
+    showFormError("pj-form-error", "");
+  }
+
+  function projectBody() {
+    return {
+      name: clean("pj-name"),
+      status: clean("pj-status"),
+      address: clean("pj-address"),
+      floors: Number(field("pj-floors").value),
+      bedrooms_label: clean("pj-bedrooms"),
+      from_area: Number(field("pj-area").value),
+      from_price_pen: Number(field("pj-price").value),
+      sales_hours: clean("pj-hours"),
+      financing: clean("pj-financing"),
+      sales_phone: orNull(clean("pj-phone")),
+      sales_whatsapp: orNull(clean("pj-whatsapp")),
+      public_url: clean("pj-url"),
+      amenities: field("pj-amenities").value.split("\n"),
+      registration_required: field("pj-registro").checked,
+    };
+  }
+
+  function showFormError(id, message) {
+    el(id).hidden = !message;
+    el(id).textContent = message || "";
+  }
+
+  async function submitProject(slug) {
+    const button = el("pj-submit");
+    button.disabled = true;
+    const result = await request(`/projects/${encodeURIComponent(slug)}`, jsonRequest("PUT", projectBody()));
+    button.disabled = false;
+    if (!result.ok) return showFormError("pj-form-error", errorText(result));
+    await finishSave();
+  }
+
+  const jsonRequest = (method, body) => ({ method, headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) });
+
+  /** Tras guardar: repinta el portal con el catálogo nuevo y vuelve a la lista. */
+  async function finishSave() {
+    flash = (await refreshPortal()) ? MESSAGES.saved : MESSAGES.stale;
+    location.hash = "#proyectos"; // el cambio de ruta repinta la lista y muestra el aviso
+  }
+
+  // --- Formulario de inmobiliaria y marca ---
+
+  const COLOR_FIELDS = ["primary", "secondary", "accent"];
+  const DERIVED_KEY = { primary: "brand", secondary: "secondary", accent: "accent" }; // clave en Brand.derive
+
+  function brandFromForm() {
+    return Object.fromEntries(COLOR_FIELDS.map((name) => [name, clean(`br-${name}`)]));
+  }
+
+  function syncColor(name, from) {
+    const input = el(`br-${name}`);
+    const picker = el(`br-${name}-pick`);
+    if (from === "picker") input.value = picker.value.toUpperCase();
+    else if (Brand.isHex(input.value)) picker.value = input.value;
+    updatePreview();
+  }
+
+  function updatePreview() {
+    const brand = brandFromForm();
+    const preview = el("br-preview");
+    Object.entries(Brand.cssVariables(brand)).forEach(([name, value]) => preview.style.setProperty(name, value));
+    preview.style.setProperty("--font-brand", Brand.fontStack(field("br-font").value));
+    Brand.loadFont(field("br-font").value);
+    el("br-swatches").innerHTML = swatchesHtml(brand);
+    const primary = Brand.isHex(brand.primary) ? brand.primary : null;
+    const ratio = primary ? Brand.contrast(primary, "#FFFFFF") : null;
+    const low = ratio !== null && ratio < Brand.MIN_CONTRAST;
+    el("br-contrast").hidden = !low;
+    el("br-contrast").textContent = low ? MESSAGES.contrast(ratio) : "";
+  }
+
+  function renderLogo() {
+    const box = el("br-logo-box");
+    box.replaceChildren();
+    if (agency.logo_path) {
+      const img = document.createElement("img");
+      img.src = agency.logo_path;
+      img.alt = `Logo de ${agency.name}`;
+      box.append(img);
+    } else {
+      box.textContent = "Sin logo";
+    }
+    el("br-logo-remove").hidden = !agency.logo_path;
+    el("br-sample-logo").textContent = agency.name;
+  }
+
+  function fillBrandForm() {
+    el("br-title").textContent = agency.name;
+    field("br-name").value = agency.name;
+    field("br-legal").value = agency.legal_name || "";
+    field("br-ruc").value = agency.tax_id || "";
+    field("br-web").value = agency.website_url || "";
+    field("br-email").value = agency.contact_email || "";
+    field("br-phone").value = agency.contact_phone || "";
+    field("br-address").value = agency.address || "";
+    const colors = { primary: agency.brand_primary_color, secondary: agency.brand_secondary_color, accent: agency.brand_accent_color };
+    COLOR_FIELDS.forEach((name) => {
+      field(`br-${name}`).value = colors[name] || "";
+      el(`br-${name}-pick`).value = colors[name] || Brand.derive(colors)[DERIVED_KEY[name]];
+    });
+    field("br-font").innerHTML = agency.available_fonts
+      .map((font) => `<option value="${text(font)}">${text(font)}</option>`)
+      .join("");
+    field("br-font").value = agency.brand_font || agency.available_fonts[0];
+    el("br-logo-msg").hidden = true;
+    showFormError("br-form-error", "");
+    renderLogo();
+    updatePreview();
+  }
+
+  function agencyBody() {
+    return {
+      name: clean("br-name"),
+      legal_name: orNull(clean("br-legal")),
+      tax_id: orNull(clean("br-ruc")),
+      website_url: orNull(clean("br-web")),
+      contact_email: orNull(clean("br-email")),
+      contact_phone: orNull(clean("br-phone")),
+      address: orNull(clean("br-address")),
+      brand_primary_color: orNull(clean("br-primary")),
+      brand_secondary_color: orNull(clean("br-secondary")),
+      brand_accent_color: orNull(clean("br-accent")),
+      brand_font: orNull(field("br-font").value),
+    };
+  }
+
+  async function submitAgency() {
+    const button = el("br-submit");
+    button.disabled = true;
+    const result = await request("/agency", jsonRequest("PUT", agencyBody()));
+    button.disabled = false;
+    if (!result.ok) return showFormError("br-form-error", errorText(result));
+    await finishSave();
+  }
+
+  function showLogoMessage(message) {
+    el("br-logo-msg").hidden = !message;
+    el("br-logo-msg").textContent = message;
+  }
+
+  async function uploadLogo(file) {
+    if (!LOGO_TYPES.includes(file.type)) return showLogoMessage(MESSAGES.logoType);
+    if (file.size > MAX_LOGO_BYTES) return showLogoMessage(MESSAGES.logoSize);
+    const form = new FormData();
+    form.append("logo", file);
+    const result = await request("/agency/logo", { method: "PUT", body: form });
+    await afterLogoChange(result, MESSAGES.logoSaved);
+  }
+
+  async function removeLogo() {
+    await afterLogoChange(await request("/agency/logo", { method: "DELETE" }), MESSAGES.logoRemoved);
+  }
+
+  async function afterLogoChange(result, success) {
+    if (!result.ok) return showLogoMessage(errorText(result));
+    agency = result.body;
+    renderLogo();
+    showLogoMessage((await refreshPortal()) ? success : MESSAGES.stale);
+  }
+
+  // --- Pantalla ---
+
+  function sectionFor(hash) {
+    if (hash === BRAND_HASH) return "brand";
+    return hash.startsWith(EDIT_PREFIX) ? "edit" : "list";
+  }
+
+  function showSection(name) {
+    el("pj-list-view").hidden = name !== "list";
+    el("pj-edit-view").hidden = name !== "edit";
+    el("pj-brand-view").hidden = name !== "brand";
+  }
+
+  let editingSlug = null;
+
+  /** Muestra la pantalla que corresponde al hash actual (los formularios solo para administradores). */
+  async function render() {
+    const hash = location.hash.slice(1);
+    let section = sectionFor(hash);
+    const failure = await load();
+    el("pj-error").hidden = !failure;
+    el("pj-error").textContent = failure || "";
+    if (failure) return showSection("list");
+    if (section !== "list" && !isAdmin()) section = "list";
+    if (section === "edit") {
+      const slug = hash.slice(EDIT_PREFIX.length + 1);
+      const project = projects.find((p) => p.slug === slug) || projects[0];
+      editingSlug = project.slug;
+      fillProjectForm(project);
+    }
+    if (section === "brand") fillBrandForm();
+    if (section === "list") renderList();
+    showSection(section);
+  }
+
+  el("pj-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitProject(editingSlug);
+  });
+  el("br-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitAgency();
+  });
+  COLOR_FIELDS.forEach((name) => {
+    el(`br-${name}`).addEventListener("input", () => syncColor(name, "text"));
+    el(`br-${name}-pick`).addEventListener("input", () => syncColor(name, "picker"));
+  });
+  el("br-font").addEventListener("change", updatePreview);
+  el("br-logo-file").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (file) uploadLogo(file);
+  });
+  el("br-logo-remove").addEventListener("click", removeLogo);
+
+  return { render };
+})();

@@ -89,3 +89,19 @@ class UserService:
                 agency_slug=agency_slug,
             )
         )
+
+    def grant_role(self, username: str, role: RoleCode) -> User:
+        """Agrega un rol a un usuario existente (por ejemplo, el de administrador).
+
+        Args:
+            username: nombre de usuario (se normaliza a minúsculas).
+            role: rol que se agrega; si el usuario ya lo tiene, no cambia nada.
+
+        Returns:
+            El usuario con sus roles actualizados.
+
+        Raises:
+            UserNotFound: si el usuario no existe.
+            RoleNotFound: si el rol no existe.
+        """
+        return self._users.grant_role(username.strip().lower(), role)

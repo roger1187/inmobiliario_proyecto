@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.application.user_service import UserService
 from app.config import VERSION_DIR, ImageProvider, Settings
+from app.domain.enums import RoleCode
 from app.infrastructure.db.catalog_seeder import CatalogSeeder
 from app.infrastructure.db.engine import create_db_engine
 from app.infrastructure.db.user_repository import SqlUserRepository
@@ -37,6 +38,7 @@ def settings(tmp_path: Path) -> Settings:
         database_url=f"sqlite:///{tmp_path / 'test.db'}",
         plans_dir=tmp_path / "plans",
         renders_dir=tmp_path / "renders",
+        brand_dir=tmp_path / "brand",
         image_provider=ImageProvider.FAKE,
     )
 
@@ -114,3 +116,14 @@ def agent_client(auth_client: TestClient) -> TestClient:
     """Cliente con la sesión de un agente iniciada."""
     assert auth_client.post("/api/v1/auth/login", json=CREDENTIALS).status_code == 200
     return auth_client
+
+
+@pytest.fixture
+def admin_client(agent_client: TestClient, db_session: Session) -> TestClient:
+    """Cliente con la sesión de ``rcaceres`` iniciada después de darle el rol de administrador."""
+    with db_session.begin():
+        UserService(SqlUserRepository(db_session), Argon2PasswordHasher()).grant_role(
+            "rcaceres", RoleCode.ADMIN
+        )
+    assert agent_client.post("/api/v1/auth/login", json=CREDENTIALS).status_code == 200
+    return agent_client

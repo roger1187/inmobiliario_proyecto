@@ -13,7 +13,14 @@ from starlette.responses import Response
 from app import __version__
 from app.api.errors import register_error_handlers
 from app.api.v1 import router as api_v1_router
-from app.config import FRONTEND_DIR, PLANS_URL_PATH, RENDERS_URL_PATH, Settings, get_settings
+from app.config import (
+    BRAND_URL_PATH,
+    FRONTEND_DIR,
+    PLANS_URL_PATH,
+    RENDERS_URL_PATH,
+    Settings,
+    get_settings,
+)
 from app.core.logging import configure_logging, request_id_middleware
 from app.infrastructure.db.engine import create_db_engine
 
@@ -74,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for url_path, directory in (
         (PLANS_URL_PATH, settings.plans_dir),
         (RENDERS_URL_PATH, settings.renders_dir),
+        (BRAND_URL_PATH, settings.brand_dir),
     ):
         directory.mkdir(parents=True, exist_ok=True)
         app.mount(f"/{url_path}", StaticFiles(directory=directory), name=url_path)

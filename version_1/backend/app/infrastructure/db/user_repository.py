@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.domain.enums import RoleCode
-from app.domain.errors import AgencyNotFound, RoleNotFound, UsernameAlreadyTaken
+from app.domain.errors import AgencyNotFound, RoleNotFound, UsernameAlreadyTaken, UserNotFound
 from app.domain.users import Credentials, NewUser, User
 from app.infrastructure.db.models import RealEstateAgencyModel, RoleModel, UserModel
 
@@ -37,16 +37,14 @@ class SqlUserRepository:
             AgencyNotFound: si la inmobiliaria no existe.
             UsernameAlreadyTaken: si el nombre de usuario ya existe.
         """
-        role = self._session.scalar(select(RoleModel).where(RoleModel.code == new_user.role.value))
-        if role is None:
-            raise RoleNotFound(f"El rol «{new_user.role.value}» no existe.")
+        role = self._get_role(new_user.role)
         agency = self._session.scalar(
             select(RealEstateAgencyModel).where(RealEstateAgencyModel.slug == new_user.agency_slug)
         )
         if agency is None:
             raise AgencyNotFound(f"La inmobiliaria «{new_user.agency_slug}» no existe.")
         model = UserModel(
-            role=role,
+            roles=[role],
             agency=agency,
             username=new_user.username,
             password_hash=new_user.password_hash,
@@ -59,6 +57,29 @@ class SqlUserRepository:
                 self._session.add(model)
         except IntegrityError as error:
             raise UsernameAlreadyTaken from error
+        return to_user(model)
+
+    def grant_role(self, username: str, role: RoleCode) -> User:
+        """Agrega un rol a un usuario (si ya lo tiene, no cambia nada).
+
+        Args:
+            username: nombre de usuario ya normalizado.
+            role: rol que se agrega.
+
+        Returns:
+            El usuario con sus roles actualizados.
+
+        Raises:
+            UserNotFound: si el usuario no existe.
+            RoleNotFound: si el rol no existe.
+        """
+        model = self._session.scalar(select(UserModel).where(UserModel.username == username))
+        if model is None:
+            raise UserNotFound(f"El usuario «{username}» no existe.")
+        role_model = self._get_role(role)
+        if role_model not in model.roles:
+            model.roles.append(role_model)
+            self._session.flush()
         return to_user(model)
 
     def get_credentials(self, username: str) -> Credentials | None:
@@ -85,6 +106,13 @@ class SqlUserRepository:
         model = self._session.get_one(UserModel, user_id)
         model.last_login_at = at
 
+    def _get_role(self, role: RoleCode) -> RoleModel:
+        """Busca el rol en la base o falla si no existe."""
+        model = self._session.scalar(select(RoleModel).where(RoleModel.code == role.value))
+        if model is None:
+            raise RoleNotFound(f"El rol «{role.value}» no existe.")
+        return model
+
 
 def to_user(model: UserModel) -> User:
     """Convierte un modelo ORM de usuario en la entidad de dominio."""
@@ -94,7 +122,7 @@ def to_user(model: UserModel) -> User:
         display_name=model.display_name,
         email=model.email,
         phone=model.phone,
-        role=RoleCode(model.role.code),
+        roles=frozenset(RoleCode(role.code) for role in model.roles),
         agency_slug=model.agency.slug,
         is_active=model.is_active,
     )

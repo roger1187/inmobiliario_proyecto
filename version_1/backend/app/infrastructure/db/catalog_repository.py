@@ -57,7 +57,7 @@ class SqlCatalogRepository:
         if project is None:
             return None
         return Catalog(
-            project=_to_project(project),
+            project=to_project(project),
             typologies=tuple(_to_typology(model) for model in project.typologies),
             uses=self._load_uses(),
             palettes=self._load_palettes(),
@@ -76,12 +76,13 @@ class SqlCatalogRepository:
         return tuple(Palette(m.code, m.name, m.description, dict(m.colors_json)) for m in models)
 
 
-def _to_project(model: ProjectModel) -> Project:
+def to_project(model: ProjectModel) -> Project:
+    """Convierte un modelo ORM de proyecto en la entidad de dominio."""
     return Project(
         slug=model.slug,
         name=model.name,
         address=model.address,
-        agency=_to_agency(model.agency),
+        agency=to_agency(model.agency),
         status=model.status,
         floors=model.floors,
         bedrooms_label=model.bedrooms_label,
@@ -92,10 +93,13 @@ def _to_project(model: ProjectModel) -> Project:
         amenities=tuple(model.amenities_json),
         public_url=model.public_url,
         registration_required=model.registration_required,
+        sales_phone=model.sales_phone,
+        sales_whatsapp=model.sales_whatsapp,
     )
 
 
-def _to_agency(model: RealEstateAgencyModel) -> Agency:
+def to_agency(model: RealEstateAgencyModel) -> Agency:
+    """Convierte un modelo ORM de inmobiliaria en la entidad de dominio."""
     return Agency(
         slug=model.slug,
         name=model.name,
@@ -107,6 +111,9 @@ def _to_agency(model: RealEstateAgencyModel) -> Agency:
         address=model.address,
         brand_primary_color=model.brand_primary_color,
         brand_secondary_color=model.brand_secondary_color,
+        brand_accent_color=model.brand_accent_color,
+        brand_font=model.brand_font,
+        logo_path=model.logo_path,
     )
 
 

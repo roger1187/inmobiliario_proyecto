@@ -19,6 +19,7 @@ TABLES = {
     "palettes",
     "room_uses",
     "roles",
+    "user_roles",
     "users",
     "user_sessions",
     "audit_log",
@@ -118,3 +119,37 @@ def test_agency_slug_is_unique(db_session: Session) -> None:
     db_session.execute(text(INSERT_AGENCY))
     with pytest.raises(IntegrityError):
         db_session.execute(text(INSERT_AGENCY))
+
+
+def test_roles_migration_keeps_each_users_role_and_downgrade_restores_it(
+    settings: Settings,
+) -> None:
+    config = alembic_config(settings.database_url)
+    engine = create_db_engine(settings.database_url)
+    command.upgrade(config, "0007")
+    with engine.begin() as connection:
+        connection.execute(text(INSERT_AGENCY))
+        connection.execute(
+            text(
+                "INSERT INTO users (role_id, agency_id, username, password_hash, display_name,"
+                " is_active) VALUES (1, 1, 'rcaceres', 'x', 'R', 1)"
+            )
+        )
+
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        rows = connection.execute(
+            text(
+                "SELECT u.username, r.code FROM user_roles ur"
+                " JOIN users u ON u.id = ur.user_id JOIN roles r ON r.id = ur.role_id"
+            )
+        ).all()
+        assert [tuple(row) for row in rows] == [("rcaceres", "real_estate_agent")]
+        codes = connection.execute(text("SELECT code FROM roles ORDER BY id")).scalars().all()
+        assert codes == ["real_estate_agent", "admin"]
+
+    command.downgrade(config, "0007")
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT role_id FROM users")).scalar() == 1
+        assert connection.execute(text("SELECT count(*) FROM roles")).scalar() == 1
+    engine.dispose()

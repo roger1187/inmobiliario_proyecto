@@ -1,4 +1,4 @@
-// Versión para el cliente: presentación comercial de Magna, registro del cliente,
+// Versión para el cliente: presentación comercial del proyecto, registro del cliente,
 // explorador de opciones y favoritas.
 //
 // Muestra lo que el agente publicó (PubStore). Si todavía no hay nada publicado,
@@ -123,7 +123,7 @@ const Client = (() => {
       if (!lines.length && !tips[t.id]) return null;
       return `${t.name} (${area2(t.area)} m²)${tips[t.id] ? " ♥" : ""}\n${lines.join("\n")}`.trim();
     }).filter(Boolean);
-    return `${greeting()}Me interesa Magna. Estas son mis favoritas:\n\n${blocks.join("\n\n")}${myLink() ? "\n\nMi enlace: " + myLink() : ""}`;
+    return `${greeting()}Me interesa ${PROJECT.name}. Estas son mis favoritas:\n\n${blocks.join("\n\n")}${myLink() ? "\n\nMi enlace: " + myLink() : ""}`;
   }
 
   // --- Página ---
@@ -212,8 +212,8 @@ const Client = (() => {
       ? "Escribe el DNI: si el cliente ya está registrado, se completan sus datos. Al guardar se crea su enlace único."
       : "Déjanos tus datos y te damos un enlace único y personal para que elijas con calma tu departamento ideal, tipología por tipología y ambiente por ambiente.";
     $c("reg-ok-text").textContent = agent
-      ? "El cliente autoriza el tratamiento de sus datos personales para recibir información sobre Magna."
-      : "Acepto el tratamiento de mis datos personales para recibir información sobre Magna.";
+      ? `El cliente autoriza el tratamiento de sus datos personales para recibir información sobre ${PROJECT.name}.`
+      : `Acepto el tratamiento de mis datos personales para recibir información sobre ${PROJECT.name}.`;
     $c("reg-submit").textContent = agent ? "Guardar cliente" : "Entrar y ver departamentos";
     $c("reg-note").hidden = agent;
     $c("reg-form").hidden = false;
@@ -310,10 +310,10 @@ const Client = (() => {
       ? "Cliente registrado. Este enlace es solo suyo: muestra únicamente su información y puedes enviárselo las veces que quieras."
       : "Guarda este enlace: es solo tuyo y te lleva de vuelta a tus favoritas cuando quieras. También lo encuentras en «Mis favoritas».";
     $c("reg-link").value = link;
-    $c("reg-mail").href = `mailto:${encodeURIComponent(rec.email)}?subject=${encodeURIComponent("Tu enlace personal en Magna")}&body=${encodeURIComponent("Este es tu enlace personal para ver y elegir tus opciones en Magna:\n\n" + link)}`;
+    $c("reg-mail").href = `mailto:${encodeURIComponent(rec.email)}?subject=${encodeURIComponent("Tu enlace personal en " + PROJECT.name)}&body=${encodeURIComponent("Este es tu enlace personal para ver y elegir tus opciones en " + PROJECT.name + ":\n\n" + link)}`;
     const wa = $c("reg-wa");
     wa.hidden = !agent;
-    if (agent) wa.href = `https://wa.me/${Clients.waNumber(rec)}?text=${encodeURIComponent(`Hola ${rec.nombre}, te comparto tu enlace personal para ver y elegir tus opciones en Magna: ${link}`)}`;
+    if (agent) wa.href = `https://wa.me/${Clients.waNumber(rec)}?text=${encodeURIComponent(`Hola ${rec.nombre}, te comparto tu enlace personal para ver y elegir tus opciones en ${PROJECT.name}: ${link}`)}`;
     $c("reg-sim").hidden = Clients.mode !== "local";
     $c("reg-go").textContent = agent && reg.onDone ? "Listo" : "Ver departamentos";
     $c("reg-form").hidden = true;
@@ -357,7 +357,7 @@ const Client = (() => {
     const link = myLink();
     const hasAny = favCount() || Object.keys(tips).length;
     const mail = lead?.email
-      ? `mailto:${encodeURIComponent(lead.email)}?subject=${encodeURIComponent("Mi enlace personal en Magna")}&body=${encodeURIComponent("Este es mi enlace personal para seguir eligiendo en Magna:\n\n" + link)}`
+      ? `mailto:${encodeURIComponent(lead.email)}?subject=${encodeURIComponent("Mi enlace personal en " + PROJECT.name)}&body=${encodeURIComponent("Este es mi enlace personal para seguir eligiendo en " + PROJECT.name + ":\n\n" + link)}`
       : "";
     $c("fv-body").innerHTML = `
       <p class="fv-lead">${who() ? `Hola, ${esc(lead.nombre)}. ` : ""}Aquí está tu selección por tipología y por ambiente. Sigue explorando cuando quieras: todo se guarda.</p>
@@ -520,7 +520,7 @@ const Client = (() => {
     const t = TYPOLOGIES.find((x) => x.id === ex.typId);
     const lines = selectionLines(t);
     if (!lines.length) return "";
-    return `${greeting()}Me interesa Magna (${t.name}, ${area2(t.area)} m²). Esta es mi selección:\n${lines.join("\n")}${myLink() ? "\n\nMi enlace: " + myLink() : ""}`;
+    return `${greeting()}Me interesa ${PROJECT.name} (${t.name}, ${area2(t.area)} m²). Esta es mi selección:\n${lines.join("\n")}${myLink() ? "\n\nMi enlace: " + myLink() : ""}`;
   }
 
   function step(d) {

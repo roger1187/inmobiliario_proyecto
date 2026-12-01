@@ -1,7 +1,10 @@
 """Dobles en memoria de repositorios y del hasher, para probar los servicios sin base de datos."""
 
+from dataclasses import replace
 from datetime import datetime
 
+from app.domain.enums import RoleCode
+from app.domain.errors import UserNotFound
 from app.domain.users import ActiveSession, AuditEntry, Credentials, NewUser, User
 
 
@@ -32,7 +35,7 @@ class FakeUsers:
             new_user.display_name,
             new_user.email,
             new_user.phone,
-            new_user.role,
+            frozenset({new_user.role}),
             new_user.agency_slug,
             True,
         )
@@ -45,6 +48,14 @@ class FakeUsers:
 
     def mark_login(self, user_id: int, at: datetime) -> None:
         self.logins.append((user_id, at))
+
+    def grant_role(self, username: str, role: RoleCode) -> User:
+        credentials = self.credentials.get(username)
+        if credentials is None:
+            raise UserNotFound(f"El usuario «{username}» no existe.")
+        user = replace(credentials.user, roles=credentials.user.roles | {role})
+        self.credentials[username] = Credentials(user, credentials.password_hash)
+        return user
 
 
 class FakeSessions:

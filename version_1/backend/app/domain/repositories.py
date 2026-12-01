@@ -3,8 +3,10 @@
 from datetime import datetime
 from typing import Protocol
 
-from app.domain.catalog import Catalog, Plan, Typology
+from app.domain.administration import AgencyUpdate, ProjectUpdate
+from app.domain.catalog import Agency, Catalog, Plan, Project, Typology
 from app.domain.chat import ChatMessage, ChatRender, DraftJob, Interpretation, RoomContext
+from app.domain.enums import RoleCode
 from app.domain.renders import GeneratedImage, RenderJob
 from app.domain.users import ActiveSession, AuditEntry, Credentials, NewUser, User
 
@@ -364,6 +366,22 @@ class UserRepository(Protocol):
         """
         ...
 
+    def grant_role(self, username: str, role: RoleCode) -> User:
+        """Agrega un rol a un usuario (si ya lo tiene, no cambia nada).
+
+        Args:
+            username: nombre de usuario ya normalizado.
+            role: rol que se agrega.
+
+        Returns:
+            El usuario con sus roles actualizados.
+
+        Raises:
+            UserNotFound: si el usuario no existe.
+            RoleNotFound: si el rol no existe.
+        """
+        ...
+
 
 class SessionRepository(Protocol):
     """Almacenamiento de sesiones de usuario (solo se guarda el hash del token)."""
@@ -420,5 +438,118 @@ class AuditLogRepository(Protocol):
 
         Args:
             entry: la entrada a guardar.
+        """
+        ...
+
+
+class ProjectRepository(Protocol):
+    """Lectura y edición de los proyectos de una inmobiliaria."""
+
+    def list_for_agency(self, agency_slug: str) -> list[Project]:
+        """Devuelve los proyectos de una inmobiliaria.
+
+        Args:
+            agency_slug: identificador de la inmobiliaria.
+
+        Returns:
+            Los proyectos, en orden de creación.
+        """
+        ...
+
+    def get(self, agency_slug: str, slug: str) -> Project | None:
+        """Busca un proyecto de una inmobiliaria.
+
+        Args:
+            agency_slug: identificador de la inmobiliaria.
+            slug: identificador del proyecto.
+
+        Returns:
+            El proyecto, o ``None`` si no existe en esa inmobiliaria.
+        """
+        ...
+
+    def update(self, agency_slug: str, slug: str, update: ProjectUpdate) -> Project:
+        """Reemplaza los datos editables de un proyecto.
+
+        Args:
+            agency_slug: identificador de la inmobiliaria.
+            slug: identificador del proyecto.
+            update: datos nuevos, ya validados.
+
+        Returns:
+            El proyecto actualizado.
+
+        Raises:
+            ProjectNotFound: si el proyecto no existe en esa inmobiliaria.
+        """
+        ...
+
+
+class AgencyRepository(Protocol):
+    """Lectura y edición de una inmobiliaria y su marca."""
+
+    def get(self, slug: str) -> Agency | None:
+        """Busca una inmobiliaria.
+
+        Args:
+            slug: identificador de la inmobiliaria.
+
+        Returns:
+            La inmobiliaria, o ``None`` si no existe.
+        """
+        ...
+
+    def update(self, slug: str, update: AgencyUpdate) -> Agency:
+        """Reemplaza los datos editables de la inmobiliaria.
+
+        Args:
+            slug: identificador de la inmobiliaria.
+            update: datos nuevos, ya validados.
+
+        Returns:
+            La inmobiliaria actualizada.
+
+        Raises:
+            AgencyNotFound: si la inmobiliaria no existe.
+        """
+        ...
+
+    def set_logo(self, slug: str, logo_path: str | None) -> Agency:
+        """Guarda la ruta pública del logo (o la borra con ``None``).
+
+        Args:
+            slug: identificador de la inmobiliaria.
+            logo_path: ruta pública del logo, o ``None`` para quitarlo.
+
+        Returns:
+            La inmobiliaria actualizada.
+
+        Raises:
+            AgencyNotFound: si la inmobiliaria no existe.
+        """
+        ...
+
+
+class LogoStore(Protocol):
+    """Almacén de los archivos de logo."""
+
+    def save(self, agency_slug: str, content: bytes, extension: str) -> str:
+        """Guarda la imagen del logo con un nombre único.
+
+        Args:
+            agency_slug: inmobiliaria dueña del logo, para nombrar el archivo.
+            content: bytes de la imagen, ya validada.
+            extension: extensión del archivo, sin punto (``png``, ``jpg`` o ``webp``).
+
+        Returns:
+            La ruta pública del archivo (relativa a la raíz del sitio).
+        """
+        ...
+
+    def discard(self, logo_path: str) -> None:
+        """Borra un archivo de logo guardado antes (si ya no existe, no hace nada).
+
+        Args:
+            logo_path: ruta pública devuelta por :meth:`save`.
         """
         ...

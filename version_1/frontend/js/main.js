@@ -11,14 +11,18 @@ const CATALOG_URL = "/api/v1/catalog";
 
 // El orden importa: cada script usa lo que definen los anteriores.
 const CLASSIC_SCRIPTS = [
+  "js/marca.js",
   "js/illustrations.js",
   "js/asistente.js",
   "js/publicacion.js",
   "js/clientes.js",
   "js/cliente.js",
+  "js/proyectos.js",
   "js/app.js",
   "js/tipologias.js",
 ];
+
+const BRAND_SCRIPT = "js/marca.js";
 
 const boot = {
   panel: document.getElementById("boot"),
@@ -84,7 +88,10 @@ async function start() {
   showLoading();
   try {
     exposeCatalog(await fetchCatalog());
-    for (const src of CLASSIC_SCRIPTS) await loadClassicScript(src);
+    for (const src of CLASSIC_SCRIPTS) {
+      await loadClassicScript(src);
+      if (src === BRAND_SCRIPT) Brand.apply(PROJECT); // colores y textos antes de que se pinte nada
+    }
     boot.panel.hidden = true;
   } catch (error) {
     showError(error);

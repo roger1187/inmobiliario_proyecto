@@ -5,6 +5,8 @@ FRONTEND_FILES = [
     "/css/styles.css",
     "/css/cliente.css",
     "/js/main.js",
+    "/js/marca.js",
+    "/js/proyectos.js",
     "/js/illustrations.js",
     "/js/asistente.js",
     "/js/publicacion.js",

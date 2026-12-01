@@ -146,6 +146,12 @@ class RoleNotFound(DomainError):
     code = "role_not_found"
 
 
+class UserNotFound(DomainError):
+    """El usuario pedido no existe en la base de datos."""
+
+    code = "user_not_found"
+
+
 class AgencyNotFound(DomainError):
     """La inmobiliaria pedida no existe en la base de datos."""
 
@@ -172,3 +178,29 @@ class SensitiveAuditDetail(DomainError):
     """El detalle de una entrada de bitácora contiene datos personales o secretos."""
 
     code = "sensitive_audit_detail"
+
+
+class NotAuthorized(DomainError):
+    """El usuario tiene sesión, pero su rol no le permite hacer esta acción."""
+
+    code = "not_authorized"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("Solo un administrador puede hacer este cambio.")
+
+
+class ProjectNotFound(DomainError):
+    """El proyecto no existe o no pertenece a la inmobiliaria del usuario."""
+
+    code = "project_not_found"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("El proyecto no existe.")
+
+
+class InvalidProjectInput(DomainError):
+    """Algún dato del proyecto, de la inmobiliaria, de la marca o del logo no es válido."""
+
+    code = "invalid_project_input"

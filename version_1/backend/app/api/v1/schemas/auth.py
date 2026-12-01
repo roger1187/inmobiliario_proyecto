@@ -19,7 +19,8 @@ class UserSchema(BaseModel):
     id: int
     username: str
     display_name: str
-    role: RoleCode
+    roles: list[RoleCode]
+    is_admin: bool
     agency: str
 
     @classmethod
@@ -36,6 +37,7 @@ class UserSchema(BaseModel):
             id=user.id,
             username=user.username,
             display_name=user.display_name,
-            role=user.role,
+            roles=sorted(user.roles),
+            is_admin=user.is_admin,
             agency=user.agency_slug,
         )

@@ -22,16 +22,21 @@ class NewUser:
 
 @dataclass(frozen=True, slots=True)
 class User:
-    """Usuario del sistema (hoy, un agente inmobiliario de una inmobiliaria)."""
+    """Usuario del sistema (agente inmobiliario y, si corresponde, administrador)."""
 
     id: int
     username: str
     display_name: str
     email: str | None
     phone: str | None
-    role: RoleCode
+    roles: frozenset[RoleCode]
     agency_slug: str
     is_active: bool
+
+    @property
+    def is_admin(self) -> bool:
+        """Indica si el usuario tiene el rol de administrador."""
+        return RoleCode.ADMIN in self.roles
 
 
 @dataclass(frozen=True, slots=True)

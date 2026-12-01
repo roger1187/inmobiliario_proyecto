@@ -8,8 +8,11 @@ from app.domain.errors import (
     CatalogNotSeeded,
     DomainError,
     InvalidChatMessage,
+    InvalidProjectInput,
     InvalidTypologyInput,
     NotAuthenticated,
+    NotAuthorized,
+    ProjectNotFound,
     RenderNotAddable,
     RenderNotFound,
     RenderRequestInProgress,
@@ -28,6 +31,9 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     BaseRenderMissing: status.HTTP_409_CONFLICT,
     RenderRequestInProgress: status.HTTP_409_CONFLICT,
     RenderNotAddable: status.HTTP_409_CONFLICT,
+    NotAuthorized: status.HTTP_403_FORBIDDEN,
+    ProjectNotFound: status.HTTP_404_NOT_FOUND,
+    InvalidProjectInput: status.HTTP_422_UNPROCESSABLE_ENTITY,
 }
 
 

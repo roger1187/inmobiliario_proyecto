@@ -34,9 +34,10 @@ class ChatRole(StrEnum):
 
 
 class RoleCode(StrEnum):
-    """Rol de un usuario del sistema. Hoy solo existe el agente inmobiliario."""
+    """Rol de un usuario del sistema; un usuario puede tener varios (agente y admin)."""
 
     REAL_ESTATE_AGENT = "real_estate_agent"
+    ADMIN = "admin"
 
 
 class AuditAction(StrEnum):
@@ -48,3 +49,6 @@ class AuditAction(StrEnum):
     TYPOLOGY_CREATED = "typology_created"
     RENDER_REQUESTED = "render_requested"
     RENDER_ADDED = "render_added"
+    PROJECT_UPDATED = "project_updated"
+    AGENCY_UPDATED = "agency_updated"
+    LOGO_CHANGED = "logo_changed"

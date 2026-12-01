@@ -17,6 +17,7 @@ VERSION_DIR = Path(__file__).resolve().parents[2]
 FRONTEND_DIR = VERSION_DIR / "frontend"
 PLANS_URL_PATH = "media/planos"
 RENDERS_URL_PATH = "media/renders"
+BRAND_URL_PATH = "media/marca"
 DEFAULT_GEMINI_IMAGE_MODEL = "gemini-nano-banana-2.1"
 DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5"
 SECRET_KEY_PLACEHOLDER = "cambia-esto-por-una-clave-larga-y-aleatoria"
@@ -52,6 +53,8 @@ class Settings(BaseSettings):
             interpretan respecto a ``version_1/``.
         plans_dir: carpeta donde se guardan las imágenes de los planos subidos; las rutas
             relativas se interpretan respecto a ``version_1/``.
+        brand_dir: carpeta donde se guarda el logo de cada inmobiliaria; las rutas relativas se
+            interpretan respecto a ``version_1/``.
         image_provider: quién genera las imágenes realistas (``gemini`` o ``fake``, que dibuja
             una imagen de relleno sin costo).
         gemini_api_key: clave de Google AI Studio; nunca se muestra en logs.
@@ -87,6 +90,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./data/portal.db"
     plans_dir: Path = Path("data/plans")
     renders_dir: Path = Path("data/renders")
+    brand_dir: Path = Path("data/brand")
     image_provider: ImageProvider = ImageProvider.GEMINI
     gemini_api_key: SecretStr = SecretStr("")
     gemini_image_model: str = DEFAULT_GEMINI_IMAGE_MODEL
@@ -128,10 +132,10 @@ class Settings(BaseSettings):
             return cls.model_fields[str(info.field_name)].default
         return value
 
-    @field_validator("plans_dir", "renders_dir")
+    @field_validator("plans_dir", "renders_dir", "brand_dir")
     @classmethod
     def _absolutize_dirs(cls, value: Path) -> Path:
-        """Hace absolutas las carpetas de planos y renders relativas a ``version_1/``."""
+        """Hace absolutas las carpetas de planos, renders y logo relativas a ``version_1/``."""
         return value if value.is_absolute() else (VERSION_DIR / value).resolve()
 
     @model_validator(mode="after")

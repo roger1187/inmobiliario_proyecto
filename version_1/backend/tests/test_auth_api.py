@@ -17,7 +17,8 @@ def test_login_returns_the_user_and_sets_an_httponly_cookie(auth_client: TestCli
         "id": body["id"],
         "username": "rcaceres",
         "display_name": "Roger Caceres",
-        "role": "real_estate_agent",
+        "roles": ["real_estate_agent"],
+        "is_admin": False,
         "agency": "dkasa",
     }
     cookie = response.headers["set-cookie"].lower()

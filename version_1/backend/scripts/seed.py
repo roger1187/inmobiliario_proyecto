@@ -35,6 +35,8 @@ DKASA_AGENCY: dict[str, str | None] = {
     "address": None,
     "brand_primary_color": "#C10230",
     "brand_secondary_color": "#424041",
+    "brand_accent_color": "#9B0505",
+    "brand_font": "Kumbh Sans",
 }
 
 

@@ -31,6 +31,16 @@ uvicorn app.main:app --reload --port 8000
 | `docs/adr/` | Decisiones de arquitectura |
 | `.env.example` | Variables de entorno; copiar como `.env` (nunca se sube a git) |
 
+## Proyectos y marca (pantalla inicial)
+
+Después del login se abre `#proyectos`: las tarjetas de los proyectos de la inmobiliaria y su marca. Lo que se edita ahí (nombre, dirección, pisos, precios y horario referenciales, teléfonos de la sala de ventas, áreas comunes, datos de la inmobiliaria) aparece en planos, visualizar y en la versión del cliente.
+
+- **Quién edita:** solo usuarios con el rol `admin`. Un usuario puede tener varios roles. Para dar el rol: `python -m scripts.grant_role rcaceres admin`. Los agentes sin ese rol ven los datos, sin botones de edición (el servidor también responde `403`).
+- **Marca por empresa:** color principal, secundario y de acento (opcional), tipografía (lista fija de Google Fonts) y logo (PNG, JPG o WebP de hasta 1 MB, en `data/brand/`, servido en `/media/marca`, configurable con `BRAND_DIR`). Los colores relacionados (claro, tinte, fondo suave) se calculan solos. El formulario avisa si el texto blanco no se lee sobre el color principal.
+- **API:** `GET /api/v1/projects`, `PUT /api/v1/projects/{slug}`, `GET` y `PUT /api/v1/agency`, `PUT` y `DELETE /api/v1/agency/logo`. Cada cambio queda en `audit_log` (solo los nombres de los campos cambiados).
+- **Frontend:** `js/proyectos.js` (pantalla y formularios) y `js/marca.js` (aplica la marca y los textos marcados con `data-bind` en `index.html`).
+- **Ojo:** `python -m scripts.seed` vuelve a cargar el catálogo y deja los datos de Magna y los colores de Dkasa como en `data.js`, descartando lo editado en pantalla.
+
 ## CSV de ambientes (tipologías)
 Una fila por ambiente. Columnas: `codigo`, `nombre`, `ancho_m`, `largo_m` (obligatorias) y `nivel`, `area_m2`, `tipo`, `uso_inicial` (opcionales). Separador coma o punto y coma; UTF-8 o Windows-1252.
 

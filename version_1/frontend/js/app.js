@@ -227,18 +227,23 @@ $("design-list").addEventListener("click", (e) => {
 // --- Navegación entre pantallas ---
 
 function route() {
-  // Rutas: #planos, #visualizar o #visualizar-<tipología>
+  // Rutas: #proyectos (pantalla inicial), #planos, #visualizar o #visualizar-<tipología>, #clientes
   const hash = location.hash.slice(1);
-  const view = hash.startsWith("visualizar") ? "visualizar" : hash.startsWith("clientes") ? "clientes" : "planos";
+  const view = hash.startsWith("planos") ? "planos"
+    : hash.startsWith("visualizar") ? "visualizar"
+    : hash.startsWith("clientes") ? "clientes"
+    : "proyectos";
   const typId = hash.slice("visualizar-".length);
   if (view === "visualizar" && TYPOLOGIES.some((t) => t.id === typId) && typId !== state.typ) {
     state.typ = typId;
     state.room = null;
   }
+  $("view-proyectos").hidden = view !== "proyectos";
   $("view-planos").hidden = view !== "planos";
   $("view-visualizar").hidden = view !== "visualizar";
   $("view-clientes").hidden = view !== "clientes";
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === view));
+  if (view === "proyectos") ProjectsPanel.render();
   if (view === "visualizar") renderVisualizar();
   if (view === "clientes") ClientsPanel.render();
   window.scrollTo(0, 0);
@@ -363,10 +368,10 @@ const LOGIN_ERRORS = {
   network: "No hay conexión con el servidor.",
 };
 
-let currentSession = null; // { user: nombre de usuario, name: nombre para mostrar }
+let currentSession = null; // { user: nombre de usuario, name: nombre para mostrar, isAdmin }
 
 const getSession = () => currentSession;
-const sessionFrom = (u) => ({ user: u.username, name: u.display_name });
+const sessionFrom = (u) => ({ user: u.username, name: u.display_name, isAdmin: !!u.is_admin });
 
 // Pregunta al servidor si hay una sesión vigente (por ejemplo, al recargar la página).
 async function loadSession() {
@@ -429,6 +434,7 @@ $("login-form").addEventListener("submit", async (e) => {
     return;
   }
   $("login-pass").value = "";
+  location.hash = "#proyectos"; // la pantalla inicial después del login
   gate();
 });
 
@@ -443,7 +449,6 @@ $("btn-logout").addEventListener("click", async () => {
   gate();
 });
 
-$("project-chip").textContent = `${PROJECT.name} · San Miguel`;
 renderPlanos();
 window.addEventListener("hashchange", gate);
 PubStore.onChange(renderPublishBar);

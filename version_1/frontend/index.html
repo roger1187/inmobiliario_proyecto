@@ -15,7 +15,7 @@
   <!-- Login -->
   <main class="login" id="login" hidden>
     <section class="login-brand">
-      <span class="login-logo">Dkasa</span>
+      <span class="login-logo" data-bind="logo">Dkasa</span>
       <svg class="login-plan" viewBox="0 0 400 300" aria-hidden="true">
         <rect x="10" y="10" width="380" height="280"/>
         <path d="M10 150 H150 M150 10 V150 M150 210 V290 M150 210 H260 M260 150 V290 M260 150 H390 M200 10 V80 M200 80 H260"/>
@@ -45,19 +45,139 @@
   <div id="app" hidden>
   <header class="site-header">
     <div class="wrap header-row">
-      <a class="logo" href="#planos">Dkasa</a>
+      <a class="logo" href="#proyectos" data-bind="logo">Dkasa</a>
       <nav class="steps" aria-label="Pasos">
         <a href="#planos" data-nav="planos" aria-label="Planos"><b>1</b><span>Planos</span></a>
         <a href="#visualizar" data-nav="visualizar" aria-label="Visualizar"><b>2</b><span>Visualizar</span></a>
         <a href="#clientes" data-nav="clientes" aria-label="Clientes"><b>3</b><span>Clientes</span></a>
       </nav>
-      <span class="project-chip" id="project-chip"></span>
+      <span class="project-chip" id="project-chip" data-bind="chip"></span>
       <div class="header-actions">
+        <a class="btn btn-ghost" href="#proyectos" data-nav="proyectos">Proyectos</a>
         <span class="user-chip" id="user-chip"></span>
         <button class="btn btn-ghost" id="btn-logout" type="button">Salir</button>
       </div>
     </div>
   </header>
+
+  <!-- Pantalla inicial (después del login): proyectos de la inmobiliaria -->
+  <main class="wrap view" id="view-proyectos" hidden>
+    <section id="pj-list-view">
+      <div class="page-head">
+        <p class="tag" id="pj-tag"></p>
+        <h1>Proyectos</h1>
+        <p class="lead">Estos datos aparecen en las pantallas de planos y de visualización, y en la versión que ve el cliente. Los precios, las áreas y la disponibilidad son referenciales: valídalos con la sala de ventas antes de publicar.</p>
+      </div>
+      <p class="banner-ok" id="pj-saved" role="status" hidden></p>
+      <p class="pj-alert" id="pj-error" role="alert" hidden></p>
+      <p class="pj-note" id="pj-readonly" hidden>Solo un administrador puede editar estos datos. Si necesitas un cambio, pídeselo a tu administrador.</p>
+      <div class="pj-cards" id="pj-cards"></div>
+      <section class="pj-brand-card" id="pj-brand-card" aria-labelledby="pj-brand-title"></section>
+    </section>
+
+    <section id="pj-edit-view" hidden>
+      <div class="page-head">
+        <p class="tag">Editar proyecto</p>
+        <h1 id="pj-edit-title"></h1>
+        <p class="lead">Lo que guardes aquí reemplaza los textos del proyecto en todo el portal.</p>
+      </div>
+      <form class="pj-form" id="pj-form" novalidate>
+        <fieldset>
+          <legend>Datos generales</legend>
+          <label for="pj-name">Nombre del proyecto <input id="pj-name" maxlength="120" required></label>
+          <label for="pj-status">Estado <input id="pj-status" maxlength="60" placeholder="En construcción" required></label>
+          <label class="wide" for="pj-address">Dirección de la sala de ventas <input id="pj-address" maxlength="200" placeholder="Av. Tacna 650, San Miguel" required></label>
+          <label for="pj-floors">Pisos <input id="pj-floors" type="number" min="1" max="200" inputmode="numeric" required></label>
+          <label for="pj-bedrooms">Dormitorios <input id="pj-bedrooms" maxlength="30" placeholder="1 a 3" required></label>
+        </fieldset>
+        <fieldset>
+          <legend>Precios y atención <span class="pj-hint">Referenciales: valídalos con la sala de ventas</span></legend>
+          <label for="pj-area">Área desde (m²) <input id="pj-area" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+          <label for="pj-price">Precio desde (S/) <input id="pj-price" type="number" min="0" step="1" inputmode="numeric" required></label>
+          <label class="wide" for="pj-hours">Horario de atención <input id="pj-hours" maxlength="120" required></label>
+          <label class="wide" for="pj-financing">Financiamiento <input id="pj-financing" maxlength="120" required></label>
+          <label for="pj-phone">Teléfono de la sala de ventas <input id="pj-phone" type="tel" inputmode="tel" maxlength="20" autocomplete="off"></label>
+          <label for="pj-whatsapp">WhatsApp de la sala de ventas <input id="pj-whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="off"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Publicación</legend>
+          <label class="wide" for="pj-url">Dirección web pública (para los enlaces de clientes) <input id="pj-url" type="url" maxlength="300" placeholder="https://" required></label>
+          <label class="wide" for="pj-amenities">Áreas comunes (una por línea) <textarea id="pj-amenities" rows="5"></textarea></label>
+          <label class="check wide" for="pj-registro"><input id="pj-registro" type="checkbox"> Pedir el registro del cliente antes de mostrarle los departamentos</label>
+        </fieldset>
+        <p class="pj-alert" id="pj-form-error" role="alert" hidden></p>
+        <div class="pj-actions">
+          <button class="btn btn-primary" id="pj-submit" type="submit">Guardar cambios</button>
+          <a class="btn btn-ghost" href="#proyectos">Cancelar</a>
+        </div>
+      </form>
+    </section>
+
+    <section id="pj-brand-view" hidden>
+      <div class="page-head">
+        <p class="tag">Inmobiliaria y marca</p>
+        <h1 id="br-title"></h1>
+        <p class="lead">Los colores, la tipografía y el logo se aplican a todo el portal, incluida la versión del cliente. Cada inmobiliaria usa los suyos.</p>
+      </div>
+      <form class="pj-form" id="br-form" novalidate>
+        <fieldset>
+          <legend>Datos de la inmobiliaria</legend>
+          <label for="br-name">Nombre comercial <input id="br-name" maxlength="120" required></label>
+          <label for="br-legal">Razón social <input id="br-legal" maxlength="200"></label>
+          <label for="br-ruc">RUC <input id="br-ruc" inputmode="numeric" maxlength="11" placeholder="11 dígitos"></label>
+          <label for="br-web">Sitio web <input id="br-web" type="url" maxlength="300" placeholder="https://"></label>
+          <label for="br-email">Correo de contacto <input id="br-email" type="email" maxlength="200" autocomplete="off"></label>
+          <label for="br-phone">Teléfono <input id="br-phone" type="tel" inputmode="tel" maxlength="20" autocomplete="off"></label>
+          <label class="wide" for="br-address">Dirección de la oficina <input id="br-address" maxlength="200"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Colores de la marca</legend>
+          <div class="br-color">
+            <label for="br-primary">Principal (botones y destacados)</label>
+            <div class="br-color-row"><input id="br-primary-pick" type="color" aria-label="Elegir color principal"><input id="br-primary" maxlength="7" placeholder="#C10230" spellcheck="false" autocomplete="off"></div>
+          </div>
+          <div class="br-color">
+            <label for="br-secondary">Secundario (títulos y fondos oscuros)</label>
+            <div class="br-color-row"><input id="br-secondary-pick" type="color" aria-label="Elegir color secundario"><input id="br-secondary" maxlength="7" placeholder="#303030" spellcheck="false" autocomplete="off"></div>
+          </div>
+          <div class="br-color">
+            <label for="br-accent">Acento (opcional: si lo dejas vacío se calcula)</label>
+            <div class="br-color-row"><input id="br-accent-pick" type="color" aria-label="Elegir color de acento"><input id="br-accent" maxlength="7" placeholder="Automático" spellcheck="false" autocomplete="off"></div>
+          </div>
+          <p class="pj-alert pj-alert--warn" id="br-contrast" role="status" hidden></p>
+          <div class="br-preview" id="br-preview" aria-label="Vista previa de la marca">
+            <div class="br-swatches" id="br-swatches"></div>
+            <div class="br-sample">
+              <span class="br-sample-logo" id="br-sample-logo"></span>
+              <button class="br-sample-btn" type="button" tabindex="-1">Elige tu departamento</button>
+              <span class="br-sample-chip">En construcción</span>
+              <strong class="br-sample-text">Título de ejemplo</strong>
+            </div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Tipografía y logo</legend>
+          <label for="br-font">Tipografía de la versión del cliente
+            <select id="br-font"></select>
+          </label>
+          <div class="br-logo">
+            <p class="br-logo-label">Logo <span class="pj-hint">PNG, JPG o WebP, hasta 1 MB. Se guarda al elegirlo.</span></p>
+            <div class="br-logo-row">
+              <span class="br-logo-box" id="br-logo-box"></span>
+              <label class="btn btn-ghost br-logo-pick" for="br-logo-file">Elegir logo<input id="br-logo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
+              <button class="btn btn-ghost" id="br-logo-remove" type="button" hidden>Quitar logo</button>
+            </div>
+            <p class="pj-note" id="br-logo-msg" role="status" hidden></p>
+          </div>
+        </fieldset>
+        <p class="pj-alert" id="br-form-error" role="alert" hidden></p>
+        <div class="pj-actions">
+          <button class="btn btn-primary" id="br-submit" type="submit">Guardar cambios</button>
+          <a class="btn btn-ghost" href="#proyectos">Cancelar</a>
+        </div>
+      </form>
+    </section>
+  </main>
 
   <!-- Pantalla 1: carga de planos -->
   <main class="wrap view" id="view-planos" hidden>
@@ -254,7 +374,7 @@
 
     <header class="cl-top">
       <div class="cl-wrap cl-top-row">
-        <a class="cl-logo" href="#cliente" data-cl-scroll="cl-inicio" aria-label="Dkasa, ir al inicio">Dkasa</a>
+        <a class="cl-logo" href="#cliente" data-cl-scroll="cl-inicio" data-bind="logo">Dkasa</a>
         <nav class="cl-nav" aria-label="Secciones">
           <button type="button" data-cl-scroll="cl-departamentos">Departamentos</button>
           <button type="button" data-cl-scroll="cl-ubicacion">Visítanos</button>
@@ -269,14 +389,14 @@
     </header>
 
     <main id="cl-inicio">
-      <section class="cl-hero" aria-label="Magna">
-        <img src="assets/proyecto/fachada.jpg" alt="Fachada del edificio Magna al atardecer, en la Av. Tacna" fetchpriority="high">
+      <section class="cl-hero" data-bind="project" data-bind-attr="aria-label" aria-label="Magna">
+        <img src="assets/proyecto/fachada.jpg" data-bind="hero-alt" data-bind-attr="alt" alt="Fachada del edificio Magna" fetchpriority="high">
         <div class="cl-hero-shade"></div>
         <div class="cl-wrap cl-hero-copy">
           <div class="cl-hero-row">
             <div>
-              <p class="cl-eyebrow">En construcción · San Miguel</p>
-              <h1>Magna</h1>
+              <p class="cl-eyebrow" data-bind="eyebrow">En construcción · San Miguel</p>
+              <h1 data-bind="project">Magna</h1>
               <p class="cl-hero-sub" id="cl-hero-sub"></p>
               <div class="cl-hero-cta">
                 <button class="cl-btn" type="button" data-cl-scroll="cl-departamentos">Elige tu departamento</button>
@@ -311,8 +431,8 @@
         <div class="cl-wrap cl-visit-grid">
           <div>
             <p class="cl-eyebrow">Visítanos</p>
-            <h2>Conoce Magna en la sala de ventas</h2>
-            <p class="cl-lead">Te atendemos todos los días en la Av. Tacna 650. Ven con tu selección de ambientes y resolvemos tus dudas.</p>
+            <h2 data-bind="visit-title">Conoce Magna en la sala de ventas</h2>
+            <p class="cl-lead" data-bind="visit-lead">Ven con tu selección de ambientes y resolvemos tus dudas.</p>
             <div class="cl-visit-cta">
               <a class="cl-btn" id="cl-maps" href="#" target="_blank" rel="noopener">Ver en Google Maps</a>
               <a class="cl-btn cl-btn--light" id="cl-waze" href="#" target="_blank" rel="noopener">Abrir en Waze</a>
@@ -325,8 +445,8 @@
 
     <footer class="cl-foot">
       <div class="cl-wrap cl-foot-row">
-        <a class="cl-logo" href="#cliente" data-cl-scroll="cl-inicio">Dkasa</a>
-        <p>Proyecto Magna, Av. Tacna 650, San Miguel. Las imágenes de los ambientes son ilustraciones referenciales y pueden variar. Las áreas, los precios y la disponibilidad son referenciales y están sujetos a cambio sin previo aviso. <a href="#planos">Acceso para asesores</a></p>
+        <a class="cl-logo" href="#cliente" data-cl-scroll="cl-inicio" data-bind="logo">Dkasa</a>
+        <p><span data-bind="foot-project">Proyecto Magna.</span> Las imágenes de los ambientes son ilustraciones referenciales y pueden variar. Las áreas, los precios y la disponibilidad son referenciales y están sujetos a cambio sin previo aviso. <a href="#planos">Acceso para asesores</a></p>
       </div>
     </footer>
 
@@ -335,7 +455,7 @@
       <div class="fv-shell">
         <header class="ex-head">
           <div>
-            <p class="ex-eyebrow">Magna</p>
+            <p class="ex-eyebrow" data-bind="project">Magna</p>
             <h2 id="fv-title">Mis favoritas</h2>
           </div>
           <button class="ex-iconbtn" id="fv-close" type="button" aria-label="Cerrar">
@@ -411,7 +531,7 @@
   <!-- Registro de clientes (lo abre el cliente o el agente) -->
   <dialog class="rg" id="reg" aria-labelledby="reg-title">
     <form class="rg-form" id="reg-form" novalidate>
-      <p class="rg-brand">Dkasa <span>· Magna</span></p>
+      <p class="rg-brand" data-bind="project-agency">Dkasa · Magna</p>
       <h2 id="reg-title">Guarda tus favoritas y sigue desde casa</h2>
       <p class="rg-lead" id="reg-lead"></p>
       <div class="rg-grid">
@@ -439,7 +559,7 @@
       </div>
       <label class="rg-check">
         <input type="checkbox" id="reg-ok" name="ok" aria-describedby="reg-err-ok">
-        <span id="reg-ok-text">Acepto el tratamiento de mis datos personales para recibir información sobre Magna.</span>
+        <span id="reg-ok-text" data-bind="consent">Acepto el tratamiento de mis datos personales para recibir información sobre Magna.</span>
       </label>
       <small class="rg-err" id="reg-err-ok"></small>
       <button class="cl-btn" type="submit" id="reg-submit">Entrar y ver departamentos</button>
@@ -447,7 +567,7 @@
       <p class="rg-note" id="reg-note">Tus datos y tus favoritas se guardan en este dispositivo.</p>
     </form>
     <div class="rg-done" id="reg-done" hidden>
-      <p class="rg-brand">Dkasa <span>· Magna</span></p>
+      <p class="rg-brand" data-bind="project-agency">Dkasa · Magna</p>
       <h2>¡Listo, <span id="reg-hello"></span>!</h2>
       <p class="rg-lead" id="reg-done-text"></p>
       <div class="rg-linkbox">

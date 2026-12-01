@@ -21,6 +21,9 @@ class Agency:
     address: str | None
     brand_primary_color: str | None
     brand_secondary_color: str | None
+    brand_accent_color: str | None
+    brand_font: str | None
+    logo_path: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +44,8 @@ class Project:
     amenities: tuple[str, ...]
     public_url: str
     registration_required: bool
+    sales_phone: str | None
+    sales_whatsapp: str | None
 
 
 @dataclass(frozen=True, slots=True)
