@@ -12,6 +12,7 @@ from app.application.audit_log_service import AuditLogService
 from app.application.auth_service import AuthService
 from app.application.catalog_service import CatalogService
 from app.application.project_admin_service import ProjectAdminService
+from app.application.render_visibility_service import RenderVisibilityService
 from app.application.room_chat_service import RoomChatService
 from app.application.typology_service import TypologyService
 from app.config import Settings
@@ -21,6 +22,7 @@ from app.infrastructure.brand.file_logo_store import FileLogoStore
 from app.infrastructure.db.audit_log_repository import SqlAuditLogRepository
 from app.infrastructure.db.catalog_repository import SqlCatalogRepository
 from app.infrastructure.db.project_repository import SqlAgencyRepository, SqlProjectRepository
+from app.infrastructure.db.render_visibility_repository import SqlRenderVisibilityRepository
 from app.infrastructure.db.session_repository import SqlSessionRepository
 from app.infrastructure.db.typology_repository import SqlTypologyRepository
 from app.infrastructure.db.user_repository import SqlUserRepository
@@ -109,6 +111,23 @@ def get_project_admin_service(
         projects=SqlProjectRepository(session),
         agencies=SqlAgencyRepository(session),
         logos=FileLogoStore(settings.brand_dir),
+        audit=AuditLogService(SqlAuditLogRepository(session)),
+    )
+
+
+def get_render_visibility_service(
+    session: Annotated[Session, Depends(get_session)],
+) -> RenderVisibilityService:
+    """Arma el servicio con el que el agente elige qué opciones ve el cliente.
+
+    Args:
+        session: sesión de la petición.
+
+    Returns:
+        El servicio de visibilidad de opciones.
+    """
+    return RenderVisibilityService(
+        visibility=SqlRenderVisibilityRepository(session),
         audit=AuditLogService(SqlAuditLogRepository(session)),
     )
 

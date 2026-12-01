@@ -14,6 +14,7 @@ FRONTEND_FILES = [
     "/js/cliente.js",
     "/js/app.js",
     "/js/tipologias.js",
+    "/js/visibilidad.js",
 ]
 
 

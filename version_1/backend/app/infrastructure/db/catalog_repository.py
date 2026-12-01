@@ -154,6 +154,7 @@ def _to_render(model: RenderModel) -> Render:
         status=RenderStatus(model.status),
         image_path=model.image_path,
         error=model.error,
+        client_visible=model.client_visible,
     )
 
 

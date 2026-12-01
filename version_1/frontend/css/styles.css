@@ -676,3 +676,32 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
   .side-nav a { flex-direction: column; gap: 3px; padding: 7px 4px; font-size: 12px; border-radius: 10px; }
   .side-nav a span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
+
+
+/* --- Qué opciones ve el cliente --- */
+.design-hint { margin: -4px 0 10px; font-size: 13px; color: var(--text-2); }
+.pick-row { display: grid; gap: 4px; }
+.vis-toggle { display: flex; align-items: center; gap: 8px; padding: 0 6px 4px; font-size: 13px; font-weight: 500; color: var(--text-2); cursor: pointer; }
+.vis-toggle input { width: 16px; height: 16px; accent-color: var(--brand); }
+.vis-toggle:has(input:checked) { color: var(--brand); }
+.pubbar-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+dialog.vis { width: min(900px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.vis-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.vis-count { font-size: 14px; font-weight: 600; color: var(--brand); }
+.vis-body { display: grid; gap: 18px; }
+.vis-room { display: grid; gap: 10px; }
+.vis-room header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+.vis-room h4 { margin: 0; font-size: 16px; }
+.vis-room-actions { display: flex; gap: 14px; }
+.vis-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.vis-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; padding: 8px; border: 1px solid var(--border); border-radius: 12px; background: #fff; cursor: pointer; }
+.vis-card:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+.vis-thumb { grid-column: 1 / -1; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: var(--bg); }
+.vis-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vis-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.vis-card input { width: 20px; height: 20px; accent-color: var(--brand); }
+@media (max-width: 560px) {
+  .pubbar-actions { width: 100%; }
+  .pubbar-actions .btn { flex: 1 1 auto; }
+  .vis-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

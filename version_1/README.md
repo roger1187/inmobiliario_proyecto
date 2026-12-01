@@ -41,6 +41,12 @@ Después del login se abre `#proyectos`: las tarjetas de los proyectos de la inm
 - **Frontend:** `js/proyectos.js` (pantalla y formularios) y `js/marca.js` (aplica la marca y los textos marcados con `data-bind` en `index.html`).
 - **Ojo:** `python -m scripts.seed` vuelve a cargar el catálogo y deja los datos de Magna y los colores de Dkasa como en `data.js`, descartando lo editado en pantalla.
 
+## Qué opciones ve el cliente
+
+En Visualizar, cada opción de diseño lista tiene la casilla «Visible para el cliente», y el botón «Elegir qué ve el cliente» abre un panel con todas las opciones de la tipología (con «Marcar todas» y «Quitar todas» por ambiente). La elección se guarda en el servidor (`room_renders.client_visible`, por defecto visible) con `PUT /api/v1/typologies/{código}/visibility`, y queda en `audit_log`. Al publicar solo viajan las opciones marcadas; un ambiente sin opciones visibles no se le muestra al cliente.
+
+- **Pendiente:** lo *publicado* (la copia que ve el cliente) todavía se guarda en el navegador (`PubStore`), no en el servidor. Hasta moverlo, el cliente solo ve lo publicado desde el mismo navegador.
+
 ## CSV de ambientes (tipologías)
 Una fila por ambiente. Columnas: `codigo`, `nombre`, `ancho_m`, `largo_m` (obligatorias) y `nivel`, `area_m2`, `tipo`, `uso_inicial` (opcionales). Separador coma o punto y coma; UTF-8 o Windows-1252.
 

@@ -214,7 +214,10 @@
         <span class="pubbar-where" id="pub-where"></span>
         <a class="link-btn" id="pub-preview" href="#cliente">Ver como cliente</a>
       </div>
-      <button class="btn btn-amber" id="btn-publish" type="button">Publicar cambios</button>
+      <div class="pubbar-actions">
+        <button class="btn btn-ghost" id="btn-vis" type="button">Elegir qué ve el cliente</button>
+        <button class="btn btn-amber" id="btn-publish" type="button">Publicar cambios</button>
+      </div>
     </div>
 
     <section class="stage">
@@ -229,6 +232,8 @@
 
       <aside class="panel">
         <h2>Opciones de diseño</h2>
+        <p class="design-hint">Marca «Visible para el cliente» en las que quieres que vea al publicar.</p>
+        <p class="pj-alert" id="vis-error" role="alert" hidden></p>
         <div class="card-list" id="design-list"></div>
         <div class="plan-mini">
           <p id="plan-mini-label"></p>
@@ -298,6 +303,23 @@
     </div>
   </footer>
   </div>
+
+  <dialog class="vis" id="vis-dialog" aria-labelledby="vd-title">
+    <div class="sent">
+      <header class="vis-head">
+        <h3 id="vd-title">Elegir qué ve el cliente · <span id="vd-typ"></span></h3>
+        <span class="vis-count" id="vd-count"></span>
+      </header>
+      <p>Marca las opciones que el cliente podrá ver cuando publiques. Las demás quedan solo para ti.</p>
+      <div class="vis-body" id="vd-body"></div>
+      <p class="pd-warn" id="vd-warn" hidden></p>
+      <p class="login-error" id="vd-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="vd-cancel">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="vd-save">Guardar selección</button>
+      </div>
+    </div>
+  </dialog>
 
   <dialog id="publish-dialog" aria-labelledby="pd-title">
     <div class="sent">

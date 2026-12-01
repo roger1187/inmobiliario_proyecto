@@ -1,5 +1,6 @@
 """Interfaces de los repositorios que necesitan los servicios."""
 
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Protocol
 
@@ -551,5 +552,27 @@ class LogoStore(Protocol):
 
         Args:
             logo_path: ruta pública devuelta por :meth:`save`.
+        """
+        ...
+
+
+class RenderVisibilityRepository(Protocol):
+    """Almacena qué opciones de diseño puede ver el cliente."""
+
+    def set_visible(
+        self, typology_code: str, changes: Mapping[int, bool]
+    ) -> tuple[list[int], list[int]]:
+        """Cambia la visibilidad de varias opciones de una tipología.
+
+        Args:
+            typology_code: tipología a la que pertenecen las opciones.
+            changes: nueva visibilidad por identificador de imagen.
+
+        Returns:
+            Los identificadores que pasaron a visibles y los que pasaron a ocultos; no incluye
+            las opciones que ya estaban como se pidió.
+
+        Raises:
+            RenderNotFound: si alguna imagen no es una opción lista de esa tipología.
         """
         ...

@@ -20,6 +20,7 @@ const CLASSIC_SCRIPTS = [
   "js/proyectos.js",
   "js/app.js",
   "js/tipologias.js",
+  "js/visibilidad.js",
 ];
 
 const BRAND_SCRIPT = "js/marca.js";

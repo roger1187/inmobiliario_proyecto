@@ -67,6 +67,7 @@ class Render:
         status: ``PENDING`` mientras se genera, ``READY`` si hay imagen, ``FAILED`` si falló.
         image_path: ruta pública de la imagen; ``None`` hasta que esté lista.
         error: motivo del fallo, en español; ``None`` si no falló.
+        client_visible: si el cliente puede ver esta opción cuando se publique.
     """
 
     id: int
@@ -74,6 +75,7 @@ class Render:
     status: RenderStatus
     image_path: str | None
     error: str | None
+    client_visible: bool = True
 
 
 @dataclass(frozen=True, slots=True)

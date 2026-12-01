@@ -52,3 +52,4 @@ class AuditAction(StrEnum):
     PROJECT_UPDATED = "project_updated"
     AGENCY_UPDATED = "agency_updated"
     LOGO_CHANGED = "logo_changed"
+    RENDER_VISIBILITY_CHANGED = "render_visibility_changed"

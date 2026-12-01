@@ -157,11 +157,14 @@ function designListHtml(room, render) {
   const list = roomRenders(room);
   if (!list.length) return `<p class="design-empty">Esta tipología aún no tiene imágenes realistas.</p>`;
   return list.map((r) => `
-    <button class="pick" data-render="${r.id}" aria-pressed="${render && r.id === render.id}">
-      <span class="design-thumb">${r.status === "ready" ? `<img src="${esc(r.img)}" alt="">` : ""}</span>
-      <span><strong>${esc(r.name)}</strong><small>${RENDER_STATUS_TEXT[r.status] || ""}</small></span>
-      <span class="check-mark">✓</span>
-    </button>`).join("");
+    <div class="pick-row">
+      <button class="pick" data-render="${r.id}" aria-pressed="${render && r.id === render.id}">
+        <span class="design-thumb">${r.status === "ready" ? `<img src="${esc(r.img)}" alt="">` : ""}</span>
+        <span><strong>${esc(r.name)}</strong><small>${RENDER_STATUS_TEXT[r.status] || ""}</small></span>
+        <span class="check-mark">✓</span>
+      </button>
+      ${r.status === "ready" ? `<label class="vis-toggle"><input type="checkbox" data-vis="${r.id}"${r.visible !== false ? " checked" : ""}> Visible para el cliente</label>` : ""}
+    </div>`).join("");
 }
 
 function renderVisualizar() {
@@ -265,11 +268,11 @@ const canon = (v) =>
 const sig = (v) => JSON.stringify(canon(v));
 
 // Registro autosuficiente: cada opción lleva su imagen, sin depender del catálogo.
-// Se publican todas las opciones de diseño listas de cada ambiente.
+// Se publican las opciones de diseño listas que el agente dejó visibles para el cliente.
 function buildSnapshot(t) {
   const rooms = viewRooms(t).map((r) => {
     const options = roomRenders(r)
-      .filter((x) => x.status === "ready" && x.img)
+      .filter((x) => x.status === "ready" && x.img && x.visible !== false)
       .map((x) => ({ key: "r:" + x.id, label: x.name, name: "", img: x.img, use: "", paletteName: "" }));
     return { id: r.id, name: r.name, level: r.level ?? null, w: r.w, l: r.l, area: r.area, options };
   });

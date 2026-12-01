@@ -76,6 +76,7 @@ class RenderSchema(_Schema):
     status: str
     img: str | None = None
     error: str | None = None
+    visible: bool = True  # si el cliente puede ver esta opción al publicar
 
 
 class RoomSchema(_Schema):
@@ -226,6 +227,7 @@ def _render(render: Render) -> RenderSchema:
         status=render.status.value,
         img=render.image_path,
         error=render.error,
+        visible=render.client_visible,
     )
 
 
