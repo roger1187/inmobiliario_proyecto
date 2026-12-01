@@ -24,12 +24,12 @@ PROJECT_BODY: dict[str, Any] = {
     "address": "Av. Tacna 650, San Miguel",
     "status": "En construcción",
     "floors": 20,
-    "bedrooms_label": "1, 2 y 3",
+    "bedrooms_label": "1 a 3",
     "from_area": 45.5,
     "from_price_pen": 300000,
-    "sales_hours": "Lunes a domingo, 10 a. m. a 6 p. m.",
-    "financing": "Crédito hipotecario",
-    "amenities": ["Piscina", " Gimnasio ", "piscina", ""],
+    "sales_hours": "Lunes a sábado, de 10 a. m. a 6 p. m.",
+    "financing": "BCP",
+    "amenities": ["Gimnasio", "Piscina", "Gimnasio"],
     "public_url": "https://www.dkasa.com.pe/magna",
     "registration_required": True,
     "sales_phone": "(01) 555-1234",
@@ -85,7 +85,7 @@ def test_an_admin_edits_the_project_and_the_catalog_shows_it(admin_client: TestC
     assert response.status_code == 200
     saved = response.json()
     assert saved["name"] == "Magna Plus"
-    assert saved["amenities"] == ["Piscina", "Gimnasio"]
+    assert saved["amenities"] == ["Piscina", "Gimnasio"]  # en el orden de la lista
     assert saved["sales_phone"] == "015551234"
     assert saved["sales_whatsapp"] == "51941380199"
     project = admin_client.get("/api/v1/catalog").json()["project"]
@@ -122,7 +122,11 @@ def test_editing_the_project_is_recorded_with_the_changed_fields_only(
         ("public_url", "dkasa.com.pe"),
         ("sales_phone", "123"),
         ("sales_whatsapp", "abc"),
-        ("amenities", [f"a{i}" for i in range(41)]),
+        ("amenities", ["Helipuerto"]),
+        ("status", "Inventado"),
+        ("bedrooms_label", "9"),
+        ("sales_hours", "Cuando quiera"),
+        ("financing", "Mi primo"),
     ],
 )
 def test_invalid_project_data_is_rejected(
@@ -132,6 +136,26 @@ def test_invalid_project_data_is_rejected(
 
     assert response.status_code == 422
     assert admin_client.get("/api/v1/catalog").json()["project"]["name"] == "Magna"
+
+
+def test_the_form_options_are_served_to_any_agent(agent_client: TestClient) -> None:
+    body = agent_client.get(f"{PROJECTS}/options").json()
+
+    assert "En construcción" in body["statuses"]
+    assert "1 a 3" in body["bedrooms"]
+    assert "Interbank" in body["financing"]
+    assert {"Lobby", "Piscina"} <= set(body["amenities"])
+
+
+def test_the_seeded_project_values_are_all_valid_options(agent_client: TestClient) -> None:
+    options = agent_client.get(f"{PROJECTS}/options").json()
+    project = agent_client.get(PROJECTS).json()[0]
+
+    assert project["status"] in options["statuses"]
+    assert project["bedrooms_label"] in options["bedrooms"]
+    assert project["sales_hours"] in options["sales_hours"]
+    assert project["financing"] in options["financing"]
+    assert set(project["amenities"]) <= set(options["amenities"])
 
 
 def test_an_unknown_project_is_not_found(admin_client: TestClient) -> None:

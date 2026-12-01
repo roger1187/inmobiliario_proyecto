@@ -4,7 +4,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, UploadFile
 
-from app.api.v1.schemas.projects import AgencyFields, AgencySchema, ProjectFields, ProjectSchema
+from app.api.v1.schemas.projects import (
+    AgencyFields,
+    AgencySchema,
+    ProjectFields,
+    ProjectOptionsSchema,
+    ProjectSchema,
+)
 from app.application.project_admin_service import ProjectAdminService
 from app.application.project_validation import MAX_LOGO_BYTES
 from app.core.dependencies import get_current_session, get_project_admin_service
@@ -28,6 +34,19 @@ def list_projects(service: AdminService, session: CurrentSession) -> list[Projec
         Los proyectos de su inmobiliaria.
     """
     return [ProjectSchema.from_domain(p) for p in service.list_projects(session.user)]
+
+
+@router.get("/projects/options", response_model=ProjectOptionsSchema)
+def project_options(_session: CurrentSession) -> ProjectOptionsSchema:
+    """Devuelve las opciones que se pueden elegir al editar un proyecto.
+
+    Args:
+        _session: sesión vigente del agente.
+
+    Returns:
+        Estados, dormitorios, horarios, financiamientos y áreas comunes disponibles.
+    """
+    return ProjectOptionsSchema()
 
 
 @router.put("/projects/{slug}", response_model=ProjectSchema)

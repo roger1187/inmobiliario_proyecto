@@ -630,6 +630,12 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .pj-form label.check { display: flex; align-items: center; gap: 10px; }
 .pj-form input:not([type="checkbox"]):not([type="color"]), .pj-form select, .pj-form textarea { font: 400 16px Inter, system-ui, sans-serif; padding: 10px 12px; width: 100%; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; color: var(--text); }
 .pj-form input:focus-visible, .pj-form select:focus-visible, .pj-form textarea:focus-visible { outline: 3px solid var(--brand-tint); border-color: var(--brand); }
+.pj-checks-box { display: grid; gap: 8px; }
+.pj-checks-label { margin: 0; font-size: 14px; font-weight: 500; }
+.pj-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 16px; }
+.pj-form .pj-checks label.check { font-weight: 400; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; }
+.pj-form .pj-checks label.check:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+.pj-form .pj-checks input { width: 18px; height: 18px; accent-color: var(--brand); flex: none; }
 .br-color { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
 .br-color-row { display: flex; gap: 10px; align-items: center; }
 .br-color-row input[type="color"] { width: 48px; height: 42px; padding: 2px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; cursor: pointer; flex: none; }

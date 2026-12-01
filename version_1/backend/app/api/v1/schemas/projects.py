@@ -2,7 +2,16 @@
 
 from pydantic import BaseModel
 
-from app.domain.administration import BRAND_FONTS, AgencyUpdate, ProjectUpdate
+from app.domain.administration import (
+    AMENITY_OPTIONS,
+    BEDROOM_OPTIONS,
+    BRAND_FONTS,
+    FINANCING_OPTIONS,
+    PROJECT_STATUSES,
+    SALES_HOURS_OPTIONS,
+    AgencyUpdate,
+    ProjectUpdate,
+)
 from app.domain.catalog import Agency, Project
 
 
@@ -42,6 +51,16 @@ class ProjectFields(BaseModel):
             sales_phone=self.sales_phone,
             sales_whatsapp=self.sales_whatsapp,
         )
+
+
+class ProjectOptionsSchema(BaseModel):
+    """Opciones que se pueden elegir en el formulario del proyecto."""
+
+    statuses: list[str] = list(PROJECT_STATUSES)
+    bedrooms: list[str] = list(BEDROOM_OPTIONS)
+    sales_hours: list[str] = list(SALES_HOURS_OPTIONS)
+    financing: list[str] = list(FINANCING_OPTIONS)
+    amenities: list[str] = list(AMENITY_OPTIONS)
 
 
 class ProjectSchema(ProjectFields):

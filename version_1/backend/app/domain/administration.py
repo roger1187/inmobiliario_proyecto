@@ -16,6 +16,44 @@ BRAND_FONTS = (
 )
 """Tipografías de Google Fonts permitidas para la marca (el frontend las carga por nombre)."""
 
+PROJECT_STATUSES = ("En planos", "En construcción", "Entrega inmediata", "Entregado")
+BEDROOM_OPTIONS = ("1", "2", "3", "4", "1 y 2", "2 y 3", "3 y 4", "1 a 3", "2 a 4")
+SALES_HOURS_OPTIONS = (
+    "Lunes a domingo, de 10 a. m. a 6 p. m.",
+    "Lunes a domingo, de 9 a. m. a 7 p. m.",
+    "Lunes a sábado, de 10 a. m. a 6 p. m.",
+    "Lunes a viernes, de 9 a. m. a 6 p. m.",
+    "Solo con cita previa",
+)
+FINANCING_OPTIONS = (
+    "Interbank",
+    "BCP",
+    "BBVA",
+    "Scotiabank",
+    "Banco Pichincha",
+    "Varios bancos",
+    "Fondo Mivivienda",
+    "Financiamiento directo",
+)
+AMENITY_OPTIONS = (
+    "Lobby",
+    "Bici parking",
+    "SUM",
+    "Zona de parrilla",
+    "Piscina",
+    "Gimnasio",
+    "Lavandería",
+    "Coworking",
+    "Sala de juegos",
+    "Juegos infantiles",
+    "Terraza",
+    "Áreas verdes",
+    "Sala de cine",
+    "Zona para mascotas",
+    "Estacionamiento de visitas",
+)
+"""Opciones que se pueden elegir en el formulario del proyecto (evitan errores de tipeo)."""
+
 
 @dataclass(frozen=True, slots=True)
 class ProjectUpdate:

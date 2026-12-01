@@ -3,7 +3,16 @@
 import re
 from urllib.parse import urlparse
 
-from app.domain.administration import BRAND_FONTS, AgencyUpdate, ProjectUpdate
+from app.domain.administration import (
+    AMENITY_OPTIONS,
+    BEDROOM_OPTIONS,
+    BRAND_FONTS,
+    FINANCING_OPTIONS,
+    PROJECT_STATUSES,
+    SALES_HOURS_OPTIONS,
+    AgencyUpdate,
+    ProjectUpdate,
+)
 from app.domain.errors import InvalidProjectInput
 
 HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -15,17 +24,12 @@ HTTP_SCHEMES = frozenset({"http", "https"})
 
 MAX_NAME = 120
 MAX_ADDRESS = 200
-MAX_STATUS = 60
-MAX_BEDROOMS_LABEL = 30
-MAX_SALES_TEXT = 120
 MAX_URL = 300
 MAX_LEGAL_NAME = 200
 MAX_EMAIL = 200
 MAX_FLOORS = 200
 MAX_AREA_M2 = 1000.0
 MAX_PRICE_PEN = 100_000_000
-MAX_AMENITIES = 40
-MAX_AMENITY = 60
 
 MAX_LOGO_BYTES = 1024 * 1024
 LOGO_SIGNATURES: tuple[tuple[bytes, str], ...] = (
@@ -58,13 +62,13 @@ def validate_project(update: ProjectUpdate) -> ProjectUpdate:
     return ProjectUpdate(
         name=_required(update.name, "El nombre del proyecto", MAX_NAME),
         address=_required(update.address, "La dirección", MAX_ADDRESS),
-        status=_required(update.status, "El estado", MAX_STATUS),
+        status=_choice(update.status, PROJECT_STATUSES, "El estado"),
         floors=update.floors,
-        bedrooms_label=_required(update.bedrooms_label, "Los dormitorios", MAX_BEDROOMS_LABEL),
+        bedrooms_label=_choice(update.bedrooms_label, BEDROOM_OPTIONS, "Los dormitorios"),
         from_area=update.from_area,
         from_price_pen=update.from_price_pen,
-        sales_hours=_required(update.sales_hours, "El horario de atención", MAX_SALES_TEXT),
-        financing=_required(update.financing, "El financiamiento", MAX_SALES_TEXT),
+        sales_hours=_choice(update.sales_hours, SALES_HOURS_OPTIONS, "El horario de atención"),
+        financing=_choice(update.financing, FINANCING_OPTIONS, "El financiamiento"),
         amenities=_amenities(update.amenities),
         public_url=_url(update.public_url, "La URL pública", required=True) or "",
         registration_required=update.registration_required,
@@ -190,13 +194,18 @@ def _font(value: str | None) -> str | None:
     return text
 
 
+def _choice(value: str, options: tuple[str, ...], label: str) -> str:
+    """Exige que el valor sea una de las opciones de la lista."""
+    text = value.strip()
+    if text not in options:
+        raise InvalidProjectInput(f"{label} debe ser una de las opciones de la lista.")
+    return text
+
+
 def _amenities(values: tuple[str, ...]) -> tuple[str, ...]:
-    """Limpia la lista de amenidades: sin vacías ni repetidas, con largo y cantidad acotados."""
-    cleaned: list[str] = []
-    for value in values:
-        text = _optional(value, "Cada amenidad", MAX_AMENITY)
-        if text is not None and text.casefold() not in {item.casefold() for item in cleaned}:
-            cleaned.append(text)
-    if len(cleaned) > MAX_AMENITIES:
-        raise InvalidProjectInput(f"Puedes agregar hasta {MAX_AMENITIES} amenidades.")
-    return tuple(cleaned)
+    """Exige que cada área común sea una opción de la lista (sin repetidas, en su orden)."""
+    chosen = {value.strip() for value in values}
+    unknown = chosen - set(AMENITY_OPTIONS)
+    if unknown:
+        raise InvalidProjectInput("Las áreas comunes deben ser opciones de la lista.")
+    return tuple(option for option in AMENITY_OPTIONS if option in chosen)

@@ -37,6 +37,7 @@ const ProjectsPanel = (() => {
 
   let projects = [];
   let agency = null;
+  let options = null; // opciones de los selectores y de las áreas comunes (GET /projects/options)
   let flash = "";
 
   const isAdmin = () => !!getSession()?.isAdmin;
@@ -62,10 +63,12 @@ const ProjectsPanel = (() => {
   }
 
   async function load() {
-    const [list, owner] = await Promise.all([request("/projects"), request("/agency")]);
-    if (!list.ok || !owner.ok) return errorText(list.ok ? owner : list) || MESSAGES.load;
+    const [list, owner, choices] = await Promise.all([request("/projects"), request("/agency"), request("/projects/options")]);
+    const failed = [list, owner, choices].find((r) => !r.ok);
+    if (failed) return errorText(failed) || MESSAGES.load;
     projects = list.body;
     agency = owner.body;
+    options = choices.body;
     return null;
   }
 
@@ -146,21 +149,37 @@ const ProjectsPanel = (() => {
   const clean = (id) => field(id).value.trim();
   const orNull = (value) => (value ? value : null);
 
+  /** Llena un selector; si el valor guardado no está en la lista, se agrega para no perderlo a la vista. */
+  function fillSelect(id, choices, current) {
+    const values = choices.includes(current) ? choices : [current, ...choices];
+    field(id).innerHTML = values.map((v) => `<option value="${text(v)}">${text(v)}</option>`).join("");
+    field(id).value = current;
+  }
+
+  function fillAmenities(selected) {
+    const all = [...options.amenities, ...selected.filter((a) => !options.amenities.includes(a))];
+    field("pj-amenities").innerHTML = all
+      .map((a) => `<label class="check"><input type="checkbox" value="${text(a)}"${selected.includes(a) ? " checked" : ""}> ${text(a)}</label>`)
+      .join("");
+  }
+
+  const checkedAmenities = () => [...field("pj-amenities").querySelectorAll("input:checked")].map((i) => i.value);
+
   function fillProjectForm(project) {
     el("pj-edit-title").textContent = project.name;
     field("pj-name").value = project.name;
-    field("pj-status").value = project.status;
+    fillSelect("pj-status", options.statuses, project.status);
     field("pj-address").value = project.address;
     field("pj-floors").value = project.floors;
-    field("pj-bedrooms").value = project.bedrooms_label;
+    fillSelect("pj-bedrooms", options.bedrooms, project.bedrooms_label);
     field("pj-area").value = project.from_area;
     field("pj-price").value = project.from_price_pen;
-    field("pj-hours").value = project.sales_hours;
-    field("pj-financing").value = project.financing;
+    fillSelect("pj-hours", options.sales_hours, project.sales_hours);
+    fillSelect("pj-financing", options.financing, project.financing);
     field("pj-phone").value = project.sales_phone || "";
     field("pj-whatsapp").value = project.sales_whatsapp || "";
     field("pj-url").value = project.public_url;
-    field("pj-amenities").value = project.amenities.join("\n");
+    fillAmenities(project.amenities);
     field("pj-registro").checked = project.registration_required;
     showFormError("pj-form-error", "");
   }
@@ -168,18 +187,18 @@ const ProjectsPanel = (() => {
   function projectBody() {
     return {
       name: clean("pj-name"),
-      status: clean("pj-status"),
+      status: field("pj-status").value,
       address: clean("pj-address"),
       floors: Number(field("pj-floors").value),
-      bedrooms_label: clean("pj-bedrooms"),
+      bedrooms_label: field("pj-bedrooms").value,
       from_area: Number(field("pj-area").value),
       from_price_pen: Number(field("pj-price").value),
-      sales_hours: clean("pj-hours"),
-      financing: clean("pj-financing"),
+      sales_hours: field("pj-hours").value,
+      financing: field("pj-financing").value,
       sales_phone: orNull(clean("pj-phone")),
       sales_whatsapp: orNull(clean("pj-whatsapp")),
       public_url: clean("pj-url"),
-      amenities: field("pj-amenities").value.split("\n"),
+      amenities: checkedAmenities(),
       registration_required: field("pj-registro").checked,
     };
   }

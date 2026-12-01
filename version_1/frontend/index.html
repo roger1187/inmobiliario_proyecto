@@ -85,24 +85,24 @@
         <fieldset>
           <legend>Datos generales</legend>
           <label for="pj-name">Nombre del proyecto <input id="pj-name" maxlength="120" required></label>
-          <label for="pj-status">Estado <input id="pj-status" maxlength="60" placeholder="En construcción" required></label>
+          <label for="pj-status">Estado <select id="pj-status" required></select></label>
           <label class="wide" for="pj-address">Dirección de la sala de ventas <input id="pj-address" maxlength="200" placeholder="Av. Tacna 650, San Miguel" required></label>
           <label for="pj-floors">Pisos <input id="pj-floors" type="number" min="1" max="200" inputmode="numeric" required></label>
-          <label for="pj-bedrooms">Dormitorios <input id="pj-bedrooms" maxlength="30" placeholder="1 a 3" required></label>
+          <label for="pj-bedrooms">Dormitorios <select id="pj-bedrooms" required></select></label>
         </fieldset>
         <fieldset>
           <legend>Precios y atención <span class="pj-hint">Referenciales: valídalos con la sala de ventas</span></legend>
           <label for="pj-area">Área desde (m²) <input id="pj-area" type="number" min="0" step="0.01" inputmode="decimal" required></label>
           <label for="pj-price">Precio desde (S/) <input id="pj-price" type="number" min="0" step="1" inputmode="numeric" required></label>
-          <label class="wide" for="pj-hours">Horario de atención <input id="pj-hours" maxlength="120" required></label>
-          <label class="wide" for="pj-financing">Financiamiento <input id="pj-financing" maxlength="120" required></label>
+          <label class="wide" for="pj-hours">Horario de atención <select id="pj-hours" required></select></label>
+          <label class="wide" for="pj-financing">Financiamiento <select id="pj-financing" required></select></label>
           <label for="pj-phone">Teléfono de la sala de ventas <input id="pj-phone" type="tel" inputmode="tel" maxlength="20" autocomplete="off"></label>
           <label for="pj-whatsapp">WhatsApp de la sala de ventas <input id="pj-whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="off"></label>
         </fieldset>
         <fieldset>
           <legend>Publicación</legend>
           <label class="wide" for="pj-url">Dirección web pública (para los enlaces de clientes) <input id="pj-url" type="url" maxlength="300" placeholder="https://" required></label>
-          <label class="wide" for="pj-amenities">Áreas comunes (una por línea) <textarea id="pj-amenities" rows="5"></textarea></label>
+          <div class="wide pj-checks-box" role="group" aria-labelledby="pj-amenities-label"><p class="pj-checks-label" id="pj-amenities-label">Áreas comunes: marca las que tiene el proyecto</p><div class="pj-checks" id="pj-amenities"></div></div>
           <label class="check wide" for="pj-registro"><input id="pj-registro" type="checkbox"> Pedir el registro del cliente antes de mostrarle los departamentos</label>
         </fieldset>
         <p class="pj-alert" id="pj-form-error" role="alert" hidden></p>
