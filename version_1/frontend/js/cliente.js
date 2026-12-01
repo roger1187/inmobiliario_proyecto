@@ -38,6 +38,20 @@ const Client = (() => {
   const canBrowse = () => !!lead || isAgent() || skipped;
   const who = () => (lead?.nombre ? `${lead.nombre}${lead.apellido ? " " + lead.apellido : ""}` : "");
 
+  // Enlace del propietario: #cliente-c-<código de 14 caracteres>[-<tipología>]. El código se queda
+  // en la dirección mientras se mira la página como ese cliente, así que se puede copiar, recargar
+  // y abrir en otra pestaña, y lo que se guarde va siempre a su ficha.
+  const TOKEN_HASH = /^cliente-c-([0-9a-z]{14})(?:-(.+))?$/;
+  let ownerToken = null; // código del cliente con el que se abrió la página (null si no es por enlace)
+  function parseHash() {
+    const h = location.hash.slice(1);
+    const t = h.match(TOKEN_HASH);
+    if (t) return { token: t[1], typ: t[2] || null };
+    const m = h.match(/^cliente-(.+)$/);
+    return { token: null, typ: m ? m[1] : null };
+  }
+  const clientHash = (typId) => "cliente" + (ownerToken ? "-c-" + ownerToken : "") + (typId ? "-" + typId : "");
+
   function activate(rec) {
     lead = rec || null;
     Clients.setActive(rec ? rec.id : null);
@@ -298,6 +312,7 @@ const Client = (() => {
     if (first) { $c("reg-" + first).focus(); return; }
 
     let rec = Clients.byDni(data.dni);
+    let created = false;
     if (rec && !agent) {
       // Un DNI ya registrado no da acceso a nada: el enlace único solo lo tiene su dueño o su asesor.
       Clients.event(rec, "reingreso-intento");
@@ -314,16 +329,21 @@ const Client = (() => {
     } else {
       rec = Clients.create({ ...data, origen: agent ? "agente" : "web" });
       Clients.event(rec, "registro");
+      created = true;
     }
     activate(rec);
-    showDone(rec, agent);
+    // Al registrar un cliente nuevo, su vista se abre en una pestaña nueva con su enlace único
+    const opened = agent && created ? openAs(rec) : null;
+    showDone(rec, agent, opened);
     renderHeader();
   }
-  function showDone(rec, agent) {
+  function showDone(rec, agent, opened) {
     const link = Clients.linkFor(rec);
     $c("reg-hello").textContent = rec.nombre;
+    $c("reg-open").hidden = !agent;
+    $c("reg-open-note").hidden = opened !== false;
     $c("reg-done-text").textContent = agent
-      ? "Cliente registrado. Este enlace es solo suyo: muestra únicamente su información y puedes enviárselo las veces que quieras."
+      ? "Cliente registrado" + (opened ? ". Abrimos su vista en una pestaña nueva: lo que se guarde ahí queda en su ficha." : ".") + " Este enlace es solo suyo: muestra únicamente su información y puedes enviárselo las veces que quieras."
       : "Guarda este enlace: es solo tuyo y te lleva de vuelta a tus favoritas cuando quieras. También lo encuentras en «Mis favoritas».";
     $c("reg-link").value = link;
     $c("reg-mail").href = `mailto:${encodeURIComponent(rec.email)}?subject=${encodeURIComponent("Tu enlace personal en " + PROJECT.name)}&body=${encodeURIComponent("Este es tu enlace personal para ver y elegir tus opciones en " + PROJECT.name + ":\n\n" + link)}`;
@@ -449,13 +469,13 @@ const Client = (() => {
     if (!dlg().open) dlg().showModal();
     renderAll(true);
     track("tipologia-vista", { typId });
-    if (location.hash.slice(1) !== "cliente-" + typId) location.hash = "cliente-" + typId;
+    if (location.hash.slice(1) !== clientHash(typId)) location.hash = clientHash(typId);
   }
 
   // Limpieza al cerrar: se puede llamar varias veces sin efecto extra.
   function afterClose() {
     document.body.classList.remove("cl-lock");
-    if (location.hash.slice(1).startsWith("cliente-") && !location.hash.slice(1).startsWith("cliente-c-")) location.hash = "cliente";
+    if (parseHash().typ) location.hash = clientHash(null);
     const opener = ex.opener;
     ex.opener = null;
     opener?.focus?.();
@@ -611,8 +631,11 @@ const Client = (() => {
       else setTimeout(closeReg, 0);
     });
     $c("cl-test-reg").addEventListener("click", () => openReg("agente"));
+    $c("reg-open").addEventListener("click", () => { if (lead) openAs(lead); });
     $c("cl-reset").addEventListener("click", () => {
       activate(null);
+      ownerToken = null;
+      if (parseHash().token) history.replaceState(null, "", "#cliente");
       skipped = false;
       renderHeader();
       renderCards(true);
@@ -705,19 +728,19 @@ const Client = (() => {
     $c("client").hidden = false;
     document.body.classList.add("is-client");
     // Enlace único (#cliente-c-<código>): entra como ese cliente y carga sus favoritas
-    const cm = location.hash.slice(1).match(/^cliente-c-([0-9a-z]+)$/);
-    if (cm) {
-      const rec = Clients.byToken(cm[1]);
-      if (rec) {
-        activate(rec);
-        if (!isAgent()) { Clients.event(rec, "visita"); visitTracked = true; }
-        cardsSig = "";
-        toast(`Hola, ${rec.nombre}. Cargamos tus favoritas.`);
-      } else {
+    const route = parseHash();
+    if (route.token && ownerToken !== route.token) {
+      const rec = Clients.byToken(route.token);
+      if (!rec) {
         toast("No encontramos este enlace en este dispositivo. En esta versión de prueba solo funciona donde se creó.");
+        location.hash = "cliente"; // vuelve a ejecutar show() sin el código
+        return;
       }
-      location.hash = "cliente"; // vuelve a ejecutar show() ya sin el código
-      return;
+      activate(rec);
+      ownerToken = route.token;
+      if (!isAgent()) { Clients.event(rec, "visita"); visitTracked = true; }
+      cardsSig = "";
+      toast(`Hola, ${rec.nombre}. Cargamos tus favoritas.`);
     }
 
     const first = firstShow;
@@ -727,14 +750,13 @@ const Client = (() => {
     if (first) window.scrollTo(0, 0);
     if (first && lead && !isAgent() && !visitTracked) { Clients.event(lead, "visita"); visitTracked = true; }
 
-    const m = location.hash.slice(1).match(/^cliente-(.+)$/);
     if (first && !canBrowse()) {
       // Primera visita: primero el registro y después lo que quería abrir
-      reg.pendingOpen = m ? m[1] : null;
+      reg.pendingOpen = route.typ;
       openReg("cliente");
       return;
     }
-    if (m) open(m[1]);
+    if (route.typ) open(route.typ);
   }
   function hide() {
     if (!ready) return;
@@ -755,11 +777,14 @@ const Client = (() => {
       onDniInput();
     }
   }
+  // Abre la vista del cliente en una pestaña nueva, con el enlace del propietario. Si el
+  // navegador bloquea la pestaña, la abre en esta misma. Devuelve true si se abrió la nueva.
   function openAs(rec) {
-    activate(rec);
-    const same = location.hash === "#cliente";
-    location.hash = "cliente";
-    if (same) gate();
+    if (window.open(Clients.linkFor(rec), "_blank")) return true;
+    const hash = "cliente-c-" + rec.token;
+    if (location.hash.slice(1) === hash) gate();
+    else location.hash = hash;
+    return false;
   }
 
   // Si cambia lo publicado mientras se mira la página, se actualizan las tarjetas

@@ -438,6 +438,7 @@ dialog label.check { display: flex; align-items: center; gap: 8px; }
 .cli-like .chip { font-size: 13px; font-weight: 600; background: var(--brand-tint); color: var(--brand); border-radius: 999px; padding: 3px 10px; }
 .cli-like .chip.off { background: var(--bg); color: var(--text-2); text-decoration: line-through; }
 .cli-none { font-size: 13px; color: var(--text-2); }
+.cli-act { display: grid; gap: 6px; justify-items: stretch; }
 .cli-act .btn { padding: 8px 16px; font-size: 14px; white-space: nowrap; }
 .cli-samples { margin: 14px 0 0; font-size: 13px; color: var(--text-2); }
 

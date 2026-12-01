@@ -263,7 +263,10 @@ const ClientsPanel = (() => {
             ${nFav ? `<small>${plural(nFav, "favorita", "favoritas")}</small>` : ""}
           </div>
           <div class="cli-last"><small>Última actividad</small><span>${ago(c.ultima)}</span></div>
-          <div class="cli-act"><button class="btn btn-ghost" type="button" data-cli-open="${c.id}">Ver detalle</button></div>
+          <div class="cli-act">
+            <button class="btn btn-ghost" type="button" data-cli-open="${c.id}">Ver detalle</button>
+            <button class="btn btn-ghost" type="button" data-cli-copy="${c.id}" title="Copia su enlace único para enviárselo">Copiar enlace</button>
+          </div>
         </article>`;
       }).join("");
     }
@@ -522,9 +525,14 @@ const ClientsPanel = (() => {
       Clients.setAvailable(b.dataset.stock, b.getAttribute("aria-pressed") !== "true");
       render();
     });
-    $p("cli-list").addEventListener("click", (e) => {
+    $p("cli-list").addEventListener("click", async (e) => {
       const b = e.target.closest("[data-cli-open]");
       if (b) openDetail(b.dataset.cliOpen);
+      const copy = e.target.closest("[data-cli-copy]");
+      const rec = copy && Clients.byId(copy.dataset.cliCopy);
+      if (!rec) return;
+      try { await navigator.clipboard.writeText(Clients.linkFor(rec)); copy.textContent = "Enlace copiado"; } catch { copy.textContent = "No se pudo copiar"; }
+      setTimeout(() => { copy.textContent = "Copiar enlace"; }, 2500);
     });
     $p("cli-samples").addEventListener("click", (e) => {
       if (e.target.closest("#cli-load-samples")) { seed(); render(); }

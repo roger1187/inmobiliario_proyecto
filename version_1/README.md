@@ -55,6 +55,7 @@ El menú «Clientes» se despliega con tres secciones (`#clientes-registro`, `#c
 - **Resumen:** indicadores por periodo (7, 30 o 90 días), registros e ingresos por día, embudo (registro → enlace → tipología → interés → favoritas), últimos movimientos y perfil de los clientes, más disponibilidad y gustos.
 - **Detallado:** filtros (DNI o nombre, género, edad, distrito, familia, veces que ingresó, tipología, fechas), gráficos de comportamiento (ingresos por día, veces que entró cada cliente y mapa de calor de cuándo entran) y tabla ordenable.
 - **Código:** `js/analitica.js` (cálculos), `js/graficos.js` (gráficos SVG), `js/clientes-analitica.js` (pantallas) y `js/clientes.js` (datos y registro).
+- **Enlace único del cliente:** al registrar un cliente nuevo se abre su vista en una pestaña nueva con `#cliente-c-<código>`. El código (14 caracteres al azar, no sale del DNI) se guarda en su ficha y se queda en la dirección: se puede copiar, recargar y compartir, y lo que se marque ahí (interés, favoritas) se guarda en su ficha. Desde Registro está «Copiar enlace»; en el detalle, «Abrir como este cliente» abre la pestaña nueva. Un código inválido avisa y vuelve a la vista general.
 - **Límite actual:** los clientes y sus ingresos viven en el navegador (`Clients`); solo cuentan lo que ocurre en ese navegador. El texto legal de autorización para los datos de perfil está pendiente de validar.
 
 ## CSV de ambientes (tipologías)

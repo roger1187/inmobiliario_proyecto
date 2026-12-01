@@ -659,11 +659,13 @@
         <label for="reg-link">Enlace único</label>
         <input class="rg-in" id="reg-link" readonly>
         <div class="rg-linkbtns">
+          <button class="cl-btn cl-btn--ghost" id="reg-open" type="button" hidden>Abrir vista del cliente</button>
           <button class="cl-btn cl-btn--ghost" id="reg-copy" type="button">Copiar enlace</button>
           <a class="cl-btn cl-btn--ghost" id="reg-mail" href="#">Enviar por correo</a>
           <a class="cl-btn cl-btn--ghost" id="reg-wa" href="#" target="_blank" rel="noopener" hidden>Enviar por WhatsApp</a>
         </div>
       </div>
+      <p class="rg-note" id="reg-open-note" role="status" hidden>El navegador bloqueó la pestaña nueva y se abrió aquí. Para verla en otra pestaña, permite las ventanas emergentes o usa «Abrir vista del cliente».</p>
       <p class="rg-sim" id="reg-sim">Modo de prueba: el enlace solo abre en este dispositivo.</p>
       <button class="cl-btn" id="reg-go" type="button">Ver departamentos</button>
     </div>
