@@ -541,22 +541,9 @@ const Client = (() => {
       return `<li class="${f ? "is-set" : ""}"><button type="button" data-room="${i}">${esc(r.name)}<span>${f ? esc(f.label) : "Sin elegir"}</span></button></li>`;
     }).join("");
 
-    const text = shareText();
-    const has = !!text;
-    $c("ex-copy").setAttribute("aria-disabled", String(!has));
-    $c("ex-wa").setAttribute("aria-disabled", String(!has));
-    $c("ex-wa").href = has ? "https://wa.me/?text=" + encodeURIComponent(text) : "#";
-
     const idx = room.level ? room.level - 1 : 0;
     $c("ex-plan").innerHTML = `<img alt="Plano de ${esc(t.name)}, ${esc(t.plans[idx].label)}"><p>Plano · ${esc(t.plans[idx].label)}</p>`;
     planImage(t.plans[idx]).then((src) => { const im = $c("ex-plan").querySelector("img"); if (im) im.src = src; });
-  }
-
-  function shareText() {
-    const t = TYPOLOGIES.find((x) => x.id === ex.typId);
-    const lines = selectionLines(t);
-    if (!lines.length) return "";
-    return `${greeting()}Me interesa ${PROJECT.name} (${t.name}, ${area2(t.area)} m²). Esta es mi selección:\n${lines.join("\n")}${myLink() ? "\n\nMi enlace: " + myLink() : ""}`;
   }
 
   function step(d) {
@@ -671,10 +658,6 @@ const Client = (() => {
     $c("ex-next").addEventListener("click", () => step(1));
     $c("ex-fav").addEventListener("click", toggleFav);
     $c("ex-heart").addEventListener("click", toggleFav);
-    $c("ex-copy").addEventListener("click", () => {
-      const text = shareText();
-      if (text) copyText(text, "Copiado. Ya puedes pegarlo en un mensaje a tu asesor.");
-    });
     $c("ex-rooms").addEventListener("click", (e) => {
       const b = e.target.closest("[data-room]");
       if (b) setRoom(+b.dataset.room);
