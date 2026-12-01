@@ -380,3 +380,12 @@ body.cl-lock { overflow: hidden; }
 .ex-room .t img, .ex-opt .t img, .ex-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .cl-logo img { display: block; max-height: 40px; width: auto; }
+
+/* Registro: datos opcionales del cliente (solo los ve el asesor) */
+.rg-opt { font-weight: 400; color: var(--text-2); font-size: 13px; }
+.rg-more { border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+.rg-more[hidden] { display: none; }
+.rg-more summary { cursor: pointer; font-weight: 700; font-size: 15px; }
+.rg-more[open] summary { margin-bottom: 12px; }
+.rg select.rg-in { font: 500 16px var(--font-brand); padding: 12px 14px; width: 100%; border: 1.5px solid var(--line-strong); border-radius: 12px; background: #fff; color: var(--text); }
+.rg select.rg-in:focus { outline: 3px solid var(--brand-tint); border-color: var(--brand); }

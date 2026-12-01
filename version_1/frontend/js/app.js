@@ -229,6 +229,21 @@ $("design-list").addEventListener("click", (e) => {
 
 // --- Navegación entre pantallas ---
 
+// El menú «Clientes» de la barra lateral se despliega con sus tres secciones al entrar en ellas.
+const clientsGroup = $("side-clientes");
+function syncClientsMenu(inClients) {
+  const open = inClients && !clientsGroup.classList.contains("collapsed");
+  clientsGroup.classList.toggle("open", open);
+  $("side-clientes-parent").setAttribute("aria-expanded", String(open));
+}
+$("side-clientes-parent").addEventListener("click", (e) => {
+  // Estando ya en Clientes, pulsar el título pliega o despliega el menú en vez de navegar.
+  if ($("view-clientes").hidden) { clientsGroup.classList.remove("collapsed"); return; }
+  e.preventDefault();
+  clientsGroup.classList.toggle("collapsed");
+  syncClientsMenu(true);
+});
+
 function route() {
   // Rutas: #proyectos (pantalla inicial), #planos, #visualizar o #visualizar-<tipología>, #clientes
   const hash = location.hash.slice(1);
@@ -253,7 +268,8 @@ function route() {
   });
   if (view === "proyectos") ProjectsPanel.render();
   if (view === "visualizar") renderVisualizar();
-  if (view === "clientes") ClientsPanel.render();
+  if (view === "clientes") ClientsPanel.render(hash.slice("clientes-".length));
+  syncClientsMenu(view === "clientes");
   window.scrollTo(0, 0);
 }
 

@@ -47,6 +47,16 @@ En Visualizar, cada opción de diseño lista tiene la casilla «Visible para el 
 
 - **Pendiente:** lo *publicado* (la copia que ve el cliente) todavía se guarda en el navegador (`PubStore`), no en el servidor. Hasta moverlo, el cliente solo ve lo publicado desde el mismo navegador.
 
+## Clientes: registro, resumen y detallado
+
+El menú «Clientes» se despliega con tres secciones (`#clientes-registro`, `#clientes-resumen`, `#clientes-detalle`).
+
+- **Registro:** lo mínimo es DNI, nombre, celular, correo y la autorización; apellido y los datos de perfil (distrito, edad por rango, género, si tiene familia y cómo se enteró) son opcionales y solo los llena el asesor. Desde el detalle de un cliente se pueden completar después.
+- **Resumen:** indicadores por periodo (7, 30 o 90 días), registros e ingresos por día, embudo (registro → enlace → tipología → interés → favoritas), últimos movimientos y perfil de los clientes, más disponibilidad y gustos.
+- **Detallado:** filtros (DNI o nombre, género, edad, distrito, familia, veces que ingresó, tipología, fechas), gráficos de comportamiento (ingresos por día, veces que entró cada cliente y mapa de calor de cuándo entran) y tabla ordenable.
+- **Código:** `js/analitica.js` (cálculos), `js/graficos.js` (gráficos SVG), `js/clientes-analitica.js` (pantallas) y `js/clientes.js` (datos y registro).
+- **Límite actual:** los clientes y sus ingresos viven en el navegador (`Clients`); solo cuentan lo que ocurre en ese navegador. El texto legal de autorización para los datos de perfil está pendiente de validar.
+
 ## CSV de ambientes (tipologías)
 Una fila por ambiente. Columnas: `codigo`, `nombre`, `ancho_m`, `largo_m` (obligatorias) y `nivel`, `area_m2`, `tipo`, `uso_inicial` (opcionales). Separador coma o punto y coma; UTF-8 o Windows-1252.
 

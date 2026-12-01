@@ -6,11 +6,39 @@
 // pantallas no cambian.
 //
 // Un registro de cliente:
-//   { id, token, dni, nombre, apellido, email, celular, consentimiento, origen,
+//   { id, token, dni, nombre, apellido (opcional), email, celular, consentimiento, origen,
+//     distrito, edad (rango), genero, familia ("si" | "no"), medio (cómo se enteró): opcionales,
 //     creado, actualizado, ultima,
 //     favoritas: { [tipología]: { [ambiente]: clave de la opción } },
 //     tipologias: { [tipología]: true },
 //     actividad: [ { t, tipo, ...datos } ] }
+
+// Opciones de los datos opcionales del cliente (selectores del registro y filtros del análisis).
+// Un dato sin completar se guarda como "" y en los gráficos aparece como «Sin dato».
+const CLIENT_OPTIONS = {
+  distrito: [
+    "Ancón", "Ate", "Barranco", "Breña", "Carabayllo", "Cercado de Lima", "Chaclacayo", "Chorrillos", "Cieneguilla",
+    "Comas", "El Agustino", "Independencia", "Jesús María", "La Molina", "La Victoria", "Lince", "Los Olivos",
+    "Lurigancho-Chosica", "Lurín", "Magdalena del Mar", "Miraflores", "Pachacámac", "Pucusana", "Pueblo Libre",
+    "Puente Piedra", "Punta Hermosa", "Punta Negra", "Rímac", "San Bartolo", "San Borja", "San Isidro",
+    "San Juan de Lurigancho", "San Juan de Miraflores", "San Luis", "San Martín de Porres", "San Miguel",
+    "Santa Anita", "Santa María del Mar", "Santa Rosa", "Santiago de Surco", "Surquillo", "Villa El Salvador",
+    "Villa María del Triunfo", "Callao", "Otro lugar",
+  ],
+  edad: [["18-24", "18 a 24 años"], ["25-34", "25 a 34 años"], ["35-44", "35 a 44 años"], ["45-54", "45 a 54 años"], ["55+", "55 años o más"]],
+  genero: [["F", "Femenino"], ["M", "Masculino"], ["O", "Otro"], ["N", "Prefiere no decirlo"]],
+  familia: [["si", "Sí, tiene familia"], ["no", "No"]],
+  medio: [["redes", "Redes sociales"], ["web", "Página web"], ["referido", "Referido"], ["visita", "Visita directa"], ["otro", "Otro"]],
+};
+const PROFILE_FIELDS = ["distrito", "edad", "genero", "familia", "medio"];
+const NO_DATA = "Sin dato";
+/** Texto de una opción (por ejemplo, «25-34» → «25 a 34 años»); vacío si no se completó. */
+const optionLabel = (field, value) => {
+  const option = CLIENT_OPTIONS[field].find((o) => (Array.isArray(o) ? o[0] : o) === value);
+  return Array.isArray(option) ? option[1] : option || value || "";
+};
+/** Nombre completo del cliente (el apellido es opcional). */
+const fullName = (c) => [c.nombre, c.apellido].filter(Boolean).join(" ");
 
 const Clients = (() => {
   const KEY = "portal-" + PROJECT.id + "-clientes";
@@ -64,7 +92,8 @@ const Clients = (() => {
       const t = now();
       const rec = {
         id: newId(), token: newToken(),
-        dni: data.dni, nombre: data.nombre, apellido: data.apellido, email: data.email, celular: data.celular,
+        dni: data.dni, nombre: data.nombre, apellido: data.apellido || "", email: data.email, celular: data.celular,
+        distrito: data.distrito || "", edad: data.edad || "", genero: data.genero || "", familia: data.familia || "", medio: data.medio || "",
         consentimiento: !!data.consentimiento, origen: data.origen || "web",
         creado: t, actualizado: t, ultima: t,
         favoritas: {}, tipologias: {}, actividad: [],
@@ -210,6 +239,12 @@ const ClientsPanel = (() => {
   }
 
   // --- Lista ---
+  // Línea con los datos de perfil que se completaron (por ejemplo, «San Miguel · 25 a 34 años · Con familia»)
+  function profileLine(c) {
+    const parts = [c.distrito, optionLabel("edad", c.edad), optionLabel("genero", c.genero), c.familia === "si" ? "Con familia" : c.familia === "no" ? "Sin familia" : ""].filter(Boolean);
+    return parts.length ? `<small>${esc(parts.join(" · "))}</small>` : '<small class="cli-nodata">Perfil sin completar</small>';
+  }
+
   function renderList(list, total) {
     if (!total) {
       $p("cli-list").innerHTML = `<p class="cli-empty">Todavía no hay clientes. Usa <strong>Registrar cliente</strong> para crear uno de prueba, o carga unos ejemplos para ver cómo se ve el panel.</p>`;
@@ -221,7 +256,7 @@ const ClientsPanel = (() => {
         const nFav = favRows(c).length;
         return `
         <article class="cli-row">
-          <div class="cli-who"><strong>${esc(c.nombre)} ${esc(c.apellido)}</strong><small>DNI ${esc(c.dni)} · ${esc(ORIGIN[c.origen] || c.origen)}</small></div>
+          <div class="cli-who"><strong>${esc(fullName(c))}</strong><small>DNI ${esc(c.dni)} · ${esc(ORIGIN[c.origen] || c.origen)}</small>${profileLine(c)}</div>
           <div class="cli-contact"><span>${esc(c.email)}</span><span>${esc(c.celular)}</span></div>
           <div class="cli-like">
             ${ids.length ? ids.map((id) => `<span class="chip ${Clients.isAvailable(id) ? "" : "off"}">${esc(typ(id).name)}${Clients.isAvailable(id) ? "" : " · agotada"}</span>`).join("") : '<span class="cli-none">Sin elegir todavía</span>'}
@@ -238,13 +273,40 @@ const ClientsPanel = (() => {
       : `<button class="link-btn" type="button" id="cli-load-samples">Cargar clientes de ejemplo</button>`;
   }
 
+  // Las tres secciones del menú Clientes: registro, resumen y detallado.
+  const SECTIONS = {
+    registro: ["Registro de clientes", "Registra a cada cliente con lo mínimo (DNI, nombre, celular y correo) y completa su perfil cuando puedas: distrito, edad, género y si tiene familia."],
+    resumen: ["Resumen de uso", "El vistazo general: cuántos clientes se registran, cuántos entran a la plataforma, qué tan lejos llegan y quiénes son."],
+    detalle: ["Análisis detallado", "Filtra por DNI, nombre, género, edad, distrito o número de ingresos, y mira cómo se comporta ese grupo."],
+  };
+  let section = "registro";
+
+  function showSection() {
+    Object.keys(SECTIONS).forEach((k) => { $p("cli-view-" + k).hidden = k !== section; });
+    $p("cli-title").textContent = SECTIONS[section][0];
+    $p("cli-lead").textContent = SECTIONS[section][1];
+    document.querySelectorAll("[data-cli-tab], [data-sub]").forEach((a) => {
+      const active = (a.dataset.cliTab || a.dataset.sub) === section;
+      a.classList.toggle("active", active);
+      if (active) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    });
+  }
+
   function render() {
     const all = Clients.all();
-    const q = $p("cli-q").value.trim().toLowerCase();
-    const list = q ? all.filter((c) => [c.dni, c.nombre, c.apellido, c.email, c.celular].join(" ").toLowerCase().includes(q)) : all;
-    renderStock();
-    renderInsights(all);
-    renderList(list, all.length);
+    showSection();
+    if (section === "registro") {
+      const q = $p("cli-q").value.trim().toLowerCase();
+      const list = q ? all.filter((c) => [c.dni, c.nombre, c.apellido, c.email, c.celular].join(" ").toLowerCase().includes(q)) : all;
+      renderList(list, all.length);
+    } else if (section === "resumen") {
+      renderStock();
+      renderInsights(all);
+      ClientsAnalytics.render("resumen");
+    } else {
+      ClientsAnalytics.render("detalle");
+    }
   }
 
   // --- Detalle de un cliente ---
@@ -289,7 +351,7 @@ const ClientsPanel = (() => {
     const ids = interest(rec);
     const rows = favRows(rec);
     $p("cd-sub").textContent = `DNI ${rec.dni} · ${ORIGIN[rec.origen] || rec.origen} · registrado el ${when(rec.creado)}`;
-    $p("cd-title").textContent = `${rec.nombre} ${rec.apellido}`;
+    $p("cd-title").textContent = fullName(rec);
     const link = Clients.linkFor(rec);
     const wa = Clients.waNumber(rec);
     $p("cd-body").innerHTML = `
@@ -300,6 +362,21 @@ const ClientsPanel = (() => {
           <dt>Celular</dt><dd>${esc(rec.celular)}</dd>
           <dt>Autorizó el uso de sus datos</dt><dd>${rec.consentimiento ? "Sí" : "No"}</dd>
         </dl>
+      </section>
+
+      <section class="cd-sec">
+        <h3>Perfil y uso</h3>
+        <dl class="cd-dl">
+          <dt>Distrito</dt><dd>${esc(rec.distrito || "Sin completar")}</dd>
+          <dt>Edad</dt><dd>${esc(optionLabel("edad", rec.edad) || "Sin completar")}</dd>
+          <dt>Género</dt><dd>${esc(optionLabel("genero", rec.genero) || "Sin completar")}</dd>
+          <dt>Familia</dt><dd>${esc(optionLabel("familia", rec.familia) || "Sin completar")}</dd>
+          <dt>Cómo se enteró</dt><dd>${esc(optionLabel("medio", rec.medio) || "Sin completar")}</dd>
+          <dt>Veces que ingresó</dt><dd>${Analytics.visitCount(rec)}</dd>
+          <dt>Primer ingreso</dt><dd>${Analytics.firstVisit(rec) ? when(Analytics.firstVisit(rec)) : "Todavía no ingresó"}</dd>
+          <dt>Último ingreso</dt><dd>${Analytics.lastVisit(rec) ? when(Analytics.lastVisit(rec)) : "—"}</dd>
+        </dl>
+        <div class="cd-actions"><button class="btn btn-ghost" type="button" id="cd-edit">Completar o editar datos</button></div>
       </section>
 
       <section class="cd-sec">
@@ -375,34 +452,63 @@ const ClientsPanel = (() => {
   }
 
   // --- Clientes de ejemplo para ver el panel con datos ---
+  // Reparte registros e ingresos en los últimos 45 días, con datos de perfil completos a medias
+  // (como pasa en la realidad), para que Resumen y Detallado tengan algo que mostrar.
   function seed() {
-    const people = [["María", "Quispe"], ["Carlos", "Rojas"], ["Lucía", "Vargas"], ["Jorge", "Salazar"], ["Rosa", "Huamán"], ["Diego", "Campos"]];
+    const people = [["María", "Quispe"], ["Carlos", "Rojas"], ["Lucía", "Vargas"], ["Jorge", "Salazar"], ["Rosa", "Huamán"], ["Diego", "Campos"],
+      ["Ana", "Flores"], ["Luis", "Mendoza"], ["Patricia", ""], ["Miguel", "Torres"], ["Carmen", "Ríos"], ["Pedro", "Castillo"],
+      ["Sofía", "Paredes"], ["Andrés", "Ramírez"], ["Gabriela", ""], ["Raúl", "Chávez"], ["Elena", "Soto"], ["Víctor", "Navarro"],
+      ["Julia", "Herrera"], ["Óscar", "Delgado"], ["Milagros", "Cruz"], ["Fernando", "Aguilar"], ["Verónica", "Luna"], ["Hugo", "Medina"]];
     const likes = ["calida", "suave", "estandar", "fresca", "magna", "dkasa", "contraste"];
-    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const districts = ["San Miguel", "San Miguel", "Pueblo Libre", "Magdalena del Mar", "Lima", "Jesús María", "Surco", "La Molina", "Breña", "Callao", "San Borja", "Los Olivos"]
+      .map((d) => (d === "Lima" ? "Cercado de Lima" : d === "Surco" ? "Santiago de Surco" : d));
+    const rand = (n) => Math.floor(Math.random() * n);
+    const pick = (arr) => arr[rand(arr.length)];
+    const option = (field) => { const o = pick(CLIENT_OPTIONS[field]); return Array.isArray(o) ? o[0] : o; };
+    const maybe = (p, value) => (Math.random() < p ? value : "");
+    // Más ingresos por la tarde y la noche, y más en fin de semana
+    const hourOfVisit = () => { const r = Math.random(); return r < 0.5 ? 18 + rand(4) : r < 0.8 ? 12 + rand(6) : 8 + rand(4); };
+    const DAY = 86400000;
+
     people.forEach(([nombre, apellido], i) => {
-      const dni = "7000000" + (i + 1);
+      const dni = "7000" + String(i + 1).padStart(4, "0");
       if (Clients.byDni(dni)) return;
-      const rec = Clients.create({ dni, nombre, apellido, email: `ejemplo${i + 1}@correo.com`, celular: `90000000${i + 1}`, consentimiento: true, origen: "ejemplo" });
-      const base = Date.now() - (i * 1.3 + 0.2) * 86400000;
-      const at = (h) => new Date(base + h * 3600000).toISOString();
-      rec.creado = at(0);
-      rec.actividad.push({ t: at(0), tipo: "registro" });
-      const typs = TYPOLOGIES.slice().sort(() => Math.random() - 0.5).slice(0, 1 + (i % 2));
-      typs.forEach((t, k) => {
-        rec.actividad.push({ t: at(1 + k), tipo: "tipologia-vista", typId: t.id });
-        if (i % 3 !== 2) { rec.tipologias[t.id] = true; rec.actividad.push({ t: at(1.5 + k), tipo: "tipologia-interes", typId: t.id }); }
-        const rooms = t.rooms.filter((r) => r.kind).sort(() => Math.random() - 0.5).slice(0, 2 + (i % 3));
-        rooms.forEach((r, j) => {
-          const pal = j === 0 ? pick(["calida", "suave", "calida", "estandar"]) : pick(likes);
-          (rec.favoritas[t.id] ??= {})[r.id] = "p:" + pal;
-          rec.actividad.push({ t: at(2 + k + j * 0.2), tipo: "favorita", typId: t.id, roomId: r.id, paleta: pal });
-        });
+      const rec = Clients.create({
+        dni, nombre, apellido, email: `ejemplo${i + 1}@correo.com`, celular: "9000000" + String(i + 10), consentimiento: true, origen: "ejemplo",
+        distrito: maybe(0.85, pick(districts)), edad: maybe(0.8, option("edad")), genero: maybe(0.85, option("genero")),
+        familia: maybe(0.75, option("familia")), medio: maybe(0.7, option("medio")),
       });
-      rec.ultima = at(3);
-      Clients.save(rec);
-      rec.ultima = at(3);
-      Clients.event(rec, "visita");
-      rec.ultima = at(3 + i);
+      const born = Date.now() - (1 + rand(44)) * DAY - rand(10) * 3600000;
+      const at = (ms) => new Date(ms).toISOString();
+      rec.creado = at(born);
+      rec.actividad.push({ t: rec.creado, tipo: "registro" });
+
+      // Ingresos: el primero poco después de registrarse y los demás con días de por medio
+      const visits = i % 5 === 4 ? 0 : 1 + rand(6);
+      let when = born + (0.2 + Math.random() * 40) * 3600000;
+      for (let v = 0; v < visits && when < Date.now(); v++) {
+        const d = new Date(when);
+        d.setHours(hourOfVisit(), rand(60));
+        when = Math.max(d.getTime(), born + 60000);
+        if (when > Date.now()) break;
+        rec.actividad.push({ t: at(when), tipo: "visita" });
+        if (v === 0) {
+          const typs = TYPOLOGIES.slice().sort(() => Math.random() - 0.5).slice(0, 1 + (i % 2));
+          typs.forEach((t, k) => {
+            rec.actividad.push({ t: at(when + (k + 1) * 600000), tipo: "tipologia-vista", typId: t.id });
+            if (i % 3 !== 2) { rec.tipologias[t.id] = true; rec.actividad.push({ t: at(when + (k + 1.5) * 600000), tipo: "tipologia-interes", typId: t.id }); }
+            const rooms = t.rooms.filter((r) => r.kind).sort(() => Math.random() - 0.5).slice(0, i % 4 === 0 ? 0 : 1 + (i % 3));
+            rooms.forEach((r, j) => {
+              const pal = j === 0 ? pick(["calida", "suave", "calida", "estandar"]) : pick(likes);
+              (rec.favoritas[t.id] ??= {})[r.id] = "p:" + pal;
+              rec.actividad.push({ t: at(when + (k + 2 + j * 0.2) * 600000), tipo: "favorita", typId: t.id, roomId: r.id, paleta: pal });
+            });
+          });
+        }
+        when += (0.5 + Math.random() * 6) * DAY;
+      }
+      rec.actividad.sort((a, b) => a.t.localeCompare(b.t));
+      rec.ultima = rec.actividad.at(-1).t;
       Clients.save(rec);
     });
   }
@@ -437,6 +543,7 @@ const ClientsPanel = (() => {
         try { await navigator.clipboard.writeText($p("cd-msg").value); e.target.textContent = "Mensaje copiado"; } catch { e.target.textContent = "Selecciona y copia el mensaje"; }
       }
       if (e.target.closest("#cd-as")) { const rec = current; closeDetail(); Client.openAs(rec); }
+      if (e.target.closest("#cd-edit")) { const dni = current.dni; closeDetail(); Client.registerClient(() => render(), dni); }
       if (e.target.closest("#cd-del")) {
         if (!confirmDelete) { confirmDelete = true; renderDetail(); return; }
         Clients.remove(current.id);
@@ -447,9 +554,13 @@ const ClientsPanel = (() => {
 
   let bound = false;
   return {
-    render() {
+    /** Pinta una sección: "registro" (por omisión), "resumen" o "detalle". */
+    render(name) {
+      section = SECTIONS[name] ? name : "registro";
       if (!bound) { bound = true; bind(); }
       render();
     },
+    openDetail,
+    eventText,
   };
 })();

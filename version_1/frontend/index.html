@@ -49,7 +49,14 @@
       <a href="#proyectos" data-nav="proyectos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg><span>Proyectos</span></a>
       <a href="#planos" data-nav="planos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h9M12 3v9M12 17h9M17 12v9"/></svg><span>Planos</span></a>
       <a href="#visualizar" data-nav="visualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Visualizar</span></a>
-      <a href="#clientes" data-nav="clientes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.2.7 3.5 2.6 3.5 5.7"/></svg><span>Clientes</span></a>
+      <div class="side-group" id="side-clientes">
+        <a href="#clientes-registro" data-nav="clientes" id="side-clientes-parent" aria-controls="side-clientes-sub" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.2.7 3.5 2.6 3.5 5.7"/></svg><span>Clientes</span><svg class="side-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
+        <div class="side-sub" id="side-clientes-sub">
+          <a href="#clientes-registro" data-sub="registro">Registro</a>
+          <a href="#clientes-resumen" data-sub="resumen">Resumen</a>
+          <a href="#clientes-detalle" data-sub="detalle">Detallado</a>
+        </div>
+      </div>
     </nav>
   </aside>
   <div class="app-body">
@@ -266,35 +273,66 @@
     </section>
   </main>
 
-  <!-- Pantalla 3: clientes y sus gustos -->
+  <!-- Pantalla 3: clientes (registro, resumen y detallado) -->
   <main class="wrap view" id="view-clientes" hidden>
     <section class="page-head">
       <p class="tag">Seguimiento comercial</p>
-      <h1>Clientes</h1>
-      <p class="lead">Quién se registró, qué tipologías y paletas le gustaron y si siguen disponibles. Con eso armas un seguimiento a medida.</p>
-      <p class="banner-demo" id="cli-demo">Modo de prueba: los clientes y su actividad se guardan solo en este navegador. En la versión final se guardan en un servidor y se ven desde cualquier equipo.</p>
+      <h1 id="cli-title">Clientes</h1>
+      <p class="lead" id="cli-lead"></p>
+      <nav class="cli-tabs" aria-label="Secciones de clientes">
+        <a href="#clientes-registro" data-cli-tab="registro">Registro</a>
+        <a href="#clientes-resumen" data-cli-tab="resumen">Resumen</a>
+        <a href="#clientes-detalle" data-cli-tab="detalle">Detallado</a>
+      </nav>
+      <p class="banner-demo" id="cli-demo">Modo de prueba: los clientes y su actividad se guardan solo en este navegador. En la versión final se guardan en un servidor y se ven desde cualquier equipo. Los ingresos solo cuentan lo que ocurre en este navegador.</p>
     </section>
 
-    <section class="cli-block" aria-labelledby="stock-title">
-      <h2 id="stock-title">Disponibilidad por tipología</h2>
-      <p class="cli-hint">Márcala como agotada cuando se venda. El seguimiento solo ofrece lo que sigue disponible.</p>
-      <div class="stock-list" id="cli-stock"></div>
-    </section>
-
-    <section class="cli-block" id="cli-insights" aria-labelledby="ins-title"></section>
-
-    <section class="cli-block" aria-labelledby="list-title">
-      <div class="cli-head">
-        <h2 id="list-title">Registrados</h2>
-        <div class="cli-tools">
-          <label class="sr" for="cli-q">Buscar cliente</label>
-          <input id="cli-q" type="search" placeholder="Buscar por DNI, nombre, correo o celular" autocomplete="off">
-          <button class="btn btn-primary" id="cli-new" type="button">Registrar cliente</button>
+    <div id="cli-view-registro">
+      <section class="cli-block" aria-labelledby="list-title">
+        <div class="cli-head">
+          <h2 id="list-title">Registrados</h2>
+          <div class="cli-tools">
+            <label class="sr" for="cli-q">Buscar cliente</label>
+            <input id="cli-q" type="search" placeholder="Buscar por DNI, nombre, correo o celular" autocomplete="off">
+            <button class="btn btn-primary" id="cli-new" type="button">Registrar cliente</button>
+          </div>
         </div>
-      </div>
-      <div id="cli-list"></div>
-      <p class="cli-samples" id="cli-samples"></p>
-    </section>
+        <div id="cli-list"></div>
+        <p class="cli-samples" id="cli-samples"></p>
+      </section>
+    </div>
+
+    <div id="cli-view-resumen" hidden>
+      <section class="cli-block" id="cli-an-summary"></section>
+      <section class="cli-block" aria-labelledby="stock-title">
+        <h2 id="stock-title">Disponibilidad por tipología</h2>
+        <p class="cli-hint">Márcala como agotada cuando se venda. El seguimiento solo ofrece lo que sigue disponible.</p>
+        <div class="stock-list" id="cli-stock"></div>
+      </section>
+      <section class="cli-block" id="cli-insights" aria-labelledby="ins-title"></section>
+    </div>
+
+    <div id="cli-view-detalle" hidden>
+      <section class="cli-block" aria-labelledby="fl-title">
+        <div class="an-head">
+          <h2 id="fl-title">Filtros</h2>
+          <span class="fl-count" id="fl-count" role="status"></span>
+        </div>
+        <form class="fl-form" id="fl-form" onsubmit="return false" aria-label="Filtros de clientes">
+          <label class="fl-wide" for="fl-q">DNI o nombre <input id="fl-q" type="search" placeholder="Buscar por DNI, nombre, correo o celular" autocomplete="off"></label>
+          <label for="fl-genero">Género <select id="fl-genero"></select></label>
+          <label for="fl-edad">Edad <select id="fl-edad"></select></label>
+          <label for="fl-distrito">Distrito <select id="fl-distrito"></select></label>
+          <label for="fl-familia">Familia <select id="fl-familia"></select></label>
+          <label for="fl-ingresos">Veces que ingresó <select id="fl-ingresos"></select></label>
+          <label for="fl-tipologia">Le interesa <select id="fl-tipologia"></select></label>
+          <label for="fl-desde">Registrado desde <input id="fl-desde" type="date"></label>
+          <label for="fl-hasta">Registrado hasta <input id="fl-hasta" type="date"></label>
+          <button class="btn btn-ghost" id="fl-clear" type="button">Limpiar filtros</button>
+        </form>
+      </section>
+      <section class="cli-block" id="fl-results" aria-live="polite"></section>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -570,7 +608,7 @@
           <input class="rg-in" id="reg-nombre" name="nombre" autocomplete="given-name" aria-describedby="reg-err-nombre">
           <small class="rg-err" id="reg-err-nombre"></small>
         </label>
-        <label>Apellido
+        <label><span>Apellido <span class="rg-opt">(opcional)</span></span>
           <input class="rg-in" id="reg-apellido" name="apellido" autocomplete="family-name" aria-describedby="reg-err-apellido">
           <small class="rg-err" id="reg-err-apellido"></small>
         </label>
@@ -583,6 +621,27 @@
           <small class="rg-err" id="reg-err-celular"></small>
         </label>
       </div>
+      <details class="rg-more" id="reg-more" hidden>
+        <summary>Más datos del cliente <span class="rg-opt">(opcionales: ayudan a medir quién se interesa)</span></summary>
+        <div class="rg-grid">
+          <label>Distrito donde vive
+            <select class="rg-in" id="reg-distrito" name="distrito"></select>
+          </label>
+          <label>Edad
+            <select class="rg-in" id="reg-edad" name="edad"></select>
+          </label>
+          <label>Género
+            <select class="rg-in" id="reg-genero" name="genero"></select>
+          </label>
+          <label>¿Tiene familia?
+            <select class="rg-in" id="reg-familia" name="familia"></select>
+          </label>
+          <label class="rg-full">¿Cómo se enteró del proyecto?
+            <select class="rg-in" id="reg-medio" name="medio"></select>
+          </label>
+        </div>
+        <p class="rg-note">Anótalos solo si el cliente acepta darlos. El texto de autorización para estos datos está pendiente de validar con Dkasa.</p>
+      </details>
       <label class="rg-check">
         <input type="checkbox" id="reg-ok" name="ok" aria-describedby="reg-err-ok">
         <span id="reg-ok-text" data-bind="consent">Acepto el tratamiento de mis datos personales para recibir información sobre Magna.</span>

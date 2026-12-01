@@ -197,6 +197,15 @@ const Client = (() => {
   // busca a un cliente por DNI; si ya existe, se completan sus datos.
   const reg = { mode: "cliente", pendingOpen: null, onDone: null, existing: null };
   const FIELDS = ["dni", "nombre", "apellido", "email", "celular", "ok"];
+  // Datos opcionales (PROFILE_FIELDS): solo los llena el asesor; el formulario público se queda corto.
+
+  // Llena los selectores de los datos opcionales (la primera opción, vacía, es «sin completar»).
+  function fillProfileSelects() {
+    const options = (field) => CLIENT_OPTIONS[field].map((o) => (Array.isArray(o) ? o : [o, o]));
+    PROFILE_FIELDS.forEach((field) => {
+      $c("reg-" + field).innerHTML = `<option value="">Sin completar</option>` + options(field).map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join("");
+    });
+  }
 
   function openReg(mode, onDone) {
     ensureReady();
@@ -205,6 +214,9 @@ const Client = (() => {
     reg.existing = null;
     const agent = reg.mode === "agente";
     $c("reg-form").reset();
+    fillProfileSelects();
+    $c("reg-more").hidden = !agent;
+    $c("reg-more").open = false;
     FIELDS.forEach((k) => setErr(k, ""));
     $c("reg-hint").textContent = "";
     $c("reg-title").textContent = agent ? "Registrar un cliente" : "Guarda tus favoritas y sigue desde casa";
@@ -238,7 +250,7 @@ const Client = (() => {
     const e = {};
     if (!/^\d{8}$/.test(d.dni)) e.dni = "Escribe tu DNI de 8 dígitos.";
     if (d.nombre.length < 2) e.nombre = "Escribe el nombre.";
-    if (d.apellido.length < 2) e.apellido = "Escribe el apellido.";
+    if (d.apellido && d.apellido.length < 2) e.apellido = "Si lo escribes, usa al menos 2 letras.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) e.email = "Escribe un correo válido, por ejemplo nombre@correo.com.";
     const digits = d.celular.replace(/\D/g, "");
     if (digits.length < 9 || digits.length > 15) e.celular = "Escribe el celular con al menos 9 dígitos.";
@@ -252,7 +264,7 @@ const Client = (() => {
     el.value = el.value.replace(/\D/g, "").slice(0, 8);
     // Si se cambió un DNI que había completado los datos, esos datos ya no corresponden
     if (reg.existing) {
-      ["nombre", "apellido", "email", "celular"].forEach((k) => { $c("reg-" + k).value = ""; });
+      ["nombre", "apellido", "email", "celular", ...PROFILE_FIELDS].forEach((k) => { $c("reg-" + k).value = ""; });
       $c("reg-ok").checked = false;
     }
     reg.existing = null;
@@ -262,7 +274,9 @@ const Client = (() => {
     if (rec) {
       reg.existing = rec;
       $c("reg-nombre").value = rec.nombre;
-      $c("reg-apellido").value = rec.apellido;
+      $c("reg-apellido").value = rec.apellido || "";
+      PROFILE_FIELDS.forEach((k) => { $c("reg-" + k).value = rec[k] || ""; });
+      if (PROFILE_FIELDS.some((k) => rec[k])) $c("reg-more").open = true;
       $c("reg-email").value = rec.email;
       $c("reg-celular").value = rec.celular;
       $c("reg-ok").checked = !!rec.consentimiento;
@@ -275,13 +289,14 @@ const Client = (() => {
   function submitReg(e) {
     e.preventDefault();
     const v = (id) => $c(id).value.trim();
+    const agent = reg.mode === "agente";
     const data = { dni: v("reg-dni"), nombre: v("reg-nombre"), apellido: v("reg-apellido"), email: v("reg-email"), celular: v("reg-celular"), consentimiento: $c("reg-ok").checked };
+    if (agent) PROFILE_FIELDS.forEach((k) => { data[k] = $c("reg-" + k).value; });
     const errs = validate(data);
     FIELDS.forEach((k) => setErr(k, errs[k] || ""));
     const first = FIELDS.find((k) => errs[k]);
     if (first) { $c("reg-" + first).focus(); return; }
 
-    const agent = reg.mode === "agente";
     let rec = Clients.byDni(data.dni);
     if (rec && !agent) {
       // Un DNI ya registrado no da acceso a nada: el enlace único solo lo tiene su dueño o su asesor.
@@ -293,6 +308,7 @@ const Client = (() => {
     if (rec) {
       // El agente puede corregir los datos de un cliente ya registrado.
       Object.assign(rec, { nombre: data.nombre, apellido: data.apellido, email: data.email, celular: data.celular, consentimiento: rec.consentimiento || data.consentimiento });
+      PROFILE_FIELDS.forEach((k) => { rec[k] = data[k] || ""; });
       Clients.save(rec);
       Clients.event(rec, "reingreso");
     } else {
@@ -731,8 +747,13 @@ const Client = (() => {
   }
 
   // Desde el panel del agente
-  function registerClient(onDone) {
+  // Si recibe un DNI, abre el formulario con los datos de ese cliente para completarlos o corregirlos.
+  function registerClient(onDone, dni) {
     openReg("agente", onDone);
+    if (dni) {
+      $c("reg-dni").value = dni;
+      onDniInput();
+    }
   }
   function openAs(rec) {
     activate(rec);
