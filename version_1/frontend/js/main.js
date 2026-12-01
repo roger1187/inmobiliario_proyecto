@@ -12,11 +12,12 @@ const CATALOG_URL = "/api/v1/catalog";
 // El orden importa: cada script usa lo que definen los anteriores.
 const CLASSIC_SCRIPTS = [
   "js/illustrations.js",
-  "js/assistant.js",
+  "js/asistente.js",
   "js/publicacion.js",
   "js/clientes.js",
   "js/cliente.js",
   "js/app.js",
+  "js/tipologias.js",
 ];
 
 const boot = {

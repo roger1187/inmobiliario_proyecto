@@ -14,6 +14,12 @@ dependencies = [
     "sqlalchemy>=2.0",      # acceso a datos (SQLite hoy, PostgreSQL mañana)
     "alembic",              # migraciones del esquema
     "argon2-cffi",          # hash seguro de claves de usuarios
+    "python-multipart",     # recibe los archivos (PDF y CSV) del formulario de tipologías
+    "pypdfium2",            # convierte el PDF del plano en imágenes
+    "pillow",               # recorta y guarda las imágenes de los planos
+    "google-genai",         # SDK de Gemini: genera las imágenes realistas de los ambientes
+    "httpx2",               # errores de red del SDK de Gemini (dependencia suya)
+    "anthropic",            # SDK de Claude: interpreta y enriquece los pedidos del chat
 ]
 
 [project.optional-dependencies]
@@ -28,6 +34,9 @@ dev = [
 
 [tool.setuptools.packages.find]
 include = ["app*"]
+
+[tool.setuptools.package-data]
+"app.application" = ["prompts/*.txt"]
 
 [tool.ruff]
 line-length = 100
@@ -55,6 +64,10 @@ python_version = "3.12"
 mypy_path = "$MYPY_CONFIG_FILE_DIR"
 explicit_package_bases = true
 exclude = ["^\\.venv/"]
+
+[[tool.mypy.overrides]]
+module = "pypdfium2.*"
+ignore_missing_imports = true  # la librería no publica tipos
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

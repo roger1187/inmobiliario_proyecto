@@ -7,7 +7,7 @@ Los campos opcionales sin valor se omiten de la respuesta.
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domain.catalog import Catalog, Palette, Plan, Room, RoomUse, Typology
+from app.domain.catalog import Catalog, Palette, Plan, Render, Room, RoomUse, Typology
 
 
 class _Schema(BaseModel):
@@ -55,6 +55,16 @@ class PlanSchema(_Schema):
     crop: list[int]
 
 
+class RenderSchema(_Schema):
+    """Imagen realista de un ambiente (opción de diseño)."""
+
+    id: int
+    name: str
+    status: str
+    img: str | None = None
+    error: str | None = None
+
+
 class RoomSchema(_Schema):
     """Ambiente de una tipología."""
 
@@ -66,6 +76,7 @@ class RoomSchema(_Schema):
     w: float
     l: float  # noqa: E741  (nombre fijado por el contrato con el frontend)
     area: float
+    renders: list[RenderSchema] | None = None  # se omite si el ambiente no tiene imágenes
 
 
 class TypologySchema(_Schema):
@@ -79,6 +90,18 @@ class TypologySchema(_Schema):
     bathrooms: int
     plans: list[PlanSchema]
     rooms: list[RoomSchema]
+
+    @classmethod
+    def from_domain(cls, typology: Typology) -> "TypologySchema":
+        """Convierte una tipología del dominio a la forma que consume el frontend.
+
+        Args:
+            typology: tipología del dominio.
+
+        Returns:
+            La tipología lista para serializarse.
+        """
+        return _typology(typology)
 
 
 class UseSchema(_Schema):
@@ -170,6 +193,17 @@ def _room(room: Room) -> RoomSchema:
         w=room.width,
         l=room.length,
         area=room.area,
+        renders=[_render(r) for r in room.renders] or None,
+    )
+
+
+def _render(render: Render) -> RenderSchema:
+    return RenderSchema(
+        id=render.id,
+        name=render.name,
+        status=render.status.value,
+        img=render.image_path,
+        error=render.error,
     )
 
 

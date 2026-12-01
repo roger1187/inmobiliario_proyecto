@@ -375,3 +375,6 @@ body.cl-lock { overflow: hidden; }
 
 .cl-toast { font-family: "Kumbh Sans", Inter, system-ui, sans-serif; }
 .cl-active { font-weight: 700; }
+
+/* Imágenes realistas en lugar de ilustraciones */
+.ex-room .t img, .ex-opt .t img, .ex-img img { width: 100%; height: 100%; object-fit: cover; display: block; }

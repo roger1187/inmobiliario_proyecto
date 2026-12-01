@@ -34,6 +34,84 @@ class CatalogNotSeeded(DomainError):
         super().__init__("El catálogo aún no está cargado. Ejecuta: python -m scripts.seed")
 
 
+class InvalidTypologyInput(DomainError):
+    """El título, el PDF del plano o el CSV de ambientes de una tipología no son válidos."""
+
+    code = "invalid_typology_input"
+
+
+class TypologyAlreadyExists(DomainError):
+    """Ya existe una tipología con ese título en el proyecto."""
+
+    code = "typology_already_exists"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("Ya existe una tipología con ese título. Usa otro título.")
+
+
+class ImageGenerationError(DomainError):
+    """No se pudo generar o guardar la imagen realista de un ambiente."""
+
+    code = "image_generation_failed"
+
+
+class RoomNotFound(DomainError):
+    """El ambiente no existe o no se puede visualizar (no tiene tipo)."""
+
+    code = "room_not_found"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("No se encontró ese ambiente.")
+
+
+class InvalidChatMessage(DomainError):
+    """El pedido escrito en el chat no tiene un largo válido."""
+
+    code = "invalid_chat_message"
+
+
+class BaseRenderMissing(DomainError):
+    """El ambiente todavía no tiene una imagen original lista para usar como referencia."""
+
+    code = "base_render_missing"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("Este ambiente aún no tiene su imagen original lista.")
+
+
+class RenderRequestInProgress(DomainError):
+    """Ya hay una imagen del chat generándose en el ambiente."""
+
+    code = "render_request_in_progress"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("Espera a que termine la imagen anterior antes de pedir otra.")
+
+
+class RenderNotFound(DomainError):
+    """La imagen pedida no existe."""
+
+    code = "render_not_found"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("No se encontró esa imagen.")
+
+
+class RenderNotAddable(DomainError):
+    """La imagen del chat ya está agregada o todavía no está lista."""
+
+    code = "render_not_addable"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("Esta imagen ya fue agregada o aún no está lista.")
+
+
 class InvalidUsername(DomainError):
     """El nombre de usuario no cumple el formato permitido."""
 

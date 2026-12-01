@@ -5,21 +5,29 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
     String,
+    Text,
     UniqueConstraint,
     func,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.domain.enums import AuditAction, RoomKind
+from app.domain.enums import AuditAction, ChatRole, RenderStatus, RoomKind
 from app.infrastructure.db.base import Base
 
 ROOM_KIND_VALUES = ", ".join(f"'{kind.value}'" for kind in RoomKind)
 ROOM_KIND_CHECK = f"kind IN ({ROOM_KIND_VALUES})"
+RENDER_STATUS_VALUES = ", ".join(f"'{status.value}'" for status in RenderStatus)
+RENDER_STATUS_CHECK = f"status IN ({RENDER_STATUS_VALUES})"
+RENDER_ERROR_LENGTH = 300
+CHAT_ROLE_VALUES = ", ".join(f"'{role.value}'" for role in ChatRole)
+CHAT_ROLE_CHECK = f"role IN ({CHAT_ROLE_VALUES})"
 
 
 class TimestampMixin:
@@ -152,6 +160,49 @@ class RoomModel(TimestampMixin, Base):
     sort_order: Mapped[int]
 
     typology: Mapped[TypologyModel] = relationship(back_populates="rooms")
+    renders: Mapped[list["RenderModel"]] = relationship(
+        back_populates="room",
+        order_by="RenderModel.id",
+        cascade="all, delete-orphan",
+    )
+
+
+class RenderModel(TimestampMixin, Base):
+    """Imagen realista de un ambiente; un ambiente puede tener varias (opciones de diseño)."""
+
+    __tablename__ = "room_renders"
+    __table_args__ = (CheckConstraint(RENDER_STATUS_CHECK, name="status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("rooms.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    status: Mapped[str] = mapped_column(String(10))
+    in_options: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    prompt: Mapped[str | None] = mapped_column(Text)
+    image_path: Mapped[str | None] = mapped_column(String(300))
+    model: Mapped[str | None] = mapped_column(String(80))
+    error: Mapped[str | None] = mapped_column(String(RENDER_ERROR_LENGTH))
+
+    room: Mapped[RoomModel] = relationship(back_populates="renders")
+
+
+class ChatMessageModel(Base):
+    """Mensaje del chat del asistente de un ambiente (solo se agregan filas)."""
+
+    __tablename__ = "room_chat_messages"
+    __table_args__ = (CheckConstraint(CHAT_ROLE_CHECK, name="role"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("rooms.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    role: Mapped[str] = mapped_column(String(10))
+    text: Mapped[str] = mapped_column(Text)
+    render_id: Mapped[int | None] = mapped_column(
+        ForeignKey("room_renders.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    render: Mapped[RenderModel | None] = relationship()
 
 
 class PaletteModel(TimestampMixin, Base):

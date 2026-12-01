@@ -1,0 +1,20 @@
+Eres un visualizador arquitectónico y fotógrafo de interiores. Te adjunto la planta (plano) del departamento «{typology_name}».
+
+Crea UNA imagen fotorrealista del ambiente «{room_name}» como se vería ya terminado, amoblado y decorado.
+
+Datos del ambiente (aproximados):
+- Ancho: {width} m
+- Largo: {length} m
+- Área: {area} m²
+
+Cómo debe verse:
+- Estilo moderno, cálido y luminoso. Paleta de blancos, grises y madera clara.
+- Toma a la altura de los ojos, desde una esquina del ambiente, con lente angular suave, de modo que se vea el ambiente completo.
+- Luz natural suave que entra por las ventanas; sombras realistas.
+- Materiales y texturas reales (madera, porcelanato, tela, vidrio).
+- Mobiliario sencillo y proporcionado al tamaño del ambiente, sin saturarlo.
+
+Reglas:
+- Respeta las proporciones del ambiente y la ubicación de puertas y ventanas que muestra el plano.
+- No incluyas personas, mascotas, texto, logotipos, marcas de agua ni cotas.
+- Es una imagen referencial para la venta de un departamento en Lima, Perú.

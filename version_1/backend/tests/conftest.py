@@ -7,14 +7,18 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.config import VERSION_DIR, Settings
+from app.application.user_service import UserService
+from app.config import VERSION_DIR, ImageProvider, Settings
 from app.infrastructure.db.catalog_seeder import CatalogSeeder
 from app.infrastructure.db.engine import create_db_engine
+from app.infrastructure.db.user_repository import SqlUserRepository
+from app.infrastructure.security.argon2_hasher import Argon2PasswordHasher
 from app.main import create_app
 from scripts.seed import load_seed_document
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 MOCKUP_DATA_JS = VERSION_DIR.parent / "js" / "data.js"
+CREDENTIALS = {"username": "rcaceres", "password": "123456"}
 
 
 def alembic_config(database_url: str) -> Config:
@@ -28,7 +32,13 @@ def alembic_config(database_url: str) -> Config:
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     """Ajustes de prueba con una base SQLite temporal y sin leer el .env real."""
-    return Settings(_env_file=None, database_url=f"sqlite:///{tmp_path / 'test.db'}")
+    return Settings(
+        _env_file=None,
+        database_url=f"sqlite:///{tmp_path / 'test.db'}",
+        plans_dir=tmp_path / "plans",
+        renders_dir=tmp_path / "renders",
+        image_provider=ImageProvider.FAKE,
+    )
 
 
 @pytest.fixture
@@ -80,3 +90,27 @@ def empty_catalog_client(migrated_settings: Settings) -> Iterator[TestClient]:
     """Cliente HTTP sobre una base migrada pero sin catálogo."""
     with TestClient(create_app(migrated_settings)) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def auth_client(seeded_settings: Settings, db_session: Session) -> Iterator[TestClient]:
+    """Cliente sobre una base con el catálogo y el agente ``rcaceres`` (clave provisional)."""
+    with db_session.begin():
+        UserService(SqlUserRepository(db_session), Argon2PasswordHasher()).create_agent(
+            "rcaceres",
+            "123456",
+            "Roger Caceres",
+            "dkasa",
+            email="rogercaceres1119@gmail.com",
+            phone="941380199",
+            enforce_password_policy=False,
+        )
+    with TestClient(create_app(seeded_settings)) as client:
+        yield client
+
+
+@pytest.fixture
+def agent_client(auth_client: TestClient) -> TestClient:
+    """Cliente con la sesión de un agente iniciada."""
+    assert auth_client.post("/api/v1/auth/login", json=CREDENTIALS).status_code == 200
+    return auth_client

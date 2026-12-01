@@ -3,7 +3,9 @@
 from datetime import datetime
 from typing import Protocol
 
-from app.domain.catalog import Catalog
+from app.domain.catalog import Catalog, Plan, Typology
+from app.domain.chat import ChatMessage, ChatRender, DraftJob, Interpretation, RoomContext
+from app.domain.renders import GeneratedImage, RenderJob
 from app.domain.users import ActiveSession, AuditEntry, Credentials, NewUser, User
 
 
@@ -15,6 +17,310 @@ class CatalogRepository(Protocol):
 
         Returns:
             El catálogo, o ``None`` si aún no se ha cargado.
+        """
+        ...
+
+
+class TypologyRepository(Protocol):
+    """Escritura de tipologías en el proyecto."""
+
+    def add(self, typology: Typology) -> None:
+        """Agrega una tipología, con sus plantas y ambientes, al final del proyecto.
+
+        Args:
+            typology: tipología nueva.
+
+        Raises:
+            CatalogNotSeeded: si todavía no hay un proyecto cargado.
+            TypologyAlreadyExists: si ya existe una con el mismo código.
+        """
+        ...
+
+
+class PlanStore(Protocol):
+    """Convierte el PDF de un plano en imágenes y las guarda."""
+
+    def save_pdf(self, code: str, pdf: bytes) -> tuple[Plan, ...]:
+        """Convierte cada página del PDF en la planta de un nivel y la guarda.
+
+        Args:
+            code: código de la tipología, para nombrar los archivos.
+            pdf: contenido del PDF.
+
+        Returns:
+            Una planta por página, en orden de nivel.
+
+        Raises:
+            InvalidTypologyInput: si el archivo no es un PDF legible o está en blanco.
+        """
+        ...
+
+    def discard(self, plans: tuple[Plan, ...]) -> None:
+        """Borra las imágenes de unas plantas (por si la tipología no llegó a guardarse).
+
+        Args:
+            plans: plantas cuyas imágenes se borran.
+        """
+        ...
+
+
+class RenderRepository(Protocol):
+    """Almacenamiento de las imágenes realistas de los ambientes."""
+
+    def queue_missing(self, typology_code: str | None, name: str) -> list[int]:
+        """Deja pendiente el render de cada ambiente visualizable que aún no tiene uno listo.
+
+        Crea el render de los ambientes sin ninguno y vuelve a poner como pendientes los que
+        fallaron. No toca los listos ni los que ya están pendientes.
+
+        Args:
+            typology_code: tipología a revisar; ``None`` revisa todas.
+            name: nombre de la opción que se crea (por ejemplo, «Referencial»).
+
+        Returns:
+            Los identificadores de los renders que quedaron pendientes por esta llamada.
+        """
+        ...
+
+    def pending_ids(self, typology_code: str | None) -> list[int]:
+        """Devuelve los renders pendientes, en el orden de los ambientes.
+
+        Args:
+            typology_code: tipología a revisar; ``None`` revisa todas.
+
+        Returns:
+            Los identificadores de los renders pendientes.
+        """
+        ...
+
+    def get_job(self, render_id: int) -> RenderJob | None:
+        """Reúne lo necesario para generar un render.
+
+        Args:
+            render_id: identificador del render.
+
+        Returns:
+            El trabajo, o ``None`` si el render no existe.
+        """
+        ...
+
+    def mark_ready(self, render_id: int, image_path: str, prompt: str, model: str) -> None:
+        """Marca un render como listo y guarda con qué prompt y modelo se generó.
+
+        Args:
+            render_id: identificador del render.
+            image_path: ruta pública de la imagen guardada.
+            prompt: texto enviado al generador.
+            model: nombre del modelo que generó la imagen.
+        """
+        ...
+
+    def mark_failed(self, render_id: int, error: str) -> None:
+        """Marca un render como fallido.
+
+        Args:
+            render_id: identificador del render.
+            error: motivo, en español.
+        """
+        ...
+
+    def count_ready_since(self, since: datetime) -> int:
+        """Cuenta los renders que quedaron listos desde un momento (para el tope diario).
+
+        Args:
+            since: inicio del período (UTC).
+
+        Returns:
+            Cuántas imágenes se generaron en ese período.
+        """
+        ...
+
+
+class ImageGenerator(Protocol):
+    """Genera una imagen realista a partir de un texto y una imagen de referencia."""
+
+    model_name: str
+
+    def generate(self, prompt: str, reference_png: bytes) -> GeneratedImage:
+        """Genera la imagen.
+
+        Args:
+            prompt: descripción de lo que se quiere ver.
+            reference_png: imagen de referencia (la planta de la tipología) en PNG.
+
+        Returns:
+            La imagen generada.
+
+        Raises:
+            ImageGenerationError: si el proveedor falla o no devuelve una imagen.
+        """
+        ...
+
+
+class RenderFiles(Protocol):
+    """Lectura de las plantas y escritura de las imágenes generadas."""
+
+    def read_plan(self, plan: Plan) -> bytes:
+        """Lee la planta de una tipología, ya recortada, como PNG.
+
+        Args:
+            plan: planta con su imagen y su recorte.
+
+        Returns:
+            Los bytes del PNG.
+
+        Raises:
+            OSError: si no se puede leer la imagen.
+        """
+        ...
+
+    def read_render(self, image_path: str) -> bytes:
+        """Lee una imagen realista ya generada, como PNG, para usarla de referencia.
+
+        Args:
+            image_path: ruta pública de la imagen (``media/renders/...``).
+
+        Returns:
+            Los bytes del PNG.
+
+        Raises:
+            OSError: si la ruta no es de una imagen generada o no se puede leer.
+        """
+        ...
+
+    def save_render(self, stem: str, image: GeneratedImage) -> str:
+        """Guarda una imagen generada.
+
+        Args:
+            stem: nombre del archivo, sin extensión.
+            image: imagen a guardar.
+
+        Returns:
+            La ruta pública con la que se sirve la imagen.
+
+        Raises:
+            ImageGenerationError: si el tipo de imagen no es compatible.
+            OSError: si no se puede escribir el archivo.
+        """
+        ...
+
+
+class ChatRepository(Protocol):
+    """Almacenamiento del chat del asistente de cada ambiente."""
+
+    def get_room_context(self, typology_code: str, room_code: str) -> RoomContext | None:
+        """Reúne los datos de un ambiente visualizable.
+
+        Args:
+            typology_code: código de la tipología.
+            room_code: código del ambiente.
+
+        Returns:
+            El contexto, o ``None`` si el ambiente no existe o no tiene tipo.
+        """
+        ...
+
+    def history(self, room_id: int, limit: int) -> list[ChatMessage]:
+        """Devuelve los últimos mensajes del chat de un ambiente, del más antiguo al más nuevo.
+
+        Args:
+            room_id: ambiente.
+            limit: cuántos mensajes como máximo.
+
+        Returns:
+            Los mensajes, con su imagen si la tienen.
+        """
+        ...
+
+    def has_pending(self, room_id: int) -> bool:
+        """Indica si hay una imagen del chat generándose en el ambiente.
+
+        Args:
+            room_id: ambiente.
+
+        Returns:
+            ``True`` si hay un borrador pendiente.
+        """
+        ...
+
+    def add_request(self, room_id: int, user_id: int, text: str) -> int:
+        """Guarda el pedido del agente y deja pendiente la respuesta del asistente.
+
+        Args:
+            room_id: ambiente.
+            user_id: agente que escribe.
+            text: lo que pidió.
+
+        Returns:
+            El identificador del render borrador que se debe generar.
+        """
+        ...
+
+    def get_draft_job(self, render_id: int) -> DraftJob | None:
+        """Reúne lo necesario para generar un borrador del chat.
+
+        Args:
+            render_id: identificador del render borrador.
+
+        Returns:
+            El trabajo, o ``None`` si no existe o no es un borrador.
+        """
+        ...
+
+    def complete(
+        self, render_id: int, title: str, reply: str, image_path: str, prompt: str, model: str
+    ) -> None:
+        """Deja listo un borrador y completa la respuesta del asistente.
+
+        Args:
+            render_id: identificador del render borrador.
+            title: nombre de la opción.
+            reply: respuesta del asistente al agente.
+            image_path: ruta pública de la imagen guardada.
+            prompt: texto enviado al generador.
+            model: modelo que generó la imagen.
+        """
+        ...
+
+    def fail(self, render_id: int, reply: str, error: str) -> None:
+        """Marca un borrador como fallido y completa la respuesta del asistente.
+
+        Args:
+            render_id: identificador del render borrador.
+            reply: respuesta del asistente al agente.
+            error: motivo, en español.
+        """
+        ...
+
+    def add_alternative(self, render_id: int) -> ChatRender:
+        """Agrega un borrador listo como alternativa (opción de diseño) del ambiente.
+
+        Args:
+            render_id: identificador del render borrador.
+
+        Returns:
+            La imagen ya agregada.
+
+        Raises:
+            RenderNotFound: si la imagen no existe.
+            RenderNotAddable: si ya estaba agregada o no está lista.
+        """
+        ...
+
+
+class RequestInterpreter(Protocol):
+    """Convierte el pedido del agente en instrucciones visuales para el generador de imágenes."""
+
+    def interpret(self, request: str, context: RoomContext) -> Interpretation:
+        """Interpreta y enriquece el pedido.
+
+        Args:
+            request: lo que escribió el agente.
+            context: datos del ambiente.
+
+        Returns:
+            Título, instrucciones visuales y respuesta para el agente. No falla: si no puede
+            interpretar, usa el texto del agente tal cual.
         """
         ...
 

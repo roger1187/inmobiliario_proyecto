@@ -79,12 +79,16 @@ const Client = (() => {
   }
 
   // --- Qué se muestra: lo publicado o el catálogo estándar ---
+  // Sin publicación, el cliente ve las imágenes realistas listas de cada ambiente; si el
+  // ambiente aún no tiene, la ilustración de siempre, una opción por paleta.
   function standardSnapshot(t) {
     const rooms = t.rooms.filter((r) => r.kind).map((r) => {
       const use = USES[r.kind].find((u) => u.id === (r.defaultUse || USES[r.kind][0].id)) || USES[r.kind][0];
+      const photos = (r.renders || []).filter((x) => x.status === "ready" && x.img)
+        .map((x) => ({ key: "r:" + x.id, label: x.name, name: "", img: x.img, use: "", paletteName: "" }));
       return {
         id: r.id, name: r.name, level: r.level ?? null, w: r.w, l: r.l, area: r.area,
-        options: PALETTES.map((p) => ({ key: "p:" + p.id, label: p.name, name: "", use: use.name, paletteName: p.name, scene: use.scene, palette: p.p, variant: 0 })),
+        options: photos.length ? photos : PALETTES.map((p) => ({ key: "p:" + p.id, label: p.name, name: "", use: use.name, paletteName: p.name, scene: use.scene, palette: p.p, variant: 0 })),
       };
     });
     return { typology: t.id, name: t.name, area: t.area, bedrooms: t.bedrooms, bathrooms: t.bathrooms, rooms };
@@ -94,6 +98,7 @@ const Client = (() => {
   const stdRooms = (t) => t.rooms.filter((r) => r.kind);
 
   function sceneOf(o) {
+    if (o.img) return `<img src="${esc(o.img)}" alt="" loading="lazy">`;
     try {
       return sceneSvg(o.scene, o.palette, o.variant || 0);
     } catch {
@@ -463,14 +468,14 @@ const Client = (() => {
     const img = $c("ex-img");
     img.innerHTML = sceneOf(opt);
     img.setAttribute("role", "img");
-    img.setAttribute("aria-label", `${room.name}, ${opt.use}, paleta ${opt.paletteName}`);
+    img.setAttribute("aria-label", opt.img ? `${room.name}, ${opt.label}` : `${room.name}, ${opt.use}, paleta ${opt.paletteName}`);
     if (animate) {
       img.classList.remove("is-new");
       void img.offsetWidth;
       img.classList.add("is-new");
     }
     $c("ex-opt").textContent = opt.label + (opt.name ? ` · ${opt.name}` : "");
-    $c("ex-optsub").textContent = opt.use;
+    $c("ex-optsub").textContent = opt.img ? "Imagen realista" : opt.use;
     $c("ex-count").textContent = `${ex.o + 1} / ${room.options.length}`;
     const single = room.options.length < 2;
     $c("ex-prev").hidden = single;
@@ -486,8 +491,7 @@ const Client = (() => {
     $c("ex-dl").innerHTML = `
       <dt>Medidas</dt><dd>${dim1(room.w)} × ${dim1(room.l)} m</dd>
       <dt>Superficie</dt><dd>${area2(room.area)} m²</dd>
-      <dt>Uso</dt><dd>${esc(opt.use)}</dd>
-      <dt>Paleta</dt><dd>${esc(opt.paletteName)}</dd>`;
+      ${opt.img ? `<dt>Opción</dt><dd>${esc(opt.label)}</dd>` : `<dt>Uso</dt><dd>${esc(opt.use)}</dd><dt>Paleta</dt><dd>${esc(opt.paletteName)}</dd>`}`;
     $c("ex-note").textContent = "Medidas aproximadas, tomadas del plano.";
 
     const isFav = favOf(ex.typId, room.id) === opt.key;

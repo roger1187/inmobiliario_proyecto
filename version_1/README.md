@@ -6,6 +6,9 @@ Desarrollo de producción del portal de Dkasa (proyecto Magna). **El mockup de l
 - **H0 completado:** el frontend (copia del mockup) lo sirve un backend FastAPI con configuración por `.env`, SQLite y ruta de salud.
 - **H1 completado:** el catálogo (proyecto, tipologías, ambientes, usos y paletas) vive en la base de datos y el frontend lo carga de `GET /api/v1/catalog`, con la misma forma que tenía `data.js`. Los clientes y lo publicado siguen en `localStorage` hasta H2 y H3.
 - **Login real de agentes:** la pantalla de login valida contra la base (`POST /api/v1/auth/login`, cookie `HttpOnly`). Los agentes se crean con `python -m scripts.create_agent`. Cada ingreso, salida e intento fallido queda en `audit_log`.
+- **Agregar tipologías desde la interfaz:** el botón «Agregar tipología» de la pantalla Planos envía un título, el plano en PDF y un CSV de ambientes a `POST /api/v1/typologies` (solo agentes con sesión). Se guarda en `typologies`, `typology_plans` y `rooms`, y la lista se actualiza sin recargar. El alta queda en `audit_log` (`typology_created`; requiere la migración 0005).
+- **Imágenes realistas por ambiente:** al guardar una tipología, el servidor genera con Gemini una imagen referencial por cada ambiente con `tipo` (tabla `room_renders`, migración 0006), usando la planta como referencia. Se generan en segundo plano y la pantalla Planos muestra el avance; la pantalla Visualizar las muestra como «Opciones de diseño». Las imágenes quedan en `data/renders/` (servidas en `/media/renders`).
+- **Chat del asistente (Visualizar):** el agente escribe qué quiere ver en un ambiente y el servidor genera una imagen nueva a partir de la imagen original (migración 0007, tablas `room_chat_messages` y `room_renders.in_options`). La imagen queda como borrador del chat, ampliable, hasta que el agente pulsa «Agregar como alternativa»: entonces pasa a «Opciones de diseño». Cada pedido y cada alternativa agregada quedan en `audit_log`.
 
 ## Cómo correrlo
 Ver [`backend/README.md`](backend/README.md). Resumen:
@@ -24,6 +27,35 @@ uvicorn app.main:app --reload --port 8000
 |---|---|
 | `backend/` | API, base de datos, migraciones, pruebas y scripts |
 | `frontend/` | Copia del mockup; arranca con `js/main.js` (módulo ES que pide el catálogo a la API); el resto sigue en scripts clásicos y se migra por hitos |
-| `data/` | (ignorada por git) `portal.db` y, más adelante, los renders |
+| `data/` | (ignorada por git) `portal.db` y `plans/` (imágenes PNG de los PDF subidos, que se sirven en `/media/planos`; carpeta configurable con `PLANS_DIR`) |
 | `docs/adr/` | Decisiones de arquitectura |
 | `.env.example` | Variables de entorno; copiar como `.env` (nunca se sube a git) |
+
+## CSV de ambientes (tipologías)
+Una fila por ambiente. Columnas: `codigo`, `nombre`, `ancho_m`, `largo_m` (obligatorias) y `nivel`, `area_m2`, `tipo`, `uso_inicial` (opcionales). Separador coma o punto y coma; UTF-8 o Windows-1252.
+
+- **Varios pisos:** `nivel` (1, 2…) indica el piso de cada ambiente y debe coincidir con las páginas del PDF (una página por nivel, hasta 4).
+- **`tipo`:** `social`, `cocina`, `principal`, `secundario`, `bano`, `terraza` o `estar`. Solo los ambientes con tipo se visualizan en «Así se vería».
+- **Datos que se calculan:** el área total es la suma de `area_m2` (o ancho × largo si falta); los dormitorios son los de tipo `principal` o `secundario`; los baños, los de tipo `bano`.
+- **Ejemplo:** `frontend/assets/muestras/flat-1d-tipo-b.pdf` y `flat-1d-tipo-b-ambientes.csv` (medidas ficticias de demostración; la vista previa está en `flat-1d-tipo-b.png`).
+- Un título repetido se rechaza. Si vuelves a correr `python -m scripts.seed`, el catálogo se reemplaza y las tipologías agregadas desde la interfaz se borran.
+
+## Imágenes realistas (Gemini)
+1. En `.env`: `IMAGE_PROVIDER=gemini`, `GEMINI_API_KEY=<tu clave>` y `GEMINI_IMAGE_MODEL` (verifica el nombre vigente en la [documentación](https://ai.google.dev/gemini-api/docs/image-generation); cambia con frecuencia). Reinicia el servidor.
+2. **El prompt** vive en `backend/app/application/prompts/room_render.txt`. Se relee en cada generación: edítalo y la siguiente imagen ya lo usa. Marcadores: `{typology_name}`, `{room_name}`, `{width}`, `{length}`, `{area}`. El prompt usado queda guardado en `room_renders.prompt`.
+3. Sin clave, cada imagen queda como «fallida» con un aviso. Para generar las que faltan o fallaron (por ejemplo, de las tipologías anteriores): `python -m scripts.generate_renders [--typology <código>]`.
+4. `IMAGE_DAILY_BUDGET_USD` e `IMAGE_COST_PER_IMAGE_USD` ponen un tope diario de gasto. `IMAGE_PROVIDER=fake` dibuja una imagen de relleno, sin costo, para probar.
+5. La planta de la tipología se envía a Google junto con el prompt.
+
+## Chat del asistente: cómo funciona
+1. `POST /api/v1/typologies/<tipología>/rooms/<ambiente>/chat` guarda el pedido y responde de inmediato; la imagen se genera en segundo plano y el frontend consulta el avance (`GET` a la misma ruta).
+2. **Claude interpreta y enriquece el pedido** (título, instrucciones visuales y una respuesta breve). Requiere `ANTHROPIC_API_KEY` en `.env`; `ANTHROPIC_MODEL` vacío usa el modelo por defecto (verifícalo en la documentación al agregar la clave). Sin clave, o si Claude falla, se usa el texto del agente tal cual.
+3. **Gemini genera la imagen** partiendo de la imagen original del ambiente (la primera opción lista) más el prompt de `backend/app/application/prompts/room_variation.txt` (marcadores `{typology_name}`, `{room_name}`, `{width}`, `{length}`, `{area}`, `{instructions}`). El prompt que interpreta Claude vive en `request_interpreter.txt`. Ambos se releen en cada pedido.
+4. Cada pedido parte siempre de la imagen original (no de la última generada) y se limita a un ambiente. Mientras una imagen se genera no se acepta otro pedido en ese ambiente.
+5. Cuenta para el tope diario `IMAGE_DAILY_BUDGET_USD`, igual que las imágenes de las tipologías.
+6. Los ambientes sin imagen original (por ejemplo, si falló su generación) muestran el chat deshabilitado: ejecuta `python -m scripts.generate_renders`.
+
+## Publicar cambios y vista del cliente
+- **Qué se publica:** todas las opciones de diseño listas (imágenes realistas) de cada ambiente de la tipología. El diálogo «Publicar cambios» cuenta esas opciones; al agregar una alternativa desde el chat, la barra pasa a «Cambios sin publicar».
+- **Vista del cliente (`#cliente`):** muestra lo publicado; si una tipología no está publicada, las imágenes listas del catálogo (y, si un ambiente no tiene imágenes, la ilustración de siempre con una opción por paleta).
+- **Pendiente:** el panel de clientes sigue contando favoritas por paleta; las favoritas sobre imágenes realistas todavía no entran en esas estadísticas.

@@ -9,15 +9,17 @@ from app.domain.catalog import (
     Palette,
     Plan,
     Project,
+    Render,
     Room,
     RoomUse,
     Typology,
 )
-from app.domain.enums import RoomKind
+from app.domain.enums import RenderStatus, RoomKind
 from app.infrastructure.db.models import (
     PaletteModel,
     ProjectModel,
     RealEstateAgencyModel,
+    RenderModel,
     RoomModel,
     RoomUseModel,
     TypologyModel,
@@ -47,7 +49,9 @@ class SqlCatalogRepository:
             .options(
                 joinedload(ProjectModel.agency),
                 selectinload(ProjectModel.typologies).selectinload(TypologyModel.plans),
-                selectinload(ProjectModel.typologies).selectinload(TypologyModel.rooms),
+                selectinload(ProjectModel.typologies)
+                .selectinload(TypologyModel.rooms)
+                .selectinload(RoomModel.renders),
             )
         ).first()
         if project is None:
@@ -132,6 +136,17 @@ def _to_room(model: RoomModel) -> Room:
         width=model.width,
         length=model.length,
         area=model.area,
+        renders=tuple(_to_render(render) for render in model.renders if render.in_options),
+    )
+
+
+def _to_render(model: RenderModel) -> Render:
+    return Render(
+        id=model.id,
+        name=model.name,
+        status=RenderStatus(model.status),
+        image_path=model.image_path,
+        error=model.error,
     )
 
 

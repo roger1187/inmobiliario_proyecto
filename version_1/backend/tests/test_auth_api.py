@@ -1,36 +1,11 @@
-from collections.abc import Iterator
-
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.application.user_service import UserService
-from app.config import Settings
 from app.infrastructure.db.models import AuditLogModel, UserModel, UserSessionModel
-from app.infrastructure.db.user_repository import SqlUserRepository
-from app.infrastructure.security.argon2_hasher import Argon2PasswordHasher
-from app.main import create_app
+from tests.conftest import CREDENTIALS
 
 COOKIE = "portal_session"
-CREDENTIALS = {"username": "rcaceres", "password": "123456"}
-
-
-@pytest.fixture
-def auth_client(seeded_settings: Settings, db_session: Session) -> Iterator[TestClient]:
-    """Cliente sobre una base con el catálogo y el agente ``rcaceres`` (clave provisional)."""
-    with db_session.begin():
-        UserService(SqlUserRepository(db_session), Argon2PasswordHasher()).create_agent(
-            "rcaceres",
-            "123456",
-            "Roger Caceres",
-            "dkasa",
-            email="rogercaceres1119@gmail.com",
-            phone="941380199",
-            enforce_password_policy=False,
-        )
-    with TestClient(create_app(seeded_settings)) as client:
-        yield client
 
 
 def test_login_returns_the_user_and_sets_an_httponly_cookie(auth_client: TestClient) -> None:

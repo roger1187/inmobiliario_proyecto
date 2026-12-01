@@ -1,0 +1,6 @@
+﻿codigo,nombre,nivel,ancho_m,largo_m,area_m2,tipo,uso_inicial
+cocina,Cocina y lavandería,1,1.6,4.2,6.72,cocina,
+social,Sala-comedor,1,3.4,4.2,14.28,social,
+dorm1,Dormitorio,1,3.0,3.0,9.0,principal,
+closet,Closet,1,1.2,2.0,2.4,,
+bano1,Baño,1,1.8,2.0,3.6,bano,

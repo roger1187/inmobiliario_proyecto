@@ -6,11 +6,12 @@ FRONTEND_FILES = [
     "/css/cliente.css",
     "/js/main.js",
     "/js/illustrations.js",
-    "/js/assistant.js",
+    "/js/asistente.js",
     "/js/publicacion.js",
     "/js/clientes.js",
     "/js/cliente.js",
     "/js/app.js",
+    "/js/tipologias.js",
 ]
 
 
@@ -27,3 +28,12 @@ def test_static_files_are_served(client: TestClient, path: str) -> None:
 
 def test_api_routes_take_precedence_over_static_files(client: TestClient) -> None:
     assert client.get("/api/v1/health").headers["content-type"] == "application/json"
+
+
+@pytest.mark.parametrize("path", ["/", "/js/app.js", "/js/asistente.js", "/css/styles.css"])
+def test_the_frontend_files_are_revalidated_on_every_load(client: TestClient, path: str) -> None:
+    response = client.get(path)
+
+    assert response.headers["cache-control"] == "no-cache"
+    assert response.headers["etag"]
+    assert client.get(path, headers={"If-None-Match": response.headers["etag"]}).status_code == 304

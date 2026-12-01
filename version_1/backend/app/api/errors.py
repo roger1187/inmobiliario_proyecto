@@ -3,11 +3,31 @@
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from app.domain.errors import CatalogNotSeeded, DomainError, NotAuthenticated
+from app.domain.errors import (
+    BaseRenderMissing,
+    CatalogNotSeeded,
+    DomainError,
+    InvalidChatMessage,
+    InvalidTypologyInput,
+    NotAuthenticated,
+    RenderNotAddable,
+    RenderNotFound,
+    RenderRequestInProgress,
+    RoomNotFound,
+    TypologyAlreadyExists,
+)
 
 STATUS_BY_ERROR: dict[type[DomainError], int] = {
     CatalogNotSeeded: status.HTTP_503_SERVICE_UNAVAILABLE,
     NotAuthenticated: status.HTTP_401_UNAUTHORIZED,
+    InvalidTypologyInput: status.HTTP_422_UNPROCESSABLE_ENTITY,
+    TypologyAlreadyExists: status.HTTP_409_CONFLICT,
+    RoomNotFound: status.HTTP_404_NOT_FOUND,
+    RenderNotFound: status.HTTP_404_NOT_FOUND,
+    InvalidChatMessage: status.HTTP_422_UNPROCESSABLE_ENTITY,
+    BaseRenderMissing: status.HTTP_409_CONFLICT,
+    RenderRequestInProgress: status.HTTP_409_CONFLICT,
+    RenderNotAddable: status.HTTP_409_CONFLICT,
 }
 
 

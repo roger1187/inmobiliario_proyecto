@@ -64,15 +64,13 @@
     <section class="page-head">
       <p class="tag" id="planos-tag"></p>
       <h1>Planos del proyecto</h1>
-      <p class="lead">Sube los planos de cada tipología. El portal identifica los ambientes y sus medidas, y con eso arma las imágenes de cómo se vería cada departamento.</p>
+      <p class="lead">Agrega cada tipología con su plano en PDF y el CSV de ambientes y medidas. Con eso el portal arma las imágenes de cómo se vería cada departamento.</p>
     </section>
 
-    <label class="dropzone" id="dropzone">
-      <input type="file" id="file-input" accept="image/*,.pdf" multiple hidden>
-      <strong>Arrastra aquí los planos o haz clic para seleccionarlos</strong>
-      <span>Imágenes o PDF del tríptico</span>
-    </label>
-    <div id="new-uploads"></div>
+    <div class="typ-toolbar">
+      <button class="btn btn-primary" id="btn-add-typ" type="button">+ Agregar tipología</button>
+      <p class="banner-ok" id="typ-saved" role="status" hidden></p>
+    </div>
 
     <p class="banner-ok" id="upload-banner"></p>
     <div id="typology-cards"></div>
@@ -91,7 +89,6 @@
         <span class="state" id="pub-state"></span>
         <span class="pubbar-meta" id="pub-meta"></span>
         <span class="pubbar-where" id="pub-where"></span>
-        <button class="link-btn" id="pub-all-rooms" type="button">Incluir todas las paletas en todos los ambientes</button>
         <a class="link-btn" id="pub-preview" href="#cliente">Ver como cliente</a>
       </div>
       <button class="btn btn-amber" id="btn-publish" type="button">Publicar cambios</button>
@@ -105,35 +102,11 @@
           <span class="badge" id="image-badge"></span>
           <span class="badge badge-right" id="image-size"></span>
         </div>
-        <div class="options">
-          <div class="options-head">
-            <div>
-              <p class="options-title">Opciones de este ambiente</p>
-              <p class="options-hint">Una opción por paleta. Haz clic para verla y marca «Publicar» en las que verá el cliente.</p>
-            </div>
-            <div class="pub-tools">
-              <span id="pub-count"></span>
-              <button class="link-btn" id="pub-all" type="button">Incluir todas las paletas</button>
-              <button class="link-btn" id="pub-one" type="button">Solo la elegida</button>
-              <button class="link-btn" id="pub-none" type="button">Ninguna</button>
-            </div>
-          </div>
-          <p class="pub-note" id="pub-note" role="status" hidden></p>
-          <div class="option-list" id="option-list"></div>
-        </div>
       </div>
 
       <aside class="panel">
-        <div id="use-block">
-          <h2>¿Cómo quieres usar este ambiente?</h2>
-          <div class="card-list" id="use-list"></div>
-        </div>
-        <h2>Paleta de colores</h2>
-        <div class="card-list" id="palette-list"></div>
-        <div class="panel-actions">
-          <button class="btn btn-ghost" id="btn-apply-all">Aplicar paleta a todo el departamento</button>
-          <button class="btn btn-ghost" id="btn-reset">Volver al estándar</button>
-        </div>
+        <h2>Opciones de diseño</h2>
+        <div class="card-list" id="design-list"></div>
         <div class="plan-mini">
           <p id="plan-mini-label"></p>
           <div id="plan-mini"></div>
@@ -141,31 +114,24 @@
       </aside>
     </section>
 
-    <section class="chat" aria-labelledby="chat-title">
+    <section class="chat" id="chat" aria-labelledby="chat-title" hidden>
       <div class="chat-head">
         <div>
           <h2 id="chat-title">Crear una opción con el asistente</h2>
-          <p>Describe cómo quieres que se vea y elige dónde se aplica. La opción nueva queda guardada junto a las demás.</p>
+          <p>Describe cómo quieres ver este ambiente. La imagen nueva se genera a partir de la imagen original; si te gusta, la agregas como alternativa.</p>
         </div>
-        <span class="chip-sim">Simulación · imágenes de ejemplo</span>
+        <span class="chat-room" id="chat-room"></span>
       </div>
       <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
       <form class="chat-form" id="chat-form">
-        <div class="chat-chips" aria-label="Ejemplos de pedido">
-          <button type="button" data-prompt="Necesito una opción más enfocada a una familia con un bebé">Familia con bebé</button>
-          <button type="button" data-prompt="Necesito una opción para una familia con hijos pequeños">Hijos pequeños</button>
-          <button type="button" data-prompt="Quiero un espacio para trabajar desde casa, con escritorio">Home office</button>
-          <button type="button" data-prompt="Quiero una opción pensada para recibir visitas, en tonos cálidos">Recibir visitas</button>
-        </div>
         <div class="chat-compose">
           <div class="chat-field">
             <label for="chat-input">Tu pedido</label>
-            <textarea id="chat-input" rows="3" placeholder="Ej.: Necesito una opción más enfocada a una familia con un bebé"></textarea>
+            <textarea id="chat-input" rows="3" maxlength="600" placeholder="Ej.: Necesito una opción más enfocada a una familia con un bebé"></textarea>
           </div>
           <div class="chat-side">
-            <label for="chat-scope">Aplicar a</label>
-            <select id="chat-scope"></select>
-            <button class="btn btn-primary" type="submit" id="chat-send">Crear opción</button>
+            <p class="login-error" id="chat-error" role="alert" hidden></p>
+            <button class="btn btn-primary" type="submit" id="chat-send">Crear imagen</button>
           </div>
         </div>
       </form>
@@ -222,6 +188,47 @@
         <button type="button" class="btn btn-primary" id="pd-confirm">Publicar ahora</button>
       </div>
     </div>
+  </dialog>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Imagen ampliada">
+    <button type="button" class="btn btn-ghost" id="lightbox-close">Cerrar</button>
+    <img id="lightbox-img" alt="">
+    <p id="lightbox-caption"></p>
+  </dialog>
+
+  <dialog id="typ-dialog" aria-labelledby="td-title">
+    <form id="typ-form" novalidate>
+      <h3 id="td-title">Agregar tipología</h3>
+      <label>Título de la tipología
+        <input id="td-name" name="title" type="text" maxlength="120" autocomplete="off" placeholder="Ej.: Flat 1 dormitorio tipo B" required>
+      </label>
+      <label>Plano en PDF
+        <input id="td-pdf" name="plan_pdf" type="file" accept="application/pdf,.pdf" required>
+        <small class="td-help">Una página por nivel (hasta 4). Máximo 10 MB.</small>
+      </label>
+      <label>CSV de ambientes y medidas
+        <input id="td-csv" name="rooms_csv" type="file" accept=".csv,text/csv" required>
+        <small class="td-help">Una fila por ambiente. <a href="assets/muestras/flat-1d-tipo-b-ambientes.csv" download>Descargar CSV de ejemplo</a></small>
+      </label>
+      <details class="td-columns">
+        <summary>¿Qué columnas lleva el CSV?</summary>
+        <ul>
+          <li><b>codigo</b>: identificador corto, sin espacios (ej. <code>dorm1</code>).</li>
+          <li><b>nombre</b>: ej. Dormitorio.</li>
+          <li><b>nivel</b>: piso del ambiente (1 o 2; coincide con la página del PDF). Vacío = 1.</li>
+          <li><b>ancho_m</b> y <b>largo_m</b>: medidas aproximadas en metros.</li>
+          <li><b>area_m2</b>: opcional; si falta, se calcula ancho × largo.</li>
+          <li><b>tipo</b>: opcional: social, cocina, principal, secundario, bano, terraza o estar. Define qué ambientes se visualizan.</li>
+          <li><b>uso_inicial</b>: opcional.</li>
+        </ul>
+        <p>El área total es la suma de los ambientes; los dormitorios son los de tipo principal o secundario, y los baños, los de tipo bano.</p>
+      </details>
+      <p class="login-error td-error" id="td-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="td-cancel">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="td-submit">Guardar tipología</button>
+      </div>
+    </form>
   </dialog>
 
   <dialog class="cd" id="cli-detail" aria-labelledby="cd-title">

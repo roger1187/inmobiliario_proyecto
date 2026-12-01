@@ -325,8 +325,9 @@ const ClientsPanel = (() => {
               const room = roomOf(id, r.roomId);
               const opt = snap?.rooms?.find((x) => x.id === r.roomId)?.options?.find((o) => o.key === r.key) || null;
               const pal = PALETTES.find((p) => p.id === r.paleta);
-              const scene = opt ? sceneSvg(opt.scene, opt.palette, opt.variant || 0) : (pal && room ? sceneSvg(USES[room.kind][0].scene, pal.p, 0) : "");
-              return `<li><span class="t">${scene}</span><div><strong>${esc(room?.name || r.roomId)}</strong><small>Paleta ${esc(palName(r.paleta))}</small></div></li>`;
+              const scene = opt?.img ? `<img src="${esc(opt.img)}" alt="" loading="lazy">`
+                : opt ? sceneSvg(opt.scene, opt.palette, opt.variant || 0) : (pal && room ? sceneSvg(USES[room.kind][0].scene, pal.p, 0) : "");
+              return `<li><span class="t">${scene}</span><div><strong>${esc(room?.name || r.roomId)}</strong><small>${opt?.img ? esc(opt.label) : "Paleta " + esc(palName(r.paleta))}</small></div></li>`;
             }).join("")}</ul>` : '<p class="cli-hint">Marcó la tipología, pero todavía no eligió paletas.</p>'}
           </div>`;
         }).join("") : '<p class="cli-hint">Todavía no eligió ninguna tipología ni paleta.</p>'}

@@ -2,7 +2,9 @@
 
 from dataclasses import dataclass
 
-from app.domain.enums import RoomKind
+from app.domain.enums import RenderStatus, RoomKind
+
+MAX_LEVELS = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +53,25 @@ class Plan:
 
 
 @dataclass(frozen=True, slots=True)
+class Render:
+    """Imagen realista de un ambiente (una opción de diseño).
+
+    Attributes:
+        id: identificador del render.
+        name: nombre de la opción (por ejemplo, «Referencial»).
+        status: ``PENDING`` mientras se genera, ``READY`` si hay imagen, ``FAILED`` si falló.
+        image_path: ruta pública de la imagen; ``None`` hasta que esté lista.
+        error: motivo del fallo, en español; ``None`` si no falló.
+    """
+
+    id: int
+    name: str
+    status: RenderStatus
+    image_path: str | None
+    error: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class Room:
     """Ambiente de una tipología, con sus medidas aproximadas en metros."""
 
@@ -62,6 +83,7 @@ class Room:
     width: float
     length: float
     area: float
+    renders: tuple[Render, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

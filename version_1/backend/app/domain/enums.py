@@ -18,6 +18,21 @@ class RoomKind(StrEnum):
     ESTAR = "estar"
 
 
+class RenderStatus(StrEnum):
+    """Estado de la imagen realista de un ambiente."""
+
+    PENDING = "pending"
+    READY = "ready"
+    FAILED = "failed"
+
+
+class ChatRole(StrEnum):
+    """Quién escribe un mensaje del chat de un ambiente."""
+
+    AGENT = "agent"
+    ASSISTANT = "assistant"
+
+
 class RoleCode(StrEnum):
     """Rol de un usuario del sistema. Hoy solo existe el agente inmobiliario."""
 
@@ -30,3 +45,6 @@ class AuditAction(StrEnum):
     LOGIN = "login"
     LOGOUT = "logout"
     LOGIN_FAILED = "login_failed"
+    TYPOLOGY_CREATED = "typology_created"
+    RENDER_REQUESTED = "render_requested"
+    RENDER_ADDED = "render_added"

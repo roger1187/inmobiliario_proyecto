@@ -13,6 +13,8 @@ TABLES = {
     "projects",
     "typologies",
     "typology_plans",
+    "room_renders",
+    "room_chat_messages",
     "rooms",
     "palettes",
     "room_uses",

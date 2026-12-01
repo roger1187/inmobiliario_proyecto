@@ -2,20 +2,46 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import sessionmaker
+from starlette.responses import Response
 
 from app import __version__
 from app.api.errors import register_error_handlers
 from app.api.v1 import router as api_v1_router
-from app.config import FRONTEND_DIR, Settings, get_settings
+from app.config import FRONTEND_DIR, PLANS_URL_PATH, RENDERS_URL_PATH, Settings, get_settings
 from app.core.logging import configure_logging, request_id_middleware
 from app.infrastructure.db.engine import create_db_engine
 
 APP_TITLE = "Portal inmobiliario Dkasa"
+REVALIDATE = "no-cache"
+
+
+class RevalidatedStaticFiles(StaticFiles):
+    """Archivos estáticos que el navegador revalida en cada carga.
+
+    Sin esto, el navegador puede seguir usando una copia vieja de un script o de una página
+    después de un cambio (por ejemplo, un ``app.js`` viejo con un ``index.html`` nuevo).
+    Con ``ETag`` la revalidación es barata: si el archivo no cambió, responde ``304``.
+    """
+
+    def file_response(self, *args: Any, **kwargs: Any) -> Response:
+        """Agrega ``Cache-Control: no-cache`` a la respuesta del archivo.
+
+        Args:
+            *args: argumentos de :meth:`StaticFiles.file_response`.
+            **kwargs: argumentos de :meth:`StaticFiles.file_response`.
+
+        Returns:
+            La respuesta del archivo, con la cabecera de revalidación.
+        """
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = REVALIDATE
+        return response
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -45,7 +71,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins)
     register_error_handlers(app)
     app.include_router(api_v1_router)
-    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+    for url_path, directory in (
+        (PLANS_URL_PATH, settings.plans_dir),
+        (RENDERS_URL_PATH, settings.renders_dir),
+    ):
+        directory.mkdir(parents=True, exist_ok=True)
+        app.mount(f"/{url_path}", StaticFiles(directory=directory), name=url_path)
+    app.mount("/", RevalidatedStaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
     return app
 
 

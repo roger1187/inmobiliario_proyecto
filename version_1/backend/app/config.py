@@ -9,12 +9,16 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import SecretStr, field_validator, model_validator
+from pydantic import SecretStr, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
 VERSION_DIR = Path(__file__).resolve().parents[2]
 FRONTEND_DIR = VERSION_DIR / "frontend"
+PLANS_URL_PATH = "media/planos"
+RENDERS_URL_PATH = "media/renders"
+DEFAULT_GEMINI_IMAGE_MODEL = "gemini-nano-banana-2.1"
+DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5"
 SECRET_KEY_PLACEHOLDER = "cambia-esto-por-una-clave-larga-y-aleatoria"
 MIN_SECRET_KEY_LENGTH = 32
 IN_MEMORY_SQLITE = ":memory:"
@@ -25,6 +29,13 @@ class AppEnv(StrEnum):
 
     DEVELOPMENT = "development"
     PRODUCTION = "production"
+
+
+class ImageProvider(StrEnum):
+    """Proveedor que genera las imágenes realistas."""
+
+    GEMINI = "gemini"
+    FAKE = "fake"
 
 
 class Settings(BaseSettings):
@@ -39,6 +50,22 @@ class Settings(BaseSettings):
         cors_origins: orígenes permitidos por CORS (separados por coma en el ``.env``).
         database_url: URL de la base de datos; las rutas SQLite relativas se
             interpretan respecto a ``version_1/``.
+        plans_dir: carpeta donde se guardan las imágenes de los planos subidos; las rutas
+            relativas se interpretan respecto a ``version_1/``.
+        image_provider: quién genera las imágenes realistas (``gemini`` o ``fake``, que dibuja
+            una imagen de relleno sin costo).
+        gemini_api_key: clave de Google AI Studio; nunca se muestra en logs.
+        gemini_image_model: nombre del modelo de imagen de Gemini (verifícalo en la
+            documentación vigente: cambia con frecuencia).
+        image_cost_per_image_usd: costo estimado por imagen, para el tope diario.
+        image_daily_budget_usd: gasto máximo diario en imágenes.
+        renders_dir: carpeta donde se guardan las imágenes realistas generadas; las rutas
+            relativas se interpretan respecto a ``version_1/``.
+        anthropic_api_key: clave de Anthropic; si está vacía, el chat usa el texto del agente
+            tal cual en lugar de pedirle a Claude que lo enriquezca.
+        anthropic_model: modelo de Claude que interpreta los pedidos del chat (verifícalo en la
+            documentación vigente: cambia con frecuencia).
+        anthropic_max_tokens: tope de tokens de la respuesta de Claude.
         log_level: nivel de logging.
         session_ttl_hours: horas que dura una sesión de agente.
         initial_agent_username: usuario del primer agente (lo usa ``scripts.create_agent``).
@@ -58,6 +85,16 @@ class Settings(BaseSettings):
     public_base_url: str = "http://localhost:8000"
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:8000"]
     database_url: str = "sqlite:///./data/portal.db"
+    plans_dir: Path = Path("data/plans")
+    renders_dir: Path = Path("data/renders")
+    image_provider: ImageProvider = ImageProvider.GEMINI
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_image_model: str = DEFAULT_GEMINI_IMAGE_MODEL
+    anthropic_api_key: SecretStr = SecretStr("")
+    anthropic_model: str = DEFAULT_ANTHROPIC_MODEL
+    anthropic_max_tokens: int = 1024
+    image_cost_per_image_usd: float = 0.05
+    image_daily_budget_usd: float = 5.0
     log_level: str = "INFO"
     session_ttl_hours: int = 12
     initial_agent_username: str = ""
@@ -82,6 +119,20 @@ class Settings(BaseSettings):
         if path.is_absolute():
             return value
         return f"sqlite:///{(VERSION_DIR / path).resolve().as_posix()}"
+
+    @field_validator("gemini_image_model", "anthropic_model", mode="before")
+    @classmethod
+    def _blank_model_means_default(cls, value: object, info: ValidationInfo) -> object:
+        """Un nombre de modelo vacío en el ``.env`` equivale a usar el valor por defecto."""
+        if isinstance(value, str) and not value.strip():
+            return cls.model_fields[str(info.field_name)].default
+        return value
+
+    @field_validator("plans_dir", "renders_dir")
+    @classmethod
+    def _absolutize_dirs(cls, value: Path) -> Path:
+        """Hace absolutas las carpetas de planos y renders relativas a ``version_1/``."""
+        return value if value.is_absolute() else (VERSION_DIR / value).resolve()
 
     @model_validator(mode="after")
     def _require_real_secret_in_production(self) -> "Settings":
