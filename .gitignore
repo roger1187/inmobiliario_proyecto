@@ -30,3 +30,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+# Instantánea de demostración (sin datos de personas): sí se versiona
+!version_1/demo/*.db
