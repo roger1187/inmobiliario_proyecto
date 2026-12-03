@@ -11,7 +11,7 @@ Desarrollo de producción del portal de Dkasa (proyecto Magna). **El mockup de l
 - **Chat del asistente (Visualizar):** el agente escribe qué quiere ver en un ambiente y el servidor genera una imagen nueva a partir de la imagen original (migración 0007, tablas `room_chat_messages` y `room_renders.in_options`). La imagen queda como borrador del chat, ampliable, hasta que el agente pulsa «Agregar como alternativa»: entonces pasa a «Opciones de diseño». Cada pedido y cada alternativa agregada quedan en `audit_log`.
 
 ## Cómo correrlo
-Para instalarlo en una computadora nueva, sigue [`DESPLIEGUE.md`](DESPLIEGUE.md). Más detalle del backend en [`backend/README.md`](backend/README.md). Resumen:
+En una computadora nueva basta con clonar y correr `.\iniciar.ps1` (o `./iniciar.sh`) desde `version_1/`: instala, restaura la demostración de `demo/`, crea los usuarios y arranca. Detalle en [`DESPLIEGUE.md`](DESPLIEGUE.md). Más detalle del backend en [`backend/README.md`](backend/README.md). Resumen:
 
 ```powershell
 cd version_1\backend

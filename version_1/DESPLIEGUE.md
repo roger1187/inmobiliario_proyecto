@@ -4,6 +4,31 @@ Guía paso a paso para dejar `version_1/` (backend FastAPI + SQLite + frontend e
 
 > **Qué es esto:** un entorno de desarrollo o de demostración en una sola máquina. No es una guía de producción (no cubre HTTPS, servicio permanente, respaldos ni PostgreSQL).
 
+## Inicio rápido (un solo comando)
+
+El repositorio trae una **instantánea de demostración** (`version_1/demo/`: el catálogo de Magna, sus imágenes y opciones de diseño, sin datos de personas). Con Python 3.12+ y Git instalados:
+
+```powershell
+git clone -b dev_roger https://github.com/roger1187/inmobiliario_proyecto.git
+cd inmobiliario_proyecto\version_1
+.\iniciar.ps1          # en macOS o Linux: ./iniciar.sh
+```
+
+La primera vez tarda unos minutos (instala las dependencias). El script, que se puede repetir sin problema:
+1. crea el entorno de Python e instala las dependencias;
+2. crea el `.env` con una clave secreta propia y `IMAGE_PROVIDER=fake` (no pide claves de Google ni de Anthropic);
+3. restaura la base y las imágenes de `demo/`;
+4. crea los usuarios `rcaceres` (administrador) y `arubio` con **claves aleatorias**, que muestra en pantalla y guarda en `version_1\data\credenciales-demo.txt`;
+5. arranca el servidor en <http://localhost:8000>.
+
+Para generar imágenes nuevas con IA, agrega `GEMINI_API_KEY` (y `ANTHROPIC_API_KEY` para los nombres) en `version_1\.env`, cambia `IMAGE_PROVIDER=gemini` y reinicia. Las claves nunca se suben a git.
+
+**Qué NO viene en el repositorio, a propósito:** el `.env` y las claves, los usuarios y sus claves, las sesiones, la bitácora, los chats del asistente y los clientes (estos viven en el navegador). Por eso el clon crea sus propios usuarios.
+
+**Actualizar la instantánea** (cuando cambie el catálogo o las imágenes que quieres compartir): con el entorno activo, `python -m scripts.export_demo` desde `version_1\backend`, y sube `version_1/demo/`.
+
+Si prefieres hacerlo paso a paso, o con tus propios datos, sigue las secciones siguientes.
+
 ## 1. Requisitos
 
 | Programa | Versión | Para qué |
