@@ -127,13 +127,28 @@ def generate_pending_renders(
     with session_factory() as session, session.begin():
         ids = build_render_service(session, settings).pending_ids(typology_code)
     for render_id in ids:
-        try:
-            with session_factory() as session, session.begin():
-                build_render_service(session, settings).generate(render_id)
-        except Exception:
-            logger.exception("Falló la generación del render %s", render_id)
-            with session_factory() as session, session.begin():
-                build_render_service(session, settings).fail_unexpected(render_id)
+        generate_render(session_factory, settings, render_id)
+
+
+def generate_render(
+    session_factory: sessionmaker[Session], settings: Settings, render_id: int
+) -> None:
+    """Genera un render pendiente en su propia transacción.
+
+    Si algo falla de forma inesperada, el render queda como fallido en lugar de pendiente.
+
+    Args:
+        session_factory: fábrica de sesiones de base de datos.
+        settings: ajustes de la aplicación.
+        render_id: identificador del render.
+    """
+    try:
+        with session_factory() as session, session.begin():
+            build_render_service(session, settings).generate(render_id)
+    except Exception:
+        logger.exception("Falló la generación del render %s", render_id)
+        with session_factory() as session, session.begin():
+            build_render_service(session, settings).fail_unexpected(render_id)
 
 
 def generate_chat_reply(

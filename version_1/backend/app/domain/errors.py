@@ -56,6 +56,38 @@ class ImageGenerationError(DomainError):
     code = "image_generation_failed"
 
 
+class InvalidSceneInput(DomainError):
+    """El contorno, la cámara o la ficha de un ambiente no son válidos."""
+
+    code = "invalid_scene_input"
+
+
+class BriefProposalUnavailable(DomainError):
+    """No hay clave de Anthropic configurada, así que Claude no puede proponer la ficha."""
+
+    code = "brief_proposal_unavailable"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__(
+            "Claude no está configurado: falta ANTHROPIC_API_KEY en el archivo .env. "
+            "Puedes escribir la ficha a mano."
+        )
+
+
+class BriefProposalFailed(DomainError):
+    """Claude no respondió o no devolvió una ficha utilizable."""
+
+    code = "brief_proposal_failed"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__(
+            "Claude no pudo proponer la ficha en este momento. "
+            "Inténtalo de nuevo o escríbela a mano."
+        )
+
+
 class RoomNotFound(DomainError):
     """El ambiente no existe o no se puede visualizar (no tiene tipo)."""
 

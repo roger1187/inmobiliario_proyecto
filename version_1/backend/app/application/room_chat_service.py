@@ -5,7 +5,8 @@ Gemini una nueva imagen partiendo de la imagen original del ambiente. La imagen 
 borrador del chat hasta que el agente la agrega como alternativa (opción de diseño).
 
 El prompt vive en ``prompts/room_variation.txt`` y se relee en cada generación. Marcadores:
-``{typology_name}``, ``{room_name}``, ``{width}``, ``{length}``, ``{area}`` e ``{instructions}``.
+``{typology_name}``, ``{room_name}``, ``{width}``, ``{length}``, ``{area}``, ``{instructions}``,
+``{brief}`` (la ficha validada del ambiente) y ``{forbidden}`` (lo que el ambiente no tiene).
 """
 
 import logging
@@ -14,6 +15,7 @@ from pathlib import Path
 from app.application.audit_log_service import AuditLogService
 from app.application.image_budget import BUDGET_MESSAGE, ImageBudget
 from app.application.render_naming import unique_name
+from app.application.room_brief import brief_text, forbidden_text
 from app.domain.chat import ChatMessage, ChatRender, DraftJob, Interpretation
 from app.domain.enums import AuditAction, RenderStatus
 from app.domain.errors import (
@@ -158,7 +160,7 @@ class RoomChatService:
         try:
             prompt = _build_prompt(job, interpretation)
             reference = self._files.read_render(_base_path(job))
-            image = self._generator.generate(prompt, reference)
+            image = self._generator.generate(prompt, [reference])
             stem = f"{job.context.typology_code}-{job.context.room_code}-{render_id}"
             path = self._files.save_render(stem, image)
         except DomainError as error:
@@ -229,6 +231,8 @@ def _build_prompt(job: DraftJob, interpretation: Interpretation) -> str:
         length=_meters(context.length),
         area=_meters(context.area),
         instructions=interpretation.instructions,
+        brief=brief_text(context.brief),
+        forbidden=forbidden_text(context.brief),
     )
 
 

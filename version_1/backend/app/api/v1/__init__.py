@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api.v1 import auth, catalog, chat, health, projects, typologies, visibility
+from app.api.v1 import auth, catalog, chat, health, projects, scenes, typologies, visibility
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(health.router)
@@ -12,3 +12,4 @@ router.include_router(projects.router)
 router.include_router(typologies.router)
 router.include_router(chat.router)
 router.include_router(visibility.router)
+router.include_router(scenes.router)

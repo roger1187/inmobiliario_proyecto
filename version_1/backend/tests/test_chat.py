@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Any
 
@@ -25,6 +26,7 @@ from app.infrastructure.db.models import AuditLogModel, RenderModel
 from app.infrastructure.db.render_repository import SqlRenderRepository
 from app.infrastructure.images.fake_image_generator import FakeImageGenerator
 from app.infrastructure.images.render_files import FileRenderFiles
+from tests.scenes import prepare_rooms
 from tests.test_renders import client_with, rooms_of
 from tests.test_typologies_api import CODE, post_typology
 
@@ -37,10 +39,9 @@ def chat_url(room: str = "dorm1", typology: str = CODE) -> str:
 
 
 @pytest.fixture
-def typology_client(agent_client: TestClient) -> TestClient:
+def typology_client(prepared_client: TestClient) -> TestClient:
     """Cliente con la tipología demo ya creada y sus imágenes originales listas."""
-    assert post_typology(agent_client).status_code == 201
-    return agent_client
+    return prepared_client
 
 
 def ask(client: TestClient, text: str = REQUEST, room: str = "dorm1") -> Any:
@@ -178,10 +179,11 @@ def test_requests_and_additions_are_recorded_in_the_audit_log(
 
 
 def test_the_daily_budget_stops_the_chat_images(
-    auth_client: TestClient, seeded_settings: Settings
+    admin_client: TestClient, seeded_settings: Settings
 ) -> None:
     with client_with(seeded_settings) as client:
         post_typology(client)
+        prepare_rooms(client, CODE)
     with client_with(seeded_settings, image_daily_budget_usd=0.0) as client:
         ask(client)
 
@@ -202,11 +204,11 @@ class Recorder:
         self.prompt = ""
         self.reference = b""
 
-    def generate(self, prompt: str, reference_png: bytes) -> GeneratedImage:
-        self.prompt, self.reference = prompt, reference_png
+    def generate(self, prompt: str, references: Sequence[bytes]) -> GeneratedImage:
+        self.prompt, (self.reference,) = prompt, references
         if self.fail:
             raise ImageGenerationError("Gemini respondió con error 429: cuota")
-        return FakeImageGenerator().generate(prompt, reference_png)
+        return FakeImageGenerator().generate(prompt, references)
 
 
 class FixedInterpreter:

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from app.domain.catalog import Plan
 from app.domain.enums import RenderStatus
+from app.domain.scenes import RoomScene
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +21,7 @@ class RenderJob:
         length: largo aproximado, en metros.
         area: área aproximada, en metros cuadrados.
         plan: planta de la tipología que se envía como referencia.
+        scene: escena del ambiente; ``None`` si todavía no se preparó.
         status: estado actual del render.
     """
 
@@ -32,6 +34,7 @@ class RenderJob:
     length: float
     area: float
     plan: Plan
+    scene: RoomScene | None
     status: RenderStatus
 
 
@@ -46,3 +49,16 @@ class GeneratedImage:
 
     data: bytes
     mime_type: str
+
+
+@dataclass(frozen=True, slots=True)
+class PlanReferences:
+    """Imágenes del plano que acompañan al prompt para ubicar el ambiente.
+
+    Attributes:
+        marked_plan: planta completa, en PNG, con el contorno del ambiente marcado.
+        camera_view: ampliación del ambiente, en PNG, con la cámara y su cono de visión.
+    """
+
+    marked_plan: bytes
+    camera_view: bytes

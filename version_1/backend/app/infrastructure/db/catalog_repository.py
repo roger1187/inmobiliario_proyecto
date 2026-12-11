@@ -155,6 +155,7 @@ def _to_render(model: RenderModel) -> Render:
         image_path=model.image_path,
         error=model.error,
         client_visible=model.client_visible,
+        outdated=model.outdated,
     )
 
 

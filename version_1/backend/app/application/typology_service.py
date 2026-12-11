@@ -3,7 +3,6 @@
 import re
 import unicodedata
 from dataclasses import replace
-from typing import Protocol
 
 from app.application.audit_log_service import AuditLogService
 from app.application.typology_csv import parse_rooms_csv
@@ -24,21 +23,6 @@ BEDROOM_KINDS = frozenset({RoomKind.PRINCIPAL, RoomKind.SECUNDARIO})
 AUDIT_ENTITY = "typology"
 
 
-class RenderQueue(Protocol):
-    """Deja pendientes las imágenes realistas de los ambientes de una tipología."""
-
-    def queue_missing(self, typology_code: str | None = None) -> list[int]:
-        """Deja pendiente el render referencial de cada ambiente visualizable.
-
-        Args:
-            typology_code: tipología a revisar; ``None`` revisa todas.
-
-        Returns:
-            Los identificadores de los renders que quedaron pendientes.
-        """
-        ...
-
-
 class TypologyService:
     """Valida los datos de una tipología nueva y la guarda en el catálogo del proyecto."""
 
@@ -48,7 +32,6 @@ class TypologyService:
         typologies: TypologyRepository,
         plans: PlanStore,
         audit: AuditLogService,
-        renders: RenderQueue,
     ) -> None:
         """Crea el servicio.
 
@@ -57,13 +40,11 @@ class TypologyService:
             typologies: escritura de tipologías.
             plans: conversión del PDF en imágenes de planta.
             audit: bitácora de cambios.
-            renders: cola de imágenes realistas, que se piden al guardar la tipología.
         """
         self._catalog = catalog
         self._typologies = typologies
         self._plans = plans
         self._audit = audit
-        self._renders = renders
 
     def create(
         self, title: str, plan_pdf: bytes, rooms_csv: bytes, *, user_id: int, session_id: int
@@ -81,7 +62,7 @@ class TypologyService:
             session_id: sesión del agente.
 
         Returns:
-            La tipología guardada; sus imágenes realistas quedan pendientes de generar.
+            La tipología guardada; sus imágenes se generan al preparar cada ambiente.
 
         Raises:
             CatalogNotSeeded: si el proyecto todavía no está cargado.
@@ -112,7 +93,6 @@ class TypologyService:
                 entity_id=code,
                 detail={"rooms": len(rooms), "levels": len(plans)},
             )
-            self._renders.queue_missing(code)
         except Exception:
             self._plans.discard(plans)
             raise

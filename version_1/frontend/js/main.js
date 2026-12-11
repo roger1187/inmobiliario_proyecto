@@ -14,6 +14,7 @@ const CLASSIC_SCRIPTS = [
   "js/marca.js",
   "js/illustrations.js",
   "js/asistente.js",
+  "js/escenas.js",
   "js/publicacion.js",
   "js/clientes.js",
   "js/graficos.js",

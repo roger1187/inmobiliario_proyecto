@@ -68,6 +68,7 @@ class Render:
         image_path: ruta pública de la imagen; ``None`` hasta que esté lista.
         error: motivo del fallo, en español; ``None`` si no falló.
         client_visible: si el cliente puede ver esta opción cuando se publique.
+        outdated: si la opción salió de una imagen referencial que ya se regeneró.
     """
 
     id: int
@@ -76,6 +77,7 @@ class Render:
     image_path: str | None
     error: str | None
     client_visible: bool = True
+    outdated: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,20 +1,24 @@
-Eres un visualizador arquitectónico y fotógrafo de interiores. Te adjunto la planta (plano) del departamento «{typology_name}».
+Eres un visualizador arquitectónico y fotógrafo de interiores. Debes fotografiar un ambiente REAL que ya existe, tal como lo define su plano. No diseñes un ambiente nuevo: la fidelidad al plano es más importante que la estética.
 
-Crea UNA imagen fotorrealista del ambiente «{room_name}» como se vería ya terminado, amoblado y decorado.
+Te adjunto dos imágenes:
+- IMAGEN 1: la planta completa del departamento «{typology_name}». El contorno ROJO marca el ambiente «{room_name}». El resto del plano es contexto.
+- IMAGEN 2: ampliación de ese ambiente. El PUNTO ROJO es la posición de la cámara y las dos líneas naranjas son los bordes de lo que ve la cámara. Las líneas rojas y naranjas son anotaciones: no aparecen en la foto.
 
-Datos del ambiente (aproximados):
-- Ancho: {width} m
-- Largo: {length} m
-- Área: {area} m²
+Medidas aproximadas del ambiente: {width} m × {length} m, {area} m².
+
+FICHA DEL AMBIENTE (léela junto con el plano):
+{brief}
+
+PROHIBIDO:
+- Ventanas, puertas, mamparas, balcones o aberturas que no estén en el plano.
+- Escaleras, chimeneas, columnas sueltas, doble altura o tragaluces que no estén en el plano.
+{forbidden}
 
 Cómo debe verse:
-- Estilo moderno, cálido y luminoso. Paleta de blancos, grises y madera clara.
-- Toma a la altura de los ojos, desde una esquina del ambiente, con lente angular suave, de modo que se vea el ambiente completo.
-- Luz natural suave que entra por las ventanas; sombras realistas.
-- Materiales y texturas reales (madera, porcelanato, tela, vidrio).
-- Mobiliario sencillo y proporcionado al tamaño del ambiente, sin saturarlo.
+- Cámara a 1,5 m de altura, lente angular moderado (24 mm), sin distorsión.
+- Estilo moderno, cálido y luminoso; blancos, grises y madera clara; materiales reales.
+- Luz natural suave que entra solo por las ventanas del plano; sombras realistas.
+- Mobiliario proporcionado al tamaño del ambiente, sin saturarlo.
+- Sin personas, mascotas, texto, logotipos, marcas de agua ni cotas.
 
-Reglas:
-- Respeta las proporciones del ambiente y la ubicación de puertas y ventanas que muestra el plano.
-- No incluyas personas, mascotas, texto, logotipos, marcas de agua ni cotas.
-- Es una imagen referencial para la venta de un departamento en Lima, Perú.
+Es una imagen referencial para la venta de un departamento en Lima, Perú.

@@ -13,12 +13,13 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
     true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.domain.enums import AuditAction, ChatRole, RenderStatus, RoomKind
+from app.domain.enums import AuditAction, ChatRole, RenderStatus, RoomKind, SceneStatus
 from app.infrastructure.db.base import Base
 
 ROOM_KIND_VALUES = ", ".join(f"'{kind.value}'" for kind in RoomKind)
@@ -28,6 +29,8 @@ RENDER_STATUS_CHECK = f"status IN ({RENDER_STATUS_VALUES})"
 RENDER_ERROR_LENGTH = 300
 CHAT_ROLE_VALUES = ", ".join(f"'{role.value}'" for role in ChatRole)
 CHAT_ROLE_CHECK = f"role IN ({CHAT_ROLE_VALUES})"
+SCENE_STATUS_VALUES = ", ".join(f"'{status.value}'" for status in SceneStatus)
+SCENE_STATUS_CHECK = f"status IN ({SCENE_STATUS_VALUES})"
 
 
 class TimestampMixin:
@@ -170,6 +173,9 @@ class RoomModel(TimestampMixin, Base):
         order_by="RenderModel.id",
         cascade="all, delete-orphan",
     )
+    scene: Mapped["RoomSceneModel | None"] = relationship(
+        back_populates="room", cascade="all, delete-orphan"
+    )
 
 
 class RenderModel(TimestampMixin, Base):
@@ -184,12 +190,33 @@ class RenderModel(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(10))
     in_options: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     client_visible: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    outdated: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     prompt: Mapped[str | None] = mapped_column(Text)
     image_path: Mapped[str | None] = mapped_column(String(300))
     model: Mapped[str | None] = mapped_column(String(80))
     error: Mapped[str | None] = mapped_column(String(RENDER_ERROR_LENGTH))
 
     room: Mapped[RoomModel] = relationship(back_populates="renders")
+
+
+class RoomSceneModel(TimestampMixin, Base):
+    """Escena de un ambiente: contorno y cámara sobre su planta (normalizados) y su ficha."""
+
+    __tablename__ = "room_scenes"
+    __table_args__ = (CheckConstraint(SCENE_STATUS_CHECK, name="status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("rooms.id", ondelete="CASCADE"), unique=True)
+    outline_json: Mapped[list[dict[str, float]]] = mapped_column(JSON)
+    camera_x: Mapped[float]
+    camera_y: Mapped[float]
+    camera_angle: Mapped[float]
+    brief_json: Mapped[dict[str, str]] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(10))
+    validated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    room: Mapped[RoomModel] = relationship(back_populates="scene")
 
 
 class ChatMessageModel(Base):

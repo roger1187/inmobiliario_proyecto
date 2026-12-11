@@ -14,6 +14,7 @@ TABLES = {
     "typologies",
     "typology_plans",
     "room_renders",
+    "room_scenes",
     "room_chat_messages",
     "rooms",
     "palettes",

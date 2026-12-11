@@ -77,6 +77,7 @@ class RenderSchema(_Schema):
     img: str | None = None
     error: str | None = None
     visible: bool = True  # si el cliente puede ver esta opción al publicar
+    outdated: bool | None = None  # True si salió de una referencial que ya se regeneró
 
 
 class RoomSchema(_Schema):
@@ -228,6 +229,7 @@ def _render(render: Render) -> RenderSchema:
         img=render.image_path,
         error=render.error,
         visible=render.client_visible,
+        outdated=render.outdated or None,
     )
 
 

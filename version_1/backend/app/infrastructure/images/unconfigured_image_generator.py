@@ -1,5 +1,7 @@
 """Generador que avisa que falta la clave de Gemini (en lugar de fallar al arrancar)."""
 
+from collections.abc import Sequence
+
 from app.domain.errors import ImageGenerationError
 from app.domain.renders import GeneratedImage
 
@@ -14,12 +16,12 @@ class UnconfiguredImageGenerator:
 
     model_name = "sin-configurar"
 
-    def generate(self, prompt: str, reference_png: bytes) -> GeneratedImage:
+    def generate(self, prompt: str, references: Sequence[bytes]) -> GeneratedImage:
         """Siempre falla con un mensaje que explica qué hacer.
 
         Args:
             prompt: se ignora.
-            reference_png: se ignora.
+            references: se ignoran.
 
         Raises:
             ImageGenerationError: siempre.

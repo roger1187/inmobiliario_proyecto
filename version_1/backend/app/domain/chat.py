@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from app.domain.enums import ChatRole, RenderStatus
+from app.domain.scenes import RoomBrief
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,8 +50,9 @@ class RoomContext:
         width: ancho aproximado, en metros.
         length: largo aproximado, en metros.
         area: área aproximada, en metros cuadrados.
-        base_image_path: imagen original del ambiente (la primera opción lista); ``None`` si
-            todavía no hay ninguna.
+        base_image_path: imagen referencial del ambiente (su primera opción), si está lista;
+            ``None`` si todavía no la hay o se está regenerando.
+        brief: ficha validada del ambiente; ``None`` si no tiene.
     """
 
     room_id: int
@@ -62,6 +64,7 @@ class RoomContext:
     length: float
     area: float
     base_image_path: str | None
+    brief: RoomBrief | None = None
 
 
 @dataclass(frozen=True, slots=True)

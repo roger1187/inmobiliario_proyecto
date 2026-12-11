@@ -145,6 +145,7 @@ function renderOf(t, room) {
 }
 
 const RENDER_STATUS_TEXT = { ready: "Imagen realista", pending: "Generando…", failed: "No se pudo generar" };
+const OUTDATED_TEXT = "Basada en la versión anterior de la imagen referencial";
 
 function roomImageHtml(t, room, render) {
   if (!render) return imageOf(room); // tipología sin imágenes realistas
@@ -155,12 +156,12 @@ function roomImageHtml(t, room, render) {
 
 function designListHtml(room, render) {
   const list = roomRenders(room);
-  if (!list.length) return `<p class="design-empty">Esta tipología aún no tiene imágenes realistas.</p>`;
+  if (!list.length) return `<p class="design-empty">Este ambiente aún no tiene imagen realista. Se genera al preparar el ambiente sobre el plano.</p>`;
   return list.map((r) => `
     <div class="pick-row">
       <button class="pick" data-render="${r.id}" aria-pressed="${render && r.id === render.id}">
         <span class="design-thumb">${r.status === "ready" ? `<img src="${esc(r.img)}" alt="">` : ""}</span>
-        <span><strong>${esc(r.name)}</strong><small>${RENDER_STATUS_TEXT[r.status] || ""}</small></span>
+        <span><strong>${esc(r.name)}</strong><small>${RENDER_STATUS_TEXT[r.status] || ""}</small>${r.outdated ? `<small class="outdated">${OUTDATED_TEXT}</small>` : ""}</span>
         <span class="check-mark">✓</span>
       </button>
       ${r.status === "ready" ? `<label class="vis-toggle"><input type="checkbox" data-vis="${r.id}"${r.visible !== false ? " checked" : ""}> Visible para el cliente</label>` : ""}
@@ -181,7 +182,7 @@ function renderVisualizar() {
 
   const planIndex = room && room.level ? room.level - 1 : 0;
   $("plan-mini-label").textContent = `Plano · ${t.plans[planIndex].label}`;
-  $("plan-mini").innerHTML = `<img data-plan="${t.id}:${planIndex}" alt="Plano ${esc(t.name)}">`;
+  $("plan-mini").innerHTML = `<div class="plan-stack"><img data-plan="${t.id}:${planIndex}" alt="Plano ${esc(t.name)}"></div>`;
   fillPlans($("plan-mini"));
 
   if (!room) {
@@ -189,6 +190,7 @@ function renderVisualizar() {
     $("image-badge").textContent = t.name;
     $("image-size").textContent = "";
     $("design-list").innerHTML = "";
+    ScenePanel.render(t, null);
     AssistantPanel.render(t.id, null, null);
     renderPublishBar();
     return;
@@ -199,11 +201,15 @@ function renderVisualizar() {
   $("image-badge").textContent = `${room.name} · ${render ? render.name : "Ilustración referencial"}`;
   $("image-size").textContent = sizeText(room);
   $("design-list").innerHTML = designListHtml(room, render);
+  ScenePanel.render(t, room);
   AssistantPanel.render(t.id, room, roomRenders(room).find((r) => r.status === "ready" && r.img) || null);
   renderPublishBar();
 }
 
 // Al agregar una imagen del chat como alternativa: se actualiza el catálogo y se muestra esa opción.
+// Al validar una escena se pide su imagen: se actualiza el catálogo para seguir el avance.
+ScenePanel.init({ onSaved: () => refreshTypologies() });
+
 AssistantPanel.init({
   onAdded: async (render) => {
     state.renderPick[renderKey(typology(), typology().rooms.find((r) => r.id === state.room))] = render.id;

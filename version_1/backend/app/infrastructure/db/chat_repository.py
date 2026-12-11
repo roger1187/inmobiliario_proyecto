@@ -13,6 +13,7 @@ from app.infrastructure.db.models import (
     RoomModel,
     TypologyModel,
 )
+from app.infrastructure.db.room_scene_repository import to_room_scene
 
 DRAFT_NAME = "Borrador"
 MAX_NAME_LENGTH = 80
@@ -226,14 +227,9 @@ class SqlChatRepository:
 
 
 def _context(room: RoomModel) -> RoomContext:
-    base = next(
-        (
-            r
-            for r in room.renders
-            if r.in_options and r.status == RenderStatus.READY.value and r.image_path
-        ),
-        None,
-    )
+    base = next((r for r in room.renders if r.in_options), None)
+    ready = base is not None and base.status == RenderStatus.READY.value and base.image_path
+    scene = to_room_scene(room.scene) if room.scene else None
     typology = room.typology
     return RoomContext(
         room_id=room.id,
@@ -244,7 +240,8 @@ def _context(room: RoomModel) -> RoomContext:
         width=room.width,
         length=room.length,
         area=room.area,
-        base_image_path=base.image_path if base else None,
+        base_image_path=base.image_path if base and ready else None,
+        brief=scene.brief if scene and scene.is_validated else None,
     )
 
 

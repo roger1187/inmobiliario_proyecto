@@ -245,6 +245,7 @@
         <div class="plan-mini">
           <p id="plan-mini-label"></p>
           <div id="plan-mini"></div>
+          <div class="scene-box" id="scene-box" aria-live="polite"></div>
         </div>
       </aside>
     </section>
@@ -355,6 +356,46 @@
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" id="vd-cancel">Cancelar</button>
         <button type="button" class="btn btn-primary" id="vd-save">Guardar selección</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="scene" id="scene-dialog" aria-labelledby="sc-title">
+    <div class="sent">
+      <h3 id="sc-title"></h3>
+      <div class="scene-grid">
+        <div class="scene-canvas">
+          <div class="scene-tools" id="sc-tools">
+            <div class="scene-modes" role="group" aria-label="Qué marcar">
+              <button type="button" class="tab" data-sc-mode="outline" aria-pressed="true">1. Contorno</button>
+              <button type="button" class="tab" data-sc-mode="camera" aria-pressed="false">2. Cámara</button>
+            </div>
+            <span class="scene-tool-actions">
+              <button type="button" class="link-btn" id="sc-undo">Deshacer esquina</button>
+              <button type="button" class="link-btn" id="sc-clear">Borrar todo</button>
+            </span>
+            <p class="scene-help" id="sc-help"></p>
+          </div>
+          <div class="scene-plan" id="sc-plan"></div>
+        </div>
+        <div class="scene-brief">
+          <h4>Ficha del ambiente</h4>
+          <p>Describe lo que ve la cámara, tal como está en el plano. Sin marcas ni textos legales: solo lo que existe.</p>
+          <div class="scene-propose" id="sc-propose-box">
+            <button type="button" class="btn btn-ghost" id="sc-propose">Proponer ficha con Claude</button>
+            <p class="scene-propose-note" id="sc-propose-note" role="status" hidden></p>
+          </div>
+          <div class="scene-fields" id="sc-brief"></div>
+        </div>
+      </div>
+      <p class="pd-warn" id="sc-warn" hidden></p>
+      <p class="login-error" id="sc-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="sc-cancel">Cerrar</button>
+        <span class="scene-save" id="sc-actions-edit">
+          <button type="button" class="btn btn-ghost" id="sc-draft">Guardar borrador</button>
+          <button type="button" class="btn btn-primary" id="sc-generate"></button>
+        </span>
       </div>
     </div>
   </dialog>

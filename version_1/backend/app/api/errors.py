@@ -5,10 +5,13 @@ from fastapi.responses import JSONResponse
 
 from app.domain.errors import (
     BaseRenderMissing,
+    BriefProposalFailed,
+    BriefProposalUnavailable,
     CatalogNotSeeded,
     DomainError,
     InvalidChatMessage,
     InvalidProjectInput,
+    InvalidSceneInput,
     InvalidTypologyInput,
     NotAuthenticated,
     NotAuthorized,
@@ -34,6 +37,9 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     NotAuthorized: status.HTTP_403_FORBIDDEN,
     ProjectNotFound: status.HTTP_404_NOT_FOUND,
     InvalidProjectInput: status.HTTP_422_UNPROCESSABLE_ENTITY,
+    InvalidSceneInput: status.HTTP_422_UNPROCESSABLE_ENTITY,
+    BriefProposalUnavailable: status.HTTP_503_SERVICE_UNAVAILABLE,
+    BriefProposalFailed: status.HTTP_502_BAD_GATEWAY,
 }
 
 

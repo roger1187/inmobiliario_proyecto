@@ -5,17 +5,17 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.domain.catalog import Plan
-from app.domain.enums import RenderStatus
+from app.domain.enums import RenderStatus, SceneStatus
+from app.domain.errors import RenderRequestInProgress
 from app.domain.renders import RenderJob
 from app.infrastructure.db.models import (
     RENDER_ERROR_LENGTH,
     RenderModel,
     RoomModel,
+    RoomSceneModel,
     TypologyModel,
 )
-
-FIRST_LEVEL = 1
+from app.infrastructure.db.room_scene_repository import plan_of, to_room_scene
 
 
 def _options_of(room: RoomModel) -> list[RenderModel]:
@@ -35,7 +35,9 @@ class SqlRenderRepository:
         self._session = session
 
     def queue_missing(self, typology_code: str | None, name: str) -> list[int]:
-        """Deja pendiente el render de cada ambiente visualizable que aún no tiene uno listo.
+        """Deja pendiente el render de cada ambiente preparado que aún no tiene uno listo.
+
+        Solo considera los ambientes con la escena validada.
 
         Args:
             typology_code: tipología a revisar; ``None`` revisa todas.
@@ -45,7 +47,7 @@ class SqlRenderRepository:
             Los identificadores de los renders que quedaron pendientes por esta llamada.
         """
         queued: list[int] = []
-        for room in self._rooms_to_render(typology_code):
+        for room in self._rooms_to_render(typology_code, prepared_only=True):
             options = _options_of(room)
             failed = [r for r in options if r.status == RenderStatus.FAILED]
             if not options:
@@ -59,6 +61,39 @@ class SqlRenderRepository:
                 queued.append(render.id)
         return queued
 
+    def queue_base(self, room_id: int, name: str) -> int:
+        """Deja pendiente la imagen referencial de un ambiente, la tenga o no.
+
+        Si el ambiente no tiene opciones, crea la referencial. Si ya la tiene (su primera
+        opción), la vuelve a poner como pendiente y marca las demás opciones como basadas en
+        la versión anterior.
+
+        Args:
+            room_id: identificador del ambiente.
+            name: nombre de la opción si hay que crearla.
+
+        Returns:
+            El identificador del render que quedó pendiente.
+
+        Raises:
+            RenderRequestInProgress: si la referencial ya se está generando.
+        """
+        room = self._session.get_one(RoomModel, room_id)
+        options = _options_of(room)
+        if not options:
+            created = RenderModel(room=room, name=name, status=RenderStatus.PENDING.value)
+            self._session.add(created)
+            self._session.flush()
+            return created.id
+        base, *others = options
+        if base.status == RenderStatus.PENDING:
+            raise RenderRequestInProgress
+        base.status = RenderStatus.PENDING.value
+        base.error = None
+        for option in others:
+            option.outdated = True
+        return base.id
+
     def pending_ids(self, typology_code: str | None) -> list[int]:
         """Devuelve los renders pendientes, en el orden de los ambientes.
 
@@ -70,7 +105,7 @@ class SqlRenderRepository:
         """
         return [
             render.id
-            for room in self._rooms_to_render(typology_code)
+            for room in self._rooms_to_render(typology_code, prepared_only=False)
             for render in _options_of(room)
             if render.status == RenderStatus.PENDING
         ]
@@ -89,10 +124,6 @@ class SqlRenderRepository:
             return None
         room = render.room
         typology = room.typology
-        plan = next(
-            (p for p in typology.plans if p.level == (room.level or FIRST_LEVEL)),
-            typology.plans[0],
-        )
         return RenderJob(
             render_id=render.id,
             typology_code=typology.code,
@@ -102,9 +133,8 @@ class SqlRenderRepository:
             width=room.width,
             length=room.length,
             area=room.area,
-            plan=Plan(
-                plan.label, plan.image_path, (plan.crop_x, plan.crop_y, plan.crop_w, plan.crop_h)
-            ),
+            plan=plan_of(room),
+            scene=to_room_scene(room.scene) if room.scene else None,
             status=RenderStatus(render.status),
         )
 
@@ -154,14 +184,23 @@ class SqlRenderRepository:
             or 0
         )
 
-    def _rooms_to_render(self, typology_code: str | None) -> list[RoomModel]:
-        """Ambientes visualizables (con tipo) de una tipología, o de todas, en orden."""
+    def _rooms_to_render(
+        self, typology_code: str | None, *, prepared_only: bool
+    ) -> list[RoomModel]:
+        """Ambientes visualizables (con tipo) de una tipología, o de todas, en orden.
+
+        Con ``prepared_only``, solo los que tienen la escena validada.
+        """
         query = (
             select(RoomModel)
             .join(TypologyModel)
             .where(RoomModel.kind.is_not(None))
             .order_by(TypologyModel.sort_order, RoomModel.sort_order)
         )
+        if prepared_only:
+            query = query.join(RoomSceneModel).where(
+                RoomSceneModel.status == SceneStatus.VALIDATED.value
+            )
         if typology_code is not None:
             query = query.where(TypologyModel.code == typology_code)
         return list(self._session.scalars(query))

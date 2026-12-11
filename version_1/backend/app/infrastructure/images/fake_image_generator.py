@@ -1,6 +1,7 @@
 """Generador de relleno: dibuja una imagen simple, sin red ni costo (``IMAGE_PROVIDER=fake``)."""
 
 import io
+from collections.abc import Sequence
 
 from PIL import Image, ImageDraw
 
@@ -20,12 +21,12 @@ class FakeImageGenerator:
 
     model_name = "fake"
 
-    def generate(self, prompt: str, reference_png: bytes) -> GeneratedImage:
+    def generate(self, prompt: str, references: Sequence[bytes]) -> GeneratedImage:
         """Dibuja la imagen de relleno.
 
         Args:
             prompt: se escribe su primera línea en la imagen.
-            reference_png: se ignora.
+            references: se ignoran.
 
         Returns:
             Un PNG de relleno.

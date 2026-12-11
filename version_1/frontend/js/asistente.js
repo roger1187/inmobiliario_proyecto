@@ -13,7 +13,7 @@ const AssistantPanel = (() => {
   const POLL_MS = 3000;
   const TEXT = {
     welcome: (room) => `Describe cómo quieres ver «${room}». Parto de esta imagen original y creo una versión nueva con tus cambios.`,
-    noOriginal: "Este ambiente todavía no tiene su imagen original. Genérala primero (python -m scripts.generate_renders) y vuelve aquí.",
+    noOriginal: "Este ambiente todavía no tiene su imagen original. Se genera al preparar el ambiente (botón junto al plano); cuando esté lista, vuelve aquí.",
     sending: "Enviando…",
     send: "Crear imagen",
     preparing: "Preparando la imagen…",

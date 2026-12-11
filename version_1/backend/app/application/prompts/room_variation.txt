@@ -7,6 +7,11 @@ Crea UNA nueva imagen fotorrealista del MISMO ambiente, partiendo de la imagen a
 Qué debe conservarse:
 - La estructura: paredes, puertas, ventanas, techo, piso base y proporciones del ambiente.
 - El ángulo de cámara y el encuadre de la imagen adjunta.
+- Lo que describe la ficha del ambiente:
+{brief}
+
+No agregues ventanas, puertas, mamparas, balcones ni aberturas que no estén en la imagen adjunta.
+{forbidden}
 
 Cómo debe verse:
 - Fotorrealista, luz natural suave, sombras realistas, materiales y texturas reales.

@@ -781,3 +781,45 @@ dialog.vis { width: min(900px, calc(100vw - 24px)); max-height: calc(100dvh - 24
   .fl-form .fl-wide { grid-column: 1 / -1; }
   .recent li { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* Escena de un ambiente: contorno y cámara sobre el plano (js/escenas.js) */
+.plan-mini .plan-stack { position: relative; background: var(--bg); border-radius: 10px; padding: 10px; }
+.plan-mini .plan-stack img { width: 100%; max-height: 200px; object-fit: contain; display: block; background: none; border-radius: 0; padding: 0; }
+.plan-stack .scene-layer { position: absolute; inset: 10px; pointer-events: none; }
+.scene-layer > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.scene-outline { fill: none; stroke: #DC0028; stroke-width: 2.5px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+polyline.scene-outline { stroke-dasharray: 6 4; }
+.scene-cone { stroke: #FF9600; stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.scene-camera { fill: #DC0028; stroke: #fff; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.scene-handle { fill: #fff; stroke: #DC0028; stroke-width: 2px; vector-effect: non-scaling-stroke; cursor: grab; }
+.scene-box { display: grid; gap: 8px; margin-top: 10px; }
+.scene-status { margin: 0 !important; font-size: 13px !important; font-weight: 500 !important; color: var(--warn-text) !important; background: var(--warn-bg); border-radius: 10px; padding: 8px 10px; }
+.scene-status-ok { color: var(--text-2) !important; background: var(--bg); }
+.scene-status-error { color: var(--danger) !important; background: #FDECF1; }
+.scene-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.scene-actions small { font-size: 12px; color: var(--text-2); }
+.pick small.outdated { color: var(--warn-text); }
+
+dialog.scene { width: min(1120px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.scene-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.scene-canvas { display: grid; gap: 10px; min-width: 0; }
+.scene-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.scene-modes { display: flex; gap: 8px; }
+.scene-modes .tab[aria-pressed="true"] { background: var(--brand-dark); border-color: var(--brand-dark); color: #fff; }
+.scene-tool-actions { display: flex; gap: 12px; }
+.scene-help { flex-basis: 100%; margin: 0 !important; font-size: 13px; }
+.scene-plan { position: relative; background: var(--bg); border-radius: 12px; touch-action: none; user-select: none; }
+.scene-plan img { width: 100%; max-height: 62vh; object-fit: contain; display: block; }
+.scene-plan .scene-layer { position: absolute; inset: 0; }
+.scene-plan.is-editable svg { cursor: crosshair; }
+.scene-brief { display: grid; gap: 10px; min-width: 0; }
+.scene-brief h4 { margin: 0; font-size: 16px; }
+.scene-fields { display: grid; gap: 10px; }
+.scene-propose { display: grid; justify-items: start; gap: 6px; }
+.scene-propose-note { margin: 0 !important; font-size: 13px !important; color: var(--text-2); background: var(--bg); border-radius: 10px; padding: 8px 10px; }
+.scene-fields textarea { resize: vertical; min-height: 56px; font-size: 14px !important; }
+.scene-save { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+dialog.scene .dialog-actions { flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .scene-grid { grid-template-columns: 1fr; }
+}

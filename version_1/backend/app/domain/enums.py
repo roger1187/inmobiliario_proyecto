@@ -26,6 +26,13 @@ class RenderStatus(StrEnum):
     FAILED = "failed"
 
 
+class SceneStatus(StrEnum):
+    """Estado de la ficha de un ambiente: borrador o validada por un administrador."""
+
+    DRAFT = "draft"
+    VALIDATED = "validated"
+
+
 class ChatRole(StrEnum):
     """Quién escribe un mensaje del chat de un ambiente."""
 
@@ -53,3 +60,4 @@ class AuditAction(StrEnum):
     AGENCY_UPDATED = "agency_updated"
     LOGO_CHANGED = "logo_changed"
     RENDER_VISIBILITY_CHANGED = "render_visibility_changed"
+    ROOM_SCENE_SAVED = "room_scene_saved"

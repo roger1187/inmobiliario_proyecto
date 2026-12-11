@@ -9,6 +9,7 @@ FRONTEND_FILES = [
     "/js/proyectos.js",
     "/js/illustrations.js",
     "/js/asistente.js",
+    "/js/escenas.js",
     "/js/publicacion.js",
     "/js/clientes.js",
     "/js/graficos.js",

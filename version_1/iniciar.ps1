@@ -11,7 +11,7 @@ if (-not (Test-Path ".venv")) {
 & .\.venv\Scripts\Activate.ps1
 if (-not (Test-Path "dkasa_portal.egg-info")) {
     Write-Host "Instalando dependencias (solo la primera vez)..."
-    pip install -e ".[dev]" --quiet
+    python -m pip install -e ".[dev]" --quiet
     if ($LASTEXITCODE -ne 0) { throw "Falló la instalación de dependencias." }
 }
 
@@ -19,4 +19,4 @@ python -m scripts.setup_local
 if ($LASTEXITCODE -ne 0) { throw "Falló la preparación inicial." }
 
 Write-Host "`nAbre http://localhost:8000 (Ctrl+C para detener)."
-uvicorn app.main:app --port 8000
+python -m uvicorn app.main:app --port 8000

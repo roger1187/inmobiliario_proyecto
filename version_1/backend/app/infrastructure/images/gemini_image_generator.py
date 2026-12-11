@@ -1,5 +1,7 @@
 """Generador de imágenes realistas con Google Gemini (los modelos «Nano Banana»)."""
 
+from collections.abc import Sequence
+
 import httpx2
 from google import genai
 from google.genai import errors, types
@@ -15,7 +17,7 @@ MAX_DETAIL_LENGTH = 160
 
 
 class GeminiImageGenerator:
-    """Envía el prompt y la planta a Gemini y devuelve la imagen que genera."""
+    """Envía el prompt y las imágenes de referencia a Gemini y devuelve la imagen que genera."""
 
     def __init__(self, api_key: str, model_name: str) -> None:
         """Crea el generador.
@@ -29,12 +31,12 @@ class GeminiImageGenerator:
             api_key=api_key, http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS)
         )
 
-    def generate(self, prompt: str, reference_png: bytes) -> GeneratedImage:
+    def generate(self, prompt: str, references: Sequence[bytes]) -> GeneratedImage:
         """Genera la imagen.
 
         Args:
             prompt: descripción de lo que se quiere ver.
-            reference_png: planta de la tipología, en PNG, como referencia.
+            references: imágenes de referencia en PNG, en el orden en que las nombra el prompt.
 
         Returns:
             La imagen generada.
@@ -44,7 +46,7 @@ class GeminiImageGenerator:
         """
         contents: list[types.PartUnionDict] = [
             prompt,
-            types.Part.from_bytes(data=reference_png, mime_type=PNG_MIME),
+            *(types.Part.from_bytes(data=png, mime_type=PNG_MIME) for png in references),
         ]
         try:
             response = self._client.models.generate_content(

@@ -20,6 +20,7 @@ RENDERS_URL_PATH = "media/renders"
 BRAND_URL_PATH = "media/marca"
 DEFAULT_GEMINI_IMAGE_MODEL = "gemini-nano-banana-2.1"
 DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5"
+DEFAULT_ANTHROPIC_BRIEF_MODEL = "claude-opus-5-5"
 SECRET_KEY_PLACEHOLDER = "cambia-esto-por-una-clave-larga-y-aleatoria"
 MIN_SECRET_KEY_LENGTH = 32
 IN_MEMORY_SQLITE = ":memory:"
@@ -68,7 +69,10 @@ class Settings(BaseSettings):
             tal cual en lugar de pedirle a Claude que lo enriquezca.
         anthropic_model: modelo de Claude que interpreta los pedidos del chat (verifícalo en la
             documentación vigente: cambia con frecuencia).
-        anthropic_max_tokens: tope de tokens de la respuesta de Claude.
+        anthropic_max_tokens: tope de tokens de la respuesta de Claude en el chat.
+        anthropic_brief_model: modelo de Claude que lee la planta y propone la ficha de cada
+            ambiente; conviene uno fuerte en razonamiento espacial (verifícalo en la
+            documentación vigente). Sin ``anthropic_api_key``, la ficha se escribe a mano.
         log_level: nivel de logging.
         session_ttl_hours: horas que dura una sesión de agente.
         initial_agent_username: usuario del primer agente (lo usa ``scripts.create_agent``).
@@ -97,6 +101,7 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr = SecretStr("")
     anthropic_model: str = DEFAULT_ANTHROPIC_MODEL
     anthropic_max_tokens: int = 1024
+    anthropic_brief_model: str = DEFAULT_ANTHROPIC_BRIEF_MODEL
     image_cost_per_image_usd: float = 0.05
     image_daily_budget_usd: float = 5.0
     log_level: str = "INFO"
@@ -124,7 +129,9 @@ class Settings(BaseSettings):
             return value
         return f"sqlite:///{(VERSION_DIR / path).resolve().as_posix()}"
 
-    @field_validator("gemini_image_model", "anthropic_model", mode="before")
+    @field_validator(
+        "gemini_image_model", "anthropic_model", "anthropic_brief_model", mode="before"
+    )
     @classmethod
     def _blank_model_means_default(cls, value: object, info: ValidationInfo) -> object:
         """Un nombre de modelo vacío en el ``.env`` equivale a usar el valor por defecto."""

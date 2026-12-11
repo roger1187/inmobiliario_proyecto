@@ -16,6 +16,8 @@ from app.infrastructure.db.user_repository import SqlUserRepository
 from app.infrastructure.security.argon2_hasher import Argon2PasswordHasher
 from app.main import create_app
 from scripts.seed import load_seed_document
+from tests.scenes import prepare_rooms
+from tests.test_typologies_api import CODE, post_typology
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 MOCKUP_DATA_JS = VERSION_DIR.parent / "js" / "data.js"
@@ -127,3 +129,11 @@ def admin_client(agent_client: TestClient, db_session: Session) -> TestClient:
         )
     assert agent_client.post("/api/v1/auth/login", json=CREDENTIALS).status_code == 200
     return agent_client
+
+
+@pytest.fixture
+def prepared_client(admin_client: TestClient) -> TestClient:
+    """Administrador con la tipología demo creada y sus ambientes preparados (con imágenes)."""
+    assert post_typology(admin_client).status_code == 201
+    prepare_rooms(admin_client, CODE)
+    return admin_client

@@ -8,7 +8,9 @@ from PIL import Image
 from app.config import PLANS_URL_PATH, RENDERS_URL_PATH
 from app.domain.catalog import Plan
 from app.domain.errors import ImageGenerationError
-from app.domain.renders import GeneratedImage
+from app.domain.renders import GeneratedImage, PlanReferences
+from app.domain.scenes import RoomScene
+from app.infrastructure.images.plan_annotator import annotate_plan
 
 EXTENSION_BY_MIME = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
 PNG_FORMAT = "PNG"
@@ -29,24 +31,23 @@ class FileRenderFiles:
         self._renders_dir = renders_dir
         self._frontend_dir = frontend_dir
 
-    def read_plan(self, plan: Plan) -> bytes:
-        """Lee la planta de una tipología, ya recortada, como PNG.
+    def plan_references(self, plan: Plan, scene: RoomScene) -> PlanReferences:
+        """Dibuja sobre la planta el contorno del ambiente y la cámara de su escena.
 
         Args:
             plan: planta con su imagen y su recorte.
+            scene: escena del ambiente (contorno y cámara normalizados sobre el recorte).
 
         Returns:
-            Los bytes del PNG.
+            La planta marcada y la ampliación con la cámara, en PNG.
 
         Raises:
-            OSError: si no se puede leer la imagen.
+            OSError: si no se puede leer la imagen de la planta.
         """
         x, y, width, height = plan.crop
         with Image.open(self._resolve(plan.image_path)) as image:
             cropped = image.convert("RGB").crop((x, y, x + width, y + height))
-        buffer = io.BytesIO()
-        cropped.save(buffer, format=PNG_FORMAT)
-        return buffer.getvalue()
+        return annotate_plan(cropped, scene)
 
     def read_render(self, image_path: str) -> bytes:
         """Lee una imagen realista ya generada, como PNG, para usarla de referencia.

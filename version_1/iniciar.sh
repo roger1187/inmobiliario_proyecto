@@ -12,11 +12,11 @@ fi
 source .venv/bin/activate 2>/dev/null || source .venv/Scripts/activate
 if [ ! -d dkasa_portal.egg-info ]; then
   echo "Instalando dependencias (solo la primera vez)..."
-  pip install -e ".[dev]" --quiet
+  python -m pip install -e ".[dev]" --quiet
 fi
 
 python -m scripts.setup_local
 
 echo
 echo "Abre http://localhost:8000 (Ctrl+C para detener)."
-exec uvicorn app.main:app --port 8000
+exec python -m uvicorn app.main:app --port 8000

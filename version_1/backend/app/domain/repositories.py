@@ -1,6 +1,6 @@
 """Interfaces de los repositorios que necesitan los servicios."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Protocol
 
@@ -8,7 +8,8 @@ from app.domain.administration import AgencyUpdate, ProjectUpdate
 from app.domain.catalog import Agency, Catalog, Plan, Project, Typology
 from app.domain.chat import ChatMessage, ChatRender, DraftJob, Interpretation, RoomContext
 from app.domain.enums import RoleCode
-from app.domain.renders import GeneratedImage, RenderJob
+from app.domain.renders import GeneratedImage, PlanReferences, RenderJob
+from app.domain.scenes import RoomBrief, RoomScene, SceneRoom
 from app.domain.users import ActiveSession, AuditEntry, Credentials, NewUser, User
 
 
@@ -71,10 +72,11 @@ class RenderRepository(Protocol):
     """Almacenamiento de las imágenes realistas de los ambientes."""
 
     def queue_missing(self, typology_code: str | None, name: str) -> list[int]:
-        """Deja pendiente el render de cada ambiente visualizable que aún no tiene uno listo.
+        """Deja pendiente el render de cada ambiente preparado que aún no tiene uno listo.
 
-        Crea el render de los ambientes sin ninguno y vuelve a poner como pendientes los que
-        fallaron. No toca los listos ni los que ya están pendientes.
+        Solo considera los ambientes visualizables con la escena validada. Crea el render de
+        los que no tienen ninguno y vuelve a poner como pendientes los que fallaron. No toca
+        los listos ni los que ya están pendientes.
 
         Args:
             typology_code: tipología a revisar; ``None`` revisa todas.
@@ -82,6 +84,25 @@ class RenderRepository(Protocol):
 
         Returns:
             Los identificadores de los renders que quedaron pendientes por esta llamada.
+        """
+        ...
+
+    def queue_base(self, room_id: int, name: str) -> int:
+        """Deja pendiente la imagen referencial de un ambiente, la tenga o no.
+
+        Si el ambiente no tiene opciones, crea la referencial. Si ya la tiene (su primera
+        opción), la vuelve a poner como pendiente y marca las demás opciones como basadas en
+        la versión anterior.
+
+        Args:
+            room_id: identificador del ambiente.
+            name: nombre de la opción si hay que crearla (por ejemplo, «Referencial»).
+
+        Returns:
+            El identificador del render que quedó pendiente.
+
+        Raises:
+            RenderRequestInProgress: si la referencial ya se está generando.
         """
         ...
 
@@ -140,16 +161,17 @@ class RenderRepository(Protocol):
 
 
 class ImageGenerator(Protocol):
-    """Genera una imagen realista a partir de un texto y una imagen de referencia."""
+    """Genera una imagen realista a partir de un texto y de imágenes de referencia."""
 
     model_name: str
 
-    def generate(self, prompt: str, reference_png: bytes) -> GeneratedImage:
+    def generate(self, prompt: str, references: Sequence[bytes]) -> GeneratedImage:
         """Genera la imagen.
 
         Args:
             prompt: descripción de lo que se quiere ver.
-            reference_png: imagen de referencia (la planta de la tipología) en PNG.
+            references: imágenes de referencia en PNG, en el orden en que las nombra el
+                prompt (por ejemplo, la planta marcada y la ampliación con la cámara).
 
         Returns:
             La imagen generada.
@@ -163,17 +185,18 @@ class ImageGenerator(Protocol):
 class RenderFiles(Protocol):
     """Lectura de las plantas y escritura de las imágenes generadas."""
 
-    def read_plan(self, plan: Plan) -> bytes:
-        """Lee la planta de una tipología, ya recortada, como PNG.
+    def plan_references(self, plan: Plan, scene: RoomScene) -> PlanReferences:
+        """Dibuja sobre la planta el contorno del ambiente y la cámara de su escena.
 
         Args:
             plan: planta con su imagen y su recorte.
+            scene: escena del ambiente (contorno y cámara normalizados sobre el recorte).
 
         Returns:
-            Los bytes del PNG.
+            La planta marcada y la ampliación con la cámara, en PNG.
 
         Raises:
-            OSError: si no se puede leer la imagen.
+            OSError: si no se puede leer la imagen de la planta.
         """
         ...
 
@@ -586,5 +609,62 @@ class RenderVisibilityRepository(Protocol):
 
         Raises:
             RenderNotFound: si alguna imagen no es una opción lista de esa tipología.
+        """
+        ...
+
+
+class RoomSceneRepository(Protocol):
+    """Almacena la escena (contorno, cámara y ficha) de cada ambiente."""
+
+    def find_room(self, typology_code: str, room_code: str) -> SceneRoom | None:
+        """Busca un ambiente visualizable.
+
+        Args:
+            typology_code: código de la tipología.
+            room_code: código del ambiente.
+
+        Returns:
+            El ambiente con su planta, o ``None`` si no existe o no tiene tipo.
+        """
+        ...
+
+    def list_for_typology(self, typology_code: str) -> dict[str, RoomScene]:
+        """Devuelve las escenas de los ambientes de una tipología.
+
+        Args:
+            typology_code: código de la tipología.
+
+        Returns:
+            La escena de cada ambiente que la tiene, por código de ambiente.
+        """
+        ...
+
+    def save(self, room_id: int, scene: RoomScene, validated_by: int | None) -> None:
+        """Crea o reemplaza la escena de un ambiente.
+
+        Args:
+            room_id: identificador del ambiente.
+            scene: escena nueva.
+            validated_by: usuario que la validó; ``None`` si queda como borrador.
+        """
+        ...
+
+
+class BriefProposer(Protocol):
+    """Propone la ficha de un ambiente a partir de su planta marcada (lo hace Claude)."""
+
+    def propose(self, prompt: str, images: Sequence[bytes]) -> RoomBrief:
+        """Pide la ficha del ambiente.
+
+        Args:
+            prompt: instrucciones con los datos del ambiente y la dirección de la cámara.
+            images: imágenes PNG de la planta marcada, en el orden que describe el prompt.
+
+        Returns:
+            La ficha propuesta.
+
+        Raises:
+            BriefProposalUnavailable: si no hay clave de Anthropic configurada.
+            BriefProposalFailed: si Claude falla o no devuelve una ficha utilizable.
         """
         ...

@@ -4,6 +4,31 @@ Guía paso a paso para dejar `version_1/` (backend FastAPI + SQLite + frontend e
 
 > **Qué es esto:** un entorno de desarrollo o de demostración en una sola máquina. No es una guía de producción (no cubre HTTPS, servicio permanente, respaldos ni PostgreSQL).
 
+## Inicio rápido (un solo comando)
+
+El repositorio trae una **instantánea de demostración** (`version_1/demo/`: el catálogo de Magna, sus imágenes y opciones de diseño, sin datos de personas). Con Python 3.12+ y Git instalados:
+
+```powershell
+git clone -b dev_roger https://github.com/roger1187/inmobiliario_proyecto.git
+cd inmobiliario_proyecto\version_1
+.\iniciar.ps1          # en macOS o Linux: ./iniciar.sh
+```
+
+La primera vez tarda unos minutos (instala las dependencias). El script, que se puede repetir sin problema:
+1. crea el entorno de Python e instala las dependencias;
+2. crea el `.env` con una clave secreta propia y `IMAGE_PROVIDER=fake` (no pide claves de Google ni de Anthropic);
+3. restaura la base y las imágenes de `demo/`;
+4. crea los usuarios `rcaceres` (administrador) y `arubio` con **claves aleatorias**, que muestra en pantalla y guarda en `version_1\data\credenciales-demo.txt`;
+5. arranca el servidor en <http://localhost:8000>.
+
+Para generar imágenes nuevas con IA, agrega `GEMINI_API_KEY` (y `ANTHROPIC_API_KEY` para los nombres) en `version_1\.env`, cambia `IMAGE_PROVIDER=gemini` y reinicia. Las claves nunca se suben a git.
+
+**Qué NO viene en el repositorio, a propósito:** el `.env` y las claves, los usuarios y sus claves, las sesiones, la bitácora, los chats del asistente y los clientes (estos viven en el navegador). Por eso el clon crea sus propios usuarios.
+
+**Actualizar la instantánea** (cuando cambie el catálogo o las imágenes que quieres compartir): con el entorno activo, `python -m scripts.export_demo` desde `version_1\backend`, y sube `version_1/demo/`.
+
+Si prefieres hacerlo paso a paso, o con tus propios datos, sigue las secciones siguientes.
+
 ## 1. Requisitos
 
 | Programa | Versión | Para qué |
@@ -16,7 +41,7 @@ Verifica en una terminal: `python --version` y `git --version`.
 
 Claves externas (opcionales, ver el paso 4):
 - **Google Gemini** (`GEMINI_API_KEY`): genera las imágenes realistas. <https://aistudio.google.com/apikey>
-- **Anthropic** (`ANTHROPIC_API_KEY`): Claude interpreta los pedidos y propone el nombre de cada opción.
+- **Anthropic** (`ANTHROPIC_API_KEY`): Claude interpreta los pedidos, propone el nombre de cada opción y propone la ficha de cada ambiente leyendo el plano. La clave se crea en <https://platform.claude.com> (Settings → API Keys); la API es prepago, así que hay que cargar créditos en Billing.
 
 ## 2. Descargar el código
 
@@ -57,11 +82,11 @@ Edita `.env` y cambia como mínimo:
 | `CORS_ORIGINS` | La misma dirección |
 | `INITIAL_AGENT_USERNAME` / `INITIAL_AGENT_PASSWORD` | Usuario y clave del primer agente (clave de **12 caracteres o más**). Si los dejas vacíos, el script los pide |
 | `GEMINI_API_KEY` | Tu clave de Gemini. Sin ella, las imágenes quedan como «fallidas» con un aviso |
-| `ANTHROPIC_API_KEY` | Tu clave de Claude. Sin ella, los nombres de las opciones salen de las primeras 5 palabras del pedido |
+| `ANTHROPIC_API_KEY` | Tu clave de Claude. Sin ella, los nombres de las opciones salen de las primeras 5 palabras del pedido y la ficha de cada ambiente se escribe a mano |
 
 Para probar **sin claves y sin costo**, usa `IMAGE_PROVIDER=fake`: genera imágenes de relleno.
 
-Los nombres de modelo (`GEMINI_IMAGE_MODEL`, `ANTHROPIC_MODEL`) cambian con frecuencia. Confírmalos en la documentación oficial antes de usarlos y no los copies de memoria.
+Los nombres de modelo (`GEMINI_IMAGE_MODEL`, `ANTHROPIC_MODEL`, `ANTHROPIC_BRIEF_MODEL`) cambian con frecuencia. Confírmalos en la documentación oficial antes de usarlos y no los copies de memoria.
 
 ## 5. Crear la base de datos y los datos iniciales
 
@@ -81,13 +106,15 @@ python -m scripts.grant_role NOMBRE_DE_USUARIO admin    # da el rol de administr
 
 ## 6. Generar las imágenes de los ambientes
 
-La base nueva no trae imágenes. Con la clave de Gemini (o `IMAGE_PROVIDER=fake`) en el `.env`:
+La base nueva no trae imágenes. Con la clave de Gemini (o `IMAGE_PROVIDER=fake`) en el `.env`, entra como administrador a **Visualizar** y, en cada ambiente, pulsa «Preparar ambiente» junto al plano: marca su contorno y la cámara, completa la ficha (o pulsa «Proponer ficha con Claude» y revísala) y pulsa «Validar y generar imagen». La imagen se genera en segundo plano.
+
+Para reintentar las imágenes que fallaron de los ambientes ya preparados:
 
 ```powershell
 python -m scripts.generate_renders
 ```
 
-Crea el render referencial de cada ambiente y reintenta los que fallaron. Tiene un tope diario de gasto (`IMAGE_DAILY_BUDGET_USD`, 5 por defecto): si lo alcanzas, el resto queda pendiente hasta el día siguiente o hasta que lo subas.
+Hay un tope diario de gasto (`IMAGE_DAILY_BUDGET_USD`, 5 por defecto): si lo alcanzas, el resto queda pendiente hasta el día siguiente o hasta que lo subas.
 
 ## 7. Arrancar el servidor
 

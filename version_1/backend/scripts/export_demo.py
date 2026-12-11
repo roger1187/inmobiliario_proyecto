@@ -92,6 +92,7 @@ def _sanitize(connection: sqlite3.Connection) -> None:
     for table in TABLES_TO_EMPTY:
         connection.execute(f"DELETE FROM {table}")
     connection.execute("DELETE FROM room_renders WHERE in_options = 0 OR status != 'ready'")
+    connection.execute("UPDATE room_scenes SET validated_by = NULL")  # los usuarios se vacían
     for _, sql in triggers:
         connection.execute(sql)
     if connection.execute("PRAGMA foreign_key_check").fetchall():
