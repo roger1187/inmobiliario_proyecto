@@ -27,7 +27,7 @@ Abre <http://localhost:8000> (el portal) o <http://localhost:8000/docs> (documen
 .\scripts\check.ps1       # ruff format, ruff check, mypy y pytest (en bash: make check)
 ```
 
-Para que se ejecuten solas al hacer commit: `pre-commit install` (desde la raíz del repositorio, con el entorno virtual activo).
+Para que se ejecuten solas al hacer commit: `pre-commit install` (una vez, desde la raíz del repositorio y con el entorno virtual activo). Después no hace falta activarlo: los ganchos usan siempre el Python de `.venv` mediante `scripts/venv_run.py`.
 
 ## Estructura
 
