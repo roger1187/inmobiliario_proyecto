@@ -8,7 +8,13 @@ from app.domain.administration import AgencyUpdate, ProjectUpdate
 from app.domain.catalog import Agency, Catalog, Plan, Project, Typology
 from app.domain.chat import ChatMessage, ChatRender, DraftJob, Interpretation, RoomContext
 from app.domain.enums import RoleCode
-from app.domain.renders import GeneratedImage, PlanReferences, RenderJob
+from app.domain.renders import (
+    GeneratedImage,
+    PlanReferences,
+    RenderJob,
+    RenderReview,
+    ReviewSummary,
+)
 from app.domain.scenes import RoomBrief, RoomScene, SceneRoom
 from app.domain.users import ActiveSession, AuditEntry, Credentials, NewUser, User
 
@@ -128,7 +134,16 @@ class RenderRepository(Protocol):
         """
         ...
 
-    def mark_ready(self, render_id: int, image_path: str, prompt: str, model: str) -> None:
+    def mark_ready(
+        self,
+        render_id: int,
+        image_path: str,
+        prompt: str,
+        model: str,
+        *,
+        review: RenderReview | None = None,
+        attempts: int = 1,
+    ) -> None:
         """Marca un render como listo y guarda con qué prompt y modelo se generó.
 
         Args:
@@ -136,6 +151,19 @@ class RenderRepository(Protocol):
             image_path: ruta pública de la imagen guardada.
             prompt: texto enviado al generador.
             model: nombre del modelo que generó la imagen.
+            review: revisión de la imagen guardada; ``None`` si no se revisó.
+            attempts: cuántas imágenes se generaron para elegir la guardada.
+        """
+        ...
+
+    def base_reviews(self, typology_code: str) -> dict[str, ReviewSummary]:
+        """Devuelve la revisión de la imagen referencial lista de cada ambiente.
+
+        Args:
+            typology_code: código de la tipología.
+
+        Returns:
+            La revisión por código de ambiente; los ambientes sin revisión no aparecen.
         """
         ...
 
@@ -148,8 +176,10 @@ class RenderRepository(Protocol):
         """
         ...
 
-    def count_ready_since(self, since: datetime) -> int:
-        """Cuenta los renders que quedaron listos desde un momento (para el tope diario).
+    def count_images_since(self, since: datetime) -> int:
+        """Cuenta las imágenes generadas desde un momento (para el tope diario).
+
+        Incluye los intentos descartados por la revisión de los renders listos.
 
         Args:
             since: inicio del período (UTC).
@@ -178,6 +208,28 @@ class ImageGenerator(Protocol):
 
         Raises:
             ImageGenerationError: si el proveedor falla o no devuelve una imagen.
+        """
+        ...
+
+
+class RenderReviewer(Protocol):
+    """Revisa una imagen generada contra el plano y la ficha del ambiente."""
+
+    def review(
+        self, prompt: str, references: PlanReferences, image: GeneratedImage
+    ) -> RenderReview:
+        """Revisa la imagen.
+
+        Args:
+            prompt: instrucciones con los datos del ambiente, su ficha y su orientación.
+            references: planta marcada y ampliación con la cámara.
+            image: imagen generada que se revisa.
+
+        Returns:
+            La revisión, con su puntaje y las contradicciones encontradas.
+
+        Raises:
+            RenderReviewFailed: si Claude falla, declina el pedido o no devuelve una revisión.
         """
         ...
 

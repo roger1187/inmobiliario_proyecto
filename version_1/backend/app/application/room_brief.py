@@ -42,3 +42,15 @@ def forbidden_text(brief: RoomBrief | None) -> str:
     """
     value = brief.forbidden.strip() if brief else ""
     return f"- {value}" if value else ""
+
+
+def meters(value: float) -> str:
+    """Formatea una medida para los prompts, con coma decimal.
+
+    Args:
+        value: medida en metros (o metros cuadrados).
+
+    Returns:
+        La medida sin ceros sobrantes, por ejemplo ``3,4`` para ``3.4``.
+    """
+    return f"{value:g}".replace(".", ",")

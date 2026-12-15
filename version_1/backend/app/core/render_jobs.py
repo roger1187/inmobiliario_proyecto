@@ -13,7 +13,8 @@ from app.application.image_budget import ImageBudget
 from app.application.render_service import RenderService
 from app.application.room_chat_service import RoomChatService
 from app.config import FRONTEND_DIR, ImageProvider, Settings
-from app.domain.repositories import ImageGenerator, RequestInterpreter
+from app.domain.repositories import ImageGenerator, RenderReviewer, RequestInterpreter
+from app.infrastructure.ai.claude_render_reviewer import ClaudeRenderReviewer
 from app.infrastructure.ai.claude_request_interpreter import ClaudeRequestInterpreter
 from app.infrastructure.ai.plain_request_interpreter import PlainRequestInterpreter
 from app.infrastructure.db.audit_log_repository import SqlAuditLogRepository
@@ -45,6 +46,22 @@ def build_image_generator(settings: Settings) -> ImageGenerator:
     return GeminiImageGenerator(api_key, settings.gemini_image_model)
 
 
+def build_render_reviewer(settings: Settings) -> RenderReviewer | None:
+    """Elige quién revisa las imágenes referenciales.
+
+    Args:
+        settings: ajustes de la aplicación.
+
+    Returns:
+        Claude, si ``CLAUDE_REVIEW_ENABLED`` está activo y hay ``ANTHROPIC_API_KEY``; si no,
+        ``None`` (las imágenes se guardan sin revisión).
+    """
+    api_key = settings.anthropic_api_key.get_secret_value()
+    if not settings.claude_review_enabled or not api_key:
+        return None
+    return ClaudeRenderReviewer(api_key, settings.anthropic_review_model)
+
+
 def build_render_service(session: Session, settings: Settings) -> RenderService:
     """Arma el servicio de renders con sus implementaciones concretas.
 
@@ -61,6 +78,8 @@ def build_render_service(session: Session, settings: Settings) -> RenderService:
         build_image_generator(settings),
         FileRenderFiles(settings.plans_dir, settings.renders_dir, FRONTEND_DIR),
         _budget(renders, settings),
+        build_render_reviewer(settings),
+        settings.claude_review_max_attempts,
     )
 
 

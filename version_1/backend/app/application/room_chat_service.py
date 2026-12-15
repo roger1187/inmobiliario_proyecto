@@ -15,7 +15,7 @@ from pathlib import Path
 from app.application.audit_log_service import AuditLogService
 from app.application.image_budget import BUDGET_MESSAGE, ImageBudget
 from app.application.render_naming import unique_name
-from app.application.room_brief import brief_text, forbidden_text
+from app.application.room_brief import brief_text, forbidden_text, meters
 from app.domain.chat import ChatMessage, ChatRender, DraftJob, Interpretation
 from app.domain.enums import AuditAction, RenderStatus
 from app.domain.errors import (
@@ -227,15 +227,10 @@ def _build_prompt(job: DraftJob, interpretation: Interpretation) -> str:
     return PROMPT_FILE.read_text(encoding="utf-8").format(
         typology_name=context.typology_name,
         room_name=context.room_name,
-        width=_meters(context.width),
-        length=_meters(context.length),
-        area=_meters(context.area),
+        width=meters(context.width),
+        length=meters(context.length),
+        area=meters(context.area),
         instructions=interpretation.instructions,
         brief=brief_text(context.brief),
         forbidden=forbidden_text(context.brief),
     )
-
-
-def _meters(value: float) -> str:
-    """Formatea una medida con coma decimal (``3.4`` → ``3,4``)."""
-    return f"{value:g}".replace(".", ",")

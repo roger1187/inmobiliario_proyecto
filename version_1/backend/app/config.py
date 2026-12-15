@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import SecretStr, ValidationInfo, field_validator, model_validator
+from pydantic import Field, SecretStr, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -21,6 +21,9 @@ BRAND_URL_PATH = "media/marca"
 DEFAULT_GEMINI_IMAGE_MODEL = "gemini-nano-banana-2.1"
 DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5"
 DEFAULT_ANTHROPIC_BRIEF_MODEL = "claude-opus-5-5"
+DEFAULT_ANTHROPIC_REVIEW_MODEL = "claude-opus-5-5"
+DEFAULT_REVIEW_MAX_ATTEMPTS = 2
+MAX_REVIEW_ATTEMPTS = 4  # cada intento es una imagen más que se paga
 SECRET_KEY_PLACEHOLDER = "cambia-esto-por-una-clave-larga-y-aleatoria"
 MIN_SECRET_KEY_LENGTH = 32
 IN_MEMORY_SQLITE = ":memory:"
@@ -73,6 +76,12 @@ class Settings(BaseSettings):
         anthropic_brief_model: modelo de Claude que lee la planta y propone la ficha de cada
             ambiente; conviene uno fuerte en razonamiento espacial (verifícalo en la
             documentación vigente). Sin ``anthropic_api_key``, la ficha se escribe a mano.
+        claude_review_enabled: si Claude revisa cada imagen referencial contra el plano y la
+            ficha (necesita ``anthropic_api_key``; sin clave, las imágenes no se revisan).
+        anthropic_review_model: modelo de Claude que revisa las imágenes (verifícalo en la
+            documentación vigente).
+        claude_review_max_attempts: cuántas imágenes se pueden generar por ambiente cuando la
+            revisión encuentra contradicciones (1 = solo revisar; se guarda la mejor).
         log_level: nivel de logging.
         session_ttl_hours: horas que dura una sesión de agente.
         initial_agent_username: usuario del primer agente (lo usa ``scripts.create_agent``).
@@ -102,6 +111,11 @@ class Settings(BaseSettings):
     anthropic_model: str = DEFAULT_ANTHROPIC_MODEL
     anthropic_max_tokens: int = 1024
     anthropic_brief_model: str = DEFAULT_ANTHROPIC_BRIEF_MODEL
+    claude_review_enabled: bool = False
+    anthropic_review_model: str = DEFAULT_ANTHROPIC_REVIEW_MODEL
+    claude_review_max_attempts: int = Field(
+        default=DEFAULT_REVIEW_MAX_ATTEMPTS, ge=1, le=MAX_REVIEW_ATTEMPTS
+    )
     image_cost_per_image_usd: float = 0.05
     image_daily_budget_usd: float = 5.0
     log_level: str = "INFO"
@@ -130,7 +144,11 @@ class Settings(BaseSettings):
         return f"sqlite:///{(VERSION_DIR / path).resolve().as_posix()}"
 
     @field_validator(
-        "gemini_image_model", "anthropic_model", "anthropic_brief_model", mode="before"
+        "gemini_image_model",
+        "anthropic_model",
+        "anthropic_brief_model",
+        "anthropic_review_model",
+        mode="before",
     )
     @classmethod
     def _blank_model_means_default(cls, value: object, info: ValidationInfo) -> object:

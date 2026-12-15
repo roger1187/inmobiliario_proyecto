@@ -3,6 +3,7 @@
 La escena es el contorno del ambiente y la posición de la cámara sobre su planta, más la ficha
 que describe lo que se ve. Claude puede proponer la ficha a partir de la planta marcada. Al
 validar la escena se pide la imagen referencial del ambiente (o se regenera, si ya tenía una).
+Junto a cada escena se puede consultar la revisión de Claude de esa imagen.
 """
 
 from dataclasses import asdict
@@ -13,7 +14,7 @@ from app.application.brief_proposal import proposal_prompt
 from app.domain.catalog import Plan
 from app.domain.enums import AuditAction, SceneStatus
 from app.domain.errors import InvalidSceneInput, NotAuthorized, RoomNotFound
-from app.domain.renders import PlanReferences
+from app.domain.renders import PlanReferences, ReviewSummary
 from app.domain.repositories import BriefProposer, RoomSceneRepository
 from app.domain.scenes import Camera, Point, RoomBrief, RoomScene, SceneRoom
 from app.domain.users import User
@@ -33,8 +34,8 @@ AUDIT_ENTITY = "room"
 EMPTY_BRIEF = RoomBrief("", "", "", "", "", "")
 
 
-class BaseRenderQueue(Protocol):
-    """Deja pendiente la imagen referencial de un ambiente."""
+class BaseRenders(Protocol):
+    """Imagen referencial de los ambientes: se deja pendiente y se consulta su revisión."""
 
     def queue_base(self, room_id: int) -> int:
         """Deja pendiente la referencial para crearla o regenerarla.
@@ -44,6 +45,17 @@ class BaseRenderQueue(Protocol):
 
         Returns:
             El identificador del render pendiente.
+        """
+        ...
+
+    def base_reviews(self, typology_code: str) -> dict[str, ReviewSummary]:
+        """Devuelve la revisión de la referencial de cada ambiente de una tipología.
+
+        Args:
+            typology_code: código de la tipología.
+
+        Returns:
+            La revisión por código de ambiente; los ambientes sin revisión no aparecen.
         """
         ...
 
@@ -70,7 +82,7 @@ class RoomSceneService:
     def __init__(
         self,
         scenes: RoomSceneRepository,
-        renders: BaseRenderQueue,
+        renders: BaseRenders,
         audit: AuditLogService,
         plans: PlanMarker,
         proposer: BriefProposer,
@@ -79,7 +91,7 @@ class RoomSceneService:
 
         Args:
             scenes: almacenamiento de las escenas.
-            renders: cola de la imagen referencial.
+            renders: imagen referencial de los ambientes (cola y revisiones).
             audit: bitácora de cambios.
             plans: dibuja la escena sobre la planta.
             proposer: propone la ficha a partir de la planta marcada.
@@ -100,6 +112,17 @@ class RoomSceneService:
             La escena de cada ambiente que la tiene, por código de ambiente.
         """
         return self._scenes.list_for_typology(typology_code)
+
+    def reviews_for_typology(self, typology_code: str) -> dict[str, ReviewSummary]:
+        """Devuelve la revisión de Claude de la imagen referencial de cada ambiente.
+
+        Args:
+            typology_code: código de la tipología.
+
+        Returns:
+            La revisión por código de ambiente; los ambientes sin revisión no aparecen.
+        """
+        return self._renders.base_reviews(typology_code)
 
     def save(
         self,

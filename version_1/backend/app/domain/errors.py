@@ -88,6 +88,16 @@ class BriefProposalFailed(DomainError):
         )
 
 
+class RenderReviewFailed(DomainError):
+    """Claude no pudo revisar una imagen generada (la imagen se conserva sin revisión)."""
+
+    code = "render_review_failed"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("Claude no pudo revisar la imagen generada.")
+
+
 class RoomNotFound(DomainError):
     """El ambiente no existe o no se puede visualizar (no tiene tipo)."""
 

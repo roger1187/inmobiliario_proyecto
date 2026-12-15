@@ -6,6 +6,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 from app.application.room_scene_service import MAX_BRIEF_FIELD_LENGTH, MAX_OUTLINE_POINTS
+from app.domain.renders import ReviewSummary
 from app.domain.scenes import Camera, Point, RoomBrief, RoomScene
 
 BODY_SLACK = 4  # tope de tamaño del cuerpo; los mensajes claros los da el servicio
@@ -89,6 +90,14 @@ class BriefProposalSchema(BaseModel):
         return cls(brief=BriefSchema(**asdict(brief)))
 
 
+class ReviewSchema(BaseModel):
+    """Revisión de Claude de la imagen referencial del ambiente."""
+
+    score: int
+    issues: list[str]
+    attempts: int
+
+
 class SceneSchema(BaseModel):
     """Escena guardada de un ambiente."""
 
@@ -97,13 +106,15 @@ class SceneSchema(BaseModel):
     brief: BriefSchema
     status: str
     validated_at: datetime | None = None
+    review: ReviewSchema | None = None  # solo si la imagen referencial lista fue revisada
 
     @classmethod
-    def from_domain(cls, scene: RoomScene) -> "SceneSchema":
+    def from_domain(cls, scene: RoomScene, review: ReviewSummary | None = None) -> "SceneSchema":
         """Convierte una escena del dominio a su forma de salida.
 
         Args:
             scene: escena del ambiente.
+            review: revisión de su imagen referencial; ``None`` si no tiene.
 
         Returns:
             La escena lista para serializarse.
@@ -115,6 +126,11 @@ class SceneSchema(BaseModel):
             brief=BriefSchema(**asdict(scene.brief)),
             status=scene.status.value,
             validated_at=scene.validated_at,
+            review=ReviewSchema(
+                score=review.score, issues=list(review.issues), attempts=review.attempts
+            )
+            if review
+            else None,
         )
 
 

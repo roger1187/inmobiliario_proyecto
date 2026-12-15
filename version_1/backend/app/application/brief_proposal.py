@@ -40,19 +40,34 @@ def proposal_prompt(room: SceneRoom, camera: Camera, max_length: int) -> str:
     Raises:
         OSError: si no se puede leer la plantilla del prompt.
     """
-    angle = camera.angle
     return PROMPT_FILE.read_text(encoding="utf-8").format(
         typology_name=room.typology_name,
         room_name=room.room_name,
         width=room.width,
         length=room.length,
         area=room.area,
-        front=plan_direction(angle),
-        left=plan_direction(angle - QUARTER_TURN_DEG),
-        right=plan_direction(angle + QUARTER_TURN_DEG),
-        behind=plan_direction(angle + HALF_TURN_DEG),
         max_length=max_length,
+        **camera_orientation(camera),
     )
+
+
+def camera_orientation(camera: Camera) -> dict[str, str]:
+    """Nombra qué dirección del plano queda al frente, a cada lado y detrás de la cámara.
+
+    Args:
+        camera: cámara marcada sobre la planta.
+
+    Returns:
+        Los marcadores ``front``, ``left``, ``right`` y ``behind`` de los prompts; ``left`` y
+        ``right`` son los lados izquierdo y derecho de la foto.
+    """
+    angle = camera.angle
+    return {
+        "front": plan_direction(angle),
+        "left": plan_direction(angle - QUARTER_TURN_DEG),
+        "right": plan_direction(angle + QUARTER_TURN_DEG),
+        "behind": plan_direction(angle + HALF_TURN_DEG),
+    }
 
 
 def plan_direction(angle: float) -> str:

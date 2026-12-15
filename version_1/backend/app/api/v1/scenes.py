@@ -41,11 +41,16 @@ def list_scenes(
         _session: sesión vigente del agente (solo se exige).
 
     Returns:
-        La escena de cada ambiente que la tiene, por código de ambiente.
+        La escena de cada ambiente que la tiene, por código de ambiente, con la revisión de
+        Claude de su imagen referencial si la tiene.
     """
     scenes = service.list_for_typology(typology_code)
+    reviews = service.reviews_for_typology(typology_code)
     return ScenesSchema(
-        scenes={code: SceneSchema.from_domain(scene) for code, scene in scenes.items()}
+        scenes={
+            code: SceneSchema.from_domain(scene, reviews.get(code))
+            for code, scene in scenes.items()
+        }
     )
 
 

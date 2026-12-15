@@ -1,0 +1,7 @@
+{prompt}
+
+CORRECCIÓN OBLIGATORIA. Un intento anterior de esta foto no respetó el plano en esto:
+{issues}
+
+Corrígelo así (tiene prioridad sobre el estilo):
+{correction}

@@ -62,3 +62,38 @@ class PlanReferences:
 
     marked_plan: bytes
     camera_view: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class RenderReview:
+    """Revisión de una imagen generada contra el plano y la ficha del ambiente.
+
+    Attributes:
+        score: fidelidad al plano y a la ficha, de 0 a 100.
+        issues: contradicciones con el plano o la ficha, en español; vacío si no hay.
+        correction: instrucciones para corregirlas en un nuevo intento; vacío si no hay.
+    """
+
+    score: int
+    issues: tuple[str, ...]
+    correction: str
+
+    @property
+    def approved(self) -> bool:
+        """Indica si la imagen no contradice el plano ni la ficha."""
+        return not self.issues
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewSummary:
+    """Lo que se guarda de la revisión de la imagen referencial de un ambiente.
+
+    Attributes:
+        score: fidelidad de la imagen elegida, de 0 a 100.
+        issues: contradicciones que quedaron en la imagen elegida; vacío si no hay.
+        attempts: cuántas imágenes se generaron para elegir la mejor.
+    """
+
+    score: int
+    issues: tuple[str, ...]
+    attempts: int

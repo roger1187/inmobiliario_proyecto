@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.domain.enums import RenderStatus, SceneStatus
 from app.domain.errors import RenderRequestInProgress
-from app.domain.renders import RenderJob
+from app.domain.renders import RenderJob, RenderReview, ReviewSummary
 from app.infrastructure.db.models import (
     RENDER_ERROR_LENGTH,
     RenderModel,
@@ -138,7 +138,16 @@ class SqlRenderRepository:
             status=RenderStatus(render.status),
         )
 
-    def mark_ready(self, render_id: int, image_path: str, prompt: str, model: str) -> None:
+    def mark_ready(
+        self,
+        render_id: int,
+        image_path: str,
+        prompt: str,
+        model: str,
+        *,
+        review: RenderReview | None = None,
+        attempts: int = 1,
+    ) -> None:
         """Marca un render como listo y guarda con qué prompt y modelo se generó.
 
         Args:
@@ -146,6 +155,8 @@ class SqlRenderRepository:
             image_path: ruta pública de la imagen guardada.
             prompt: texto enviado al generador.
             model: nombre del modelo que generó la imagen.
+            review: revisión de la imagen guardada; ``None`` si no se revisó.
+            attempts: cuántas imágenes se generaron para elegir la guardada.
         """
         render = self._session.get_one(RenderModel, render_id)
         render.status = RenderStatus.READY.value
@@ -153,6 +164,30 @@ class SqlRenderRepository:
         render.prompt = prompt
         render.model = model
         render.error = None
+        render.review_score = review.score if review else None
+        render.review_issues = list(review.issues) if review else None
+        render.image_attempts = attempts
+
+    def base_reviews(self, typology_code: str) -> dict[str, ReviewSummary]:
+        """Devuelve la revisión de la imagen referencial lista de cada ambiente.
+
+        Args:
+            typology_code: código de la tipología.
+
+        Returns:
+            La revisión por código de ambiente; los ambientes sin revisión no aparecen.
+        """
+        reviews: dict[str, ReviewSummary] = {}
+        for room in self._rooms_to_render(typology_code, prepared_only=False):
+            base = next(iter(_options_of(room)), None)
+            if base is None or base.status != RenderStatus.READY or base.review_score is None:
+                continue
+            reviews[room.code] = ReviewSummary(
+                score=base.review_score,
+                issues=tuple(base.review_issues or ()),
+                attempts=base.image_attempts,
+            )
+        return reviews
 
     def mark_failed(self, render_id: int, error: str) -> None:
         """Marca un render como fallido.
@@ -165,8 +200,10 @@ class SqlRenderRepository:
         render.status = RenderStatus.FAILED.value
         render.error = error[:RENDER_ERROR_LENGTH]
 
-    def count_ready_since(self, since: datetime) -> int:
-        """Cuenta los renders que quedaron listos desde un momento (para el tope diario).
+    def count_images_since(self, since: datetime) -> int:
+        """Cuenta las imágenes generadas desde un momento (para el tope diario).
+
+        Incluye los intentos descartados por la revisión de los renders listos.
 
         Args:
             since: inicio del período (UTC).
@@ -176,7 +213,7 @@ class SqlRenderRepository:
         """
         return (
             self._session.scalar(
-                select(func.count())
+                select(func.sum(RenderModel.image_attempts))
                 .select_from(RenderModel)
                 .where(RenderModel.status == RenderStatus.READY.value)
                 .where(RenderModel.updated_at >= since)

@@ -195,6 +195,9 @@ class RenderModel(TimestampMixin, Base):
     image_path: Mapped[str | None] = mapped_column(String(300))
     model: Mapped[str | None] = mapped_column(String(80))
     error: Mapped[str | None] = mapped_column(String(RENDER_ERROR_LENGTH))
+    review_score: Mapped[int | None]  # 0-100 según la revisión de Claude; None si no se revisó
+    review_issues: Mapped[list[str] | None] = mapped_column(JSON)  # contradicciones restantes
+    image_attempts: Mapped[int] = mapped_column(default=1, server_default="1")
 
     room: Mapped[RoomModel] = relationship(back_populates="renders")
 

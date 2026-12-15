@@ -83,10 +83,11 @@ Edita `.env` y cambia como mínimo:
 | `INITIAL_AGENT_USERNAME` / `INITIAL_AGENT_PASSWORD` | Usuario y clave del primer agente (clave de **12 caracteres o más**). Si los dejas vacíos, el script los pide |
 | `GEMINI_API_KEY` | Tu clave de Gemini. Sin ella, las imágenes quedan como «fallidas» con un aviso |
 | `ANTHROPIC_API_KEY` | Tu clave de Claude. Sin ella, los nombres de las opciones salen de las primeras 5 palabras del pedido y la ficha de cada ambiente se escribe a mano |
+| `CLAUDE_REVIEW_ENABLED` | `true` para que Claude revise cada imagen referencial contra el plano y la regenere si la contradice (necesita `ANTHROPIC_API_KEY`). Con `CLAUDE_REVIEW_MAX_ATTEMPTS` (2 por defecto) eliges cuántas imágenes se pueden generar por ambiente: cada una se paga y cuenta para el tope diario |
 
 Para probar **sin claves y sin costo**, usa `IMAGE_PROVIDER=fake`: genera imágenes de relleno.
 
-Los nombres de modelo (`GEMINI_IMAGE_MODEL`, `ANTHROPIC_MODEL`, `ANTHROPIC_BRIEF_MODEL`) cambian con frecuencia. Confírmalos en la documentación oficial antes de usarlos y no los copies de memoria.
+Los nombres de modelo (`GEMINI_IMAGE_MODEL`, `ANTHROPIC_MODEL`, `ANTHROPIC_BRIEF_MODEL`, `ANTHROPIC_REVIEW_MODEL`) cambian con frecuencia. Confírmalos en la documentación oficial antes de usarlos y no los copies de memoria.
 
 ## 5. Crear la base de datos y los datos iniciales
 

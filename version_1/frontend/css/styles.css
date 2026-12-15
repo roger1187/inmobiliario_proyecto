@@ -798,6 +798,11 @@ polyline.scene-outline { stroke-dasharray: 6 4; }
 .scene-status-error { color: var(--danger) !important; background: #FDECF1; }
 .scene-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .scene-actions small { font-size: 12px; color: var(--text-2); }
+.scene-review { display: grid; gap: 4px; font-size: 13px; border-radius: 10px; padding: 8px 10px; overflow-wrap: anywhere; }
+.scene-review-ok { color: var(--text-2); background: var(--bg); }
+.scene-review-warn { color: var(--warn-text); background: var(--warn-bg); }
+.scene-review ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.scene-review small { font-size: 12px; color: var(--text-2); }
 .pick small.outdated { color: var(--warn-text); }
 
 dialog.scene { width: min(1120px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; }

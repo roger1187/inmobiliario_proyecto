@@ -7,11 +7,15 @@
 // «Validar y generar imagen» guarda la escena (PUT .../rooms/<ambiente>/scene) y pide la
 // imagen; si el ambiente ya tenía una, la regenera.
 //
+// Si Claude revisó la imagen referencial (CLAUDE_REVIEW_ENABLED), el administrador ve aquí su
+// puntaje y las diferencias con el plano que quedaron.
+//
 // Los demás agentes, y cualquiera en el celular, ven la escena en modo de solo lectura.
 //
-// Se usa así desde app.js:
+// Se usa así desde app.js y tipologias.js:
 //   ScenePanel.init({ onSaved })        una vez, al arrancar
 //   ScenePanel.render(typology, room)   cada vez que se dibuja Visualizar
+//   ScenePanel.refresh()                cuando cambia el catálogo (una imagen terminó)
 
 const ScenePanel = (() => {
   // Deben coincidir con app/infrastructure/images/plan_annotator.py (lo que recibe Gemini).
@@ -61,6 +65,10 @@ const ScenePanel = (() => {
     restore: "Restaurar la ficha anterior",
     restored: "Se restauró la ficha anterior.",
     proposeError: "Claude no pudo proponer la ficha. Inténtalo de nuevo o escríbela a mano.",
+    reviewOk: (score) => `Revisada por Claude: ${score}/100, coincide con el plano.`,
+    reviewIssues: (score) => `Revisada por Claude: ${score}/100. Diferencias con el plano:`,
+    reviewHint: "Corrige la ficha o la cámara y regenera la imagen.",
+    reviewAttempts: (count) => `Se generaron ${count} imágenes y se muestra la mejor.`,
   };
 
   const $s = (id) => document.getElementById(id);
@@ -127,7 +135,8 @@ const ScenePanel = (() => {
     const body = { outline: editor.outline, camera: editor.camera, brief: readBrief(), generate };
     const { result, error } = await sendJson("PUT", sceneUrl(typ.id, room.id), body, TEXT.server);
     if (error) return error;
-    cache[typ.id].scenes[room.id] = result.scene;
+    const entry = cache[typ.id];
+    if (entry?.status === "ready") entry.scenes[room.id] = result.scene; // pudo vaciarse con refresh
     return null;
   }
 
@@ -143,6 +152,18 @@ const ScenePanel = (() => {
     const view = scene ? `<button type="button" class="link-btn" id="scene-open">${TEXT.view}</button>` : "";
     const phone = getSession()?.isAdmin && isPhone() ? `<small>${TEXT.phone}</small>` : "";
     return view + phone;
+  }
+
+  // Revisión de Claude de la imagen referencial; solo la ven los administradores.
+  function reviewHtml(scene) {
+    const review = scene?.review;
+    if (!review || !getSession()?.isAdmin) return "";
+    const attempts = review.attempts > 1 ? `<small>${esc(TEXT.reviewAttempts(review.attempts))}</small>` : "";
+    if (!review.issues.length) {
+      return `<div class="scene-review scene-review-ok"><span>${esc(TEXT.reviewOk(review.score))}</span>${attempts}</div>`;
+    }
+    const issues = review.issues.map((issue) => `<li>${esc(issue)}</li>`).join("");
+    return `<div class="scene-review scene-review-warn"><b>${esc(TEXT.reviewIssues(review.score))}</b><ul>${issues}</ul><small>${esc(TEXT.reviewHint)}</small>${attempts}</div>`;
   }
 
   /**
@@ -162,6 +183,7 @@ const ScenePanel = (() => {
     const ready = scene?.status === STATUS.VALIDATED;
     box.innerHTML = `
       <p class="scene-status${ready ? " scene-status-ok" : ""}">${esc(statusText(scene, canEdit()))}</p>
+      ${reviewHtml(scene)}
       <div class="scene-actions">${actionHtml(scene)}</div>`;
     drawMiniOverlay(typ, room, scene);
   }
@@ -425,5 +447,10 @@ const ScenePanel = (() => {
     hooks = { ...hooks, ...options };
   }
 
-  return { init, render };
+  /** Olvida las escenas cargadas: se vuelven a pedir al dibujar (traen la revisión nueva). */
+  function refresh() {
+    Object.keys(cache).forEach((typId) => delete cache[typId]);
+  }
+
+  return { init, render, refresh };
 })();

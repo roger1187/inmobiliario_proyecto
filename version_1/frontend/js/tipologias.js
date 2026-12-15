@@ -90,6 +90,7 @@ async function refreshTypologies() {
   }
   if (JSON.stringify(TYPOLOGIES) !== before) {
     PubStore.init(TYPOLOGIES.map((t) => t.id));
+    ScenePanel.refresh(); // la revisión de una imagen recién terminada viene con las escenas
     renderPlanos();
     if (!$("view-visualizar").hidden) renderVisualizar();
   }

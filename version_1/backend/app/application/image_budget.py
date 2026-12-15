@@ -19,7 +19,8 @@ class ImageBudget:
         """Crea el control.
 
         Args:
-            renders: almacenamiento de los renders, de donde sale cuántos se generaron hoy.
+            renders: almacenamiento de los renders, de donde sale cuántas imágenes se
+                generaron hoy.
             cost_per_image_usd: costo estimado por imagen.
             daily_budget_usd: gasto máximo diario.
         """
@@ -27,12 +28,16 @@ class ImageBudget:
         self._cost = cost_per_image_usd
         self._budget = daily_budget_usd
 
-    def reached(self) -> bool:
+    def reached(self, unsaved_images: int = 0) -> bool:
         """Indica si otra imagen pasaría el tope diario.
+
+        Args:
+            unsaved_images: imágenes ya generadas en el trabajo en curso que todavía no se
+                guardaron (por ejemplo, los intentos que la revisión pidió repetir).
 
         Returns:
             ``True`` si ya no se puede generar otra imagen hoy.
         """
         today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-        generated = self._renders.count_ready_since(today)
+        generated = self._renders.count_images_since(today) + unsaved_images
         return (generated + 1) * self._cost > self._budget

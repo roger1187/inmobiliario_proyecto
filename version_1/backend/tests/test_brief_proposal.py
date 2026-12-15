@@ -193,7 +193,7 @@ def claude_with(
         return response
 
     proposer = ClaudeBriefProposer("clave", "modelo")
-    proposer._client = SimpleNamespace(  # type: ignore[assignment]
+    proposer._vision._client = SimpleNamespace(  # type: ignore[assignment]
         beta=SimpleNamespace(messages=SimpleNamespace(parse=parse))
     )
     return proposer, requests
