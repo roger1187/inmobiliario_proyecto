@@ -71,6 +71,7 @@ Antes de tocar nada:
 3. Desde version_1, ayúdame a correr .\iniciar.ps1 (o ./iniciar.sh en macOS o Linux) y a abrir http://localhost:8000.
 4. Verifica que http://localhost:8000/api/v1/health responda "ok".
 5. Si quiero ver clientes, corre python -m scripts.seed_demo_clients desde version_1/backend con el entorno activo.
+6. Explícame qué variables de version_1/.env debo llenar y cuáles no (sección 7 de la guía), sin leer mi .env. Yo escribo mis propias claves, solo en ese archivo.
 
 Reglas:
 - Trabaja solo dentro de version_1/. No modifiques el mockup de la raíz.
@@ -82,7 +83,7 @@ Reglas:
 - No registres datos de personas reales.
 - Antes de dar un cambio por terminado: ruff, mypy y pytest pasan (desde version_1/backend), y probé el flujo afectado en escritorio y en celular (~375 px).
 
-Cuando termines los pasos 1 al 5, dime qué quedó funcionando y qué falló.
+Cuando termines los pasos 1 al 6, dime qué quedó funcionando y qué falló.
 ```
 
 ## 6. Comprobar que quedó bien
