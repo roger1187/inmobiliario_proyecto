@@ -101,9 +101,25 @@ A mano:
 3. En **Planos** y **Visualizar** aparece Magna con sus tipologías.
 4. En **Clientes** ves las siete pestañas; con los clientes de prueba, Panorama muestra cifras.
 
-## 7. Para generar imágenes de verdad (opcional)
+## 7. Tu archivo `.env`: qué llenar y qué no
 
-Solo si el dueño te da las claves. Se escriben **solo en `version_1\.env`** (que git ignora), nunca en el chat ni en un commit: `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, y cambia `IMAGE_PROVIDER=gemini`. Cada imagen cuesta; el tope diario es `IMAGE_DAILY_BUDGET_USD`.
+`iniciar.ps1` crea `version_1\.env` solo. Es **tu** archivo: vive únicamente en tu máquina y git lo ignora. La plantilla con todos los nombres, sin ninguna clave, es `version_1\.env.example` (está en el repositorio). Para trabajar en local **no necesitas llenar nada**.
+
+| Variable | ¿La llenas? | Qué pasa si no |
+|---|---|---|
+| `APP_SECRET_KEY` | No: `iniciar.ps1` genera una propia | — |
+| `IMAGE_PROVIDER` | Déjala en `fake` | Con `gemini` se gasta crédito real |
+| `PUBLIC_BASE_URL`, `CORS_ORIGINS` | Solo si abres el portal desde otra máquina (por ejemplo el celular): pon la IP de tu PC | Los enlaces de clientes salen con `localhost` |
+| `GEMINI_API_KEY` | **Tuya, solo si quieres generar imágenes de verdad** (<https://aistudio.google.com/apikey>) | Las imágenes salen de relleno (`fake`) |
+| `ANTHROPIC_API_KEY` | **Tuya, solo si quieres que Claude proponga fichas y nombres** (<https://platform.claude.com>, Settings → API Keys, API prepago) | Los nombres salen de las primeras palabras del pedido y la ficha se escribe a mano |
+| `SMTP_*` / `EMAIL_*` | No | Los avisos por correo no salen; en local se muestran en la consola |
+| `INITIAL_AGENT_*` | No: el script crea `rcaceres` y `arubio` con claves aleatorias | — |
+
+Reglas:
+- Las claves de Google y de Anthropic son **personales y de pago**. Usa las tuyas; no pidas ni compartas las de otra persona.
+- Se escriben **solo en `version_1\.env`**, nunca en el chat de Claude Code, en un commit ni en la documentación.
+- Para generar imágenes de verdad: pon tu `GEMINI_API_KEY`, cambia `IMAGE_PROVIDER=gemini` y reinicia el servidor. Cada imagen cuesta; el tope diario es `IMAGE_DAILY_BUDGET_USD` (5 por defecto).
+- Los nombres de los modelos (`GEMINI_IMAGE_MODEL`, `ANTHROPIC_MODEL`…) cambian con frecuencia: verifícalos en la documentación oficial antes de modificarlos.
 
 ## 8. Problemas frecuentes
 
