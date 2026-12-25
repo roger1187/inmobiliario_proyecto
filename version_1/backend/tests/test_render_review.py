@@ -352,10 +352,14 @@ def test_the_scene_shows_the_review_of_its_reference_image(
     review_on = {"claude_review_enabled": True, "anthropic_api_key": SecretStr("clave")}
     with client_with(seeded_settings, **review_on) as client:
         post_typology(client)
-        assert save_scene(client, CODE, "dorm1").status_code == 200
+        assert save_scene(client, CODE, "dormitorio-principal").status_code == 200
 
         scenes = client.get(f"/api/v1/typologies/{CODE}/scenes").json()["scenes"]
         catalog = client.get("/api/v1/catalog").text
 
-    assert scenes["dorm1"]["review"] == {"score": 55, "issues": [WINDOW_ISSUE], "attempts": 2}
+    assert scenes["dormitorio-principal"]["review"] == {
+        "score": 55,
+        "issues": [WINDOW_ISSUE],
+        "attempts": 2,
+    }
     assert WINDOW_ISSUE not in catalog  # el catálogo es público: la revisión no va ahí

@@ -22,6 +22,10 @@ CAMERA_RADIUS_RATIO = 0.012
 CONE_HALF_ANGLE_DEG = 35.0
 CONE_LENGTH_RATIO = 0.6
 ZOOM_MARGIN_RATIO = 0.08
+GRID_STEPS = 10  # líneas por lado: una cada 0,1 del plano
+GRID_COLOR = (0, 120, 255)
+GRID_LABEL_COLOR = (0, 70, 200)
+GRID_LINE_WIDTH = 1
 PNG_FORMAT = "PNG"
 
 Pixel = tuple[float, float]
@@ -50,6 +54,31 @@ def annotate_plan(plan: Image.Image, scene: RoomScene) -> PlanReferences:
     _draw_camera(ImageDraw.Draw(view), camera, scene.camera.angle, long_side, width)
     zoom = view.crop(_zoom_box([*outline, camera], view.size, long_side))
     return PlanReferences(marked_plan=_png(marked), camera_view=_png(zoom))
+
+
+def grid_plan(plan: Image.Image) -> bytes:
+    """Dibuja sobre la planta una cuadrícula rotulada con las coordenadas de 0 a 1.
+
+    Sirve para que Claude pueda leer posiciones: cada línea lleva el valor de ``x`` (arriba) o
+    de ``y`` (a la izquierda) que le corresponde.
+
+    Args:
+        plan: planta recortada, en RGB.
+
+    Returns:
+        La planta con la cuadrícula, en PNG.
+    """
+    image = _enlarged(plan)
+    draw = ImageDraw.Draw(image)
+    for step in range(GRID_STEPS + 1):
+        fraction = step / GRID_STEPS
+        x, y = fraction * (image.width - 1), fraction * (image.height - 1)
+        draw.line([(x, 0), (x, image.height)], fill=GRID_COLOR, width=GRID_LINE_WIDTH)
+        draw.line([(0, y), (image.width, y)], fill=GRID_COLOR, width=GRID_LINE_WIDTH)
+        label = f"{fraction:.1f}"
+        draw.text((x + 2, 2), label, fill=GRID_LABEL_COLOR)
+        draw.text((2, y + 2), label, fill=GRID_LABEL_COLOR)
+    return _png(image)
 
 
 def _enlarged(plan: Image.Image) -> Image.Image:

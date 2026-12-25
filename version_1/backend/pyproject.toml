@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dkasa-portal"
 version = "0.1.0"
-description = "Portal inmobiliario de Dkasa (proyecto Magna): API y servidor del frontend."
+description = "Planova, portal inmobiliario (hoy con Dkasa y su proyecto Magna): API y servidor del frontend."
 requires-python = ">=3.12"
 dependencies = [
     "fastapi",              # framework web y documentación OpenAPI
@@ -14,9 +14,10 @@ dependencies = [
     "sqlalchemy>=2.0",      # acceso a datos (SQLite hoy, PostgreSQL mañana)
     "alembic",              # migraciones del esquema
     "argon2-cffi",          # hash seguro de claves de usuarios
-    "python-multipart",     # recibe los archivos (PDF y CSV) del formulario de tipologías
+    "python-multipart",     # recibe los archivos (plano y DXF) del formulario de tipologías
     "pypdfium2",            # convierte el PDF del plano en imágenes
     "pillow",               # recorta y guarda las imágenes de los planos
+    "ezdxf",                # lee los ambientes rotulados en el DXF de una tipología
     "google-genai",         # SDK de Gemini: genera las imágenes realistas de los ambientes
     "httpx2",               # errores de red del SDK de Gemini (dependencia suya)
     "anthropic",            # SDK de Claude: interpreta y enriquece los pedidos del chat

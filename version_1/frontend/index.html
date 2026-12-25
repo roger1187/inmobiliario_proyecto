@@ -3,25 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Del plano al departamento · Portal inmobiliario</title>
+  <title>Planova · Del plano al departamento</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Kumbh+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Kumbh+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/cliente.css">
+  <link rel="stylesheet" href="css/agente-oscuro.css">
+  <link rel="stylesheet" href="css/clientes-maqueta.css">
 </head>
 <body>
   <!-- Login -->
   <main class="login" id="login" hidden>
     <section class="login-brand">
-      <span class="login-logo" data-bind="logo">Dkasa</span>
+      <span class="login-logo">Planova</span>
       <svg class="login-plan" viewBox="0 0 400 300" aria-hidden="true">
         <rect x="10" y="10" width="380" height="280"/>
         <path d="M10 150 H150 M150 10 V150 M150 210 V290 M150 210 H260 M260 150 V290 M260 150 H390 M200 10 V80 M200 80 H260"/>
         <path d="M60 150 a30 30 0 0 1 30 -30 M150 240 a26 26 0 0 0 -26 -26 M260 215 a26 26 0 0 1 26 -26"/>
       </svg>
       <div class="login-copy">
+        <p class="login-agency-label">Portal de</p>
+        <p class="login-agency" data-bind="logo">Dkasa</p>
         <h1>Del plano al departamento</h1>
         <p>Muestra a tus clientes cómo se vería cada ambiente antes de comprar.</p>
       </div>
@@ -44,15 +48,27 @@
 
   <div id="app" hidden>
   <aside class="side" aria-label="Navegación principal">
-    <a class="side-logo logo" href="#proyectos" data-bind="logo">Dkasa</a>
+    <a class="side-logo logo" href="#proyectos" aria-label="Planova, inicio">
+      <span class="side-brand"><b>P</b><span>lanova</span></span>
+      <span class="side-agency" data-bind="logo">Dkasa</span>
+    </a>
     <nav class="side-nav" aria-label="Secciones del portal">
-      <a href="#proyectos" data-nav="proyectos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg><span>Proyectos</span></a>
-      <a href="#planos" data-nav="planos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h9M12 3v9M12 17h9M17 12v9"/></svg><span>Planos</span></a>
-      <a href="#visualizar" data-nav="visualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Visualizar</span></a>
-      <div class="side-group" id="side-clientes">
-        <a href="#clientes-registro" data-nav="clientes" id="side-clientes-parent" aria-controls="side-clientes-sub" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.2.7 3.5 2.6 3.5 5.7"/></svg><span>Clientes</span><svg class="side-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
+      <div class="side-group" id="side-admin" data-collapsible hidden>
+        <a href="#admin-usuarios" class="side-parent" data-group="admin" aria-controls="side-admin-sub" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Administrador</span><svg class="side-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
+        <div class="side-sub" id="side-admin-sub" data-subnav="admin"></div>
+      </div>
+      <div class="side-group" id="side-proyectos">
+        <a href="#proyectos" class="side-parent" data-group="proyectos" aria-controls="side-proyectos-sub" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg><span>Proyectos</span><svg class="side-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
+        <div class="side-sub" id="side-proyectos-sub" data-subnav="proyecto"></div>
+      </div>
+      <div class="side-group" id="side-clientes" data-collapsible>
+        <a href="#clientes-registro" class="side-parent" data-group="clientes" id="side-clientes-parent" aria-controls="side-clientes-sub" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.2.7 3.5 2.6 3.5 5.7"/></svg><span>Clientes</span><svg class="side-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
         <div class="side-sub" id="side-clientes-sub">
-          <a href="#clientes-registro" data-sub="registro">Registro</a>
+          <a href="#clientes-registro" data-sub="registro">Gestión de clientes</a>
+          <a href="#clientes-panorama" data-sub="panorama">Panorama</a>
+          <a href="#clientes-prioridades" data-sub="prioridades">Prioridades</a>
+          <a href="#clientes-ficha" data-sub="ficha">Ficha</a>
+          <a href="#clientes-seguimiento" data-sub="seguimiento">Seguimiento</a>
           <a href="#clientes-resumen" data-sub="resumen">Resumen</a>
           <a href="#clientes-detalle" data-sub="detalle">Detallado</a>
         </div>
@@ -63,33 +79,46 @@
   <header class="site-header">
     <div class="header-row">
       <span class="project-chip" id="project-chip" data-bind="chip"></span>
+      <span class="mobile-brand"><b>Planova</b> · <span data-bind="agency">Dkasa</span></span>
       <div class="header-actions">
         <span class="user-chip" id="user-chip"></span>
+        <button class="btn btn-ghost" id="btn-password" type="button" title="Cambiar mi contraseña" aria-label="Cambiar mi contraseña"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M14 9l2 2"/></svg><span>Contraseña</span></button>
         <button class="btn btn-ghost" id="btn-logout" type="button">Salir</button>
       </div>
     </div>
   </header>
 
-  <!-- Pantalla inicial (después del login): proyectos de la inmobiliaria -->
+  <!-- Proyectos (solo lectura) y, para el administrador, su gestión: proyectos e inmobiliaria -->
   <main class="wrap view" id="view-proyectos" hidden>
+    <p class="banner-ok" id="pj-saved" role="status" hidden></p>
+    <p class="pj-alert" id="pj-error" role="alert" hidden></p>
+
     <section id="pj-list-view">
       <div class="page-head">
         <p class="tag" id="pj-tag"></p>
         <h1>Proyectos</h1>
-        <p class="lead">Estos datos aparecen en las pantallas de planos y de visualización, y en la versión que ve el cliente. Los precios, las áreas y la disponibilidad son referenciales: valídalos con la sala de ventas antes de publicar.</p>
+        <p class="lead">Estos son los proyectos de tu inmobiliaria. Entra a uno para cargar sus planos, crear imágenes con el Agente IA y publicar lo que verá el cliente. Los precios, las áreas y la disponibilidad son referenciales: valídalos con la sala de ventas antes de publicar.</p>
       </div>
-      <p class="banner-ok" id="pj-saved" role="status" hidden></p>
-      <p class="pj-alert" id="pj-error" role="alert" hidden></p>
-      <p class="pj-note" id="pj-readonly" hidden>Solo un administrador puede editar estos datos. Si necesitas un cambio, pídeselo a tu administrador.</p>
       <div class="pj-cards" id="pj-cards"></div>
-      <section class="pj-brand-card" id="pj-brand-card" aria-labelledby="pj-brand-title"></section>
+      <div id="pj-units"></div>
+    </section>
+
+    <section id="pj-manage-view" hidden>
+      <div class="page-head">
+        <p class="tag">Administrador</p>
+        <h1>Gestión de proyectos</h1>
+        <p class="lead">Aquí editas los datos de cada proyecto. Lo que guardes reemplaza los textos del proyecto en todo el portal, incluida la versión del cliente.</p>
+        <nav class="cli-tabs" aria-label="Secciones de administración" data-subnav="admin"></nav>
+      </div>
+      <div class="pj-cards" id="pj-manage-cards"></div>
     </section>
 
     <section id="pj-edit-view" hidden>
       <div class="page-head">
-        <p class="tag">Editar proyecto</p>
+        <p class="tag">Gestión de proyectos · Editar datos</p>
         <h1 id="pj-edit-title"></h1>
         <p class="lead">Lo que guardes aquí reemplaza los textos del proyecto en todo el portal.</p>
+        <nav class="cli-tabs" aria-label="Secciones de administración" data-subnav="admin"></nav>
       </div>
       <form class="pj-form" id="pj-form" novalidate>
         <fieldset>
@@ -118,16 +147,37 @@
         <p class="pj-alert" id="pj-form-error" role="alert" hidden></p>
         <div class="pj-actions">
           <button class="btn btn-primary" id="pj-submit" type="submit">Guardar cambios</button>
-          <a class="btn btn-ghost" href="#proyectos">Cancelar</a>
+          <a class="btn btn-ghost" href="#admin-proyectos">Cancelar</a>
         </div>
       </form>
+
+      <section class="un-section" aria-labelledby="un-heading">
+        <h2 id="un-heading">Departamentos</h2>
+        <p class="lead">Carga un archivo CSV con un departamento por fila. Las tipologías nuevas se crean solas y quedan con el plano pendiente. Precios y áreas son referenciales hasta que los valides.</p>
+        <div class="un-actions">
+          <button type="button" class="btn btn-ghost" id="un-template">Descargar plantilla CSV</button>
+          <label class="btn btn-primary un-file" for="un-file">Cargar archivo CSV<input id="un-file" type="file" accept=".csv,text/csv"></label>
+        </div>
+        <p class="pj-alert un-message" id="un-message" role="status" hidden></p>
+        <ul class="un-problems" id="un-problems" hidden></ul>
+        <p class="un-none" id="un-empty">Todavía no hay departamentos cargados. Descarga la plantilla, complétala y cárgala.</p>
+        <div id="un-result" hidden>
+          <h3 class="un-sub">Distribución por piso</h3>
+          <div id="un-bars"></div>
+          <h3 class="un-sub">Matriz por piso y tipología</h3>
+          <div id="un-matrix"></div>
+          <ul class="un-footer" id="un-footer"></ul>
+        </div>
+        <div class="pj-actions"><button type="button" class="btn btn-primary" id="un-save" hidden>Guardar carga</button></div>
+      </section>
     </section>
 
     <section id="pj-brand-view" hidden>
       <div class="page-head">
-        <p class="tag">Inmobiliaria y marca</p>
-        <h1 id="br-title"></h1>
-        <p class="lead">Los colores, la tipografía y el logo se aplican a todo el portal, incluida la versión del cliente. Cada inmobiliaria usa los suyos.</p>
+        <p class="tag">Administrador</p>
+        <h1>Gestión de inmobiliaria</h1>
+        <p class="lead">Los datos de la empresa, los colores, la tipografía y el logo se aplican a todo el portal, incluida la versión del cliente. Solo el administrador puede verlos y editarlos.</p>
+        <nav class="cli-tabs" aria-label="Secciones de administración" data-subnav="admin"></nav>
       </div>
       <form class="pj-form" id="br-form" novalidate>
         <fieldset>
@@ -143,16 +193,16 @@
         <fieldset>
           <legend>Colores de la marca</legend>
           <div class="br-color">
-            <label for="br-primary">Principal (botones y destacados)</label>
-            <div class="br-color-row"><input id="br-primary-pick" type="color" aria-label="Elegir color principal"><input id="br-primary" maxlength="7" placeholder="#C10230" spellcheck="false" autocomplete="off"></div>
+            <label for="br-primary-pick">Principal (botones y destacados)</label>
+            <div class="br-color-row"><input id="br-primary-pick" type="color" aria-label="Elegir color principal"><input id="br-primary" maxlength="7" placeholder="#C10230" readonly aria-label="Color principal (elígelo con la paleta)"></div>
           </div>
           <div class="br-color">
-            <label for="br-secondary">Secundario (títulos y fondos oscuros)</label>
-            <div class="br-color-row"><input id="br-secondary-pick" type="color" aria-label="Elegir color secundario"><input id="br-secondary" maxlength="7" placeholder="#303030" spellcheck="false" autocomplete="off"></div>
+            <label for="br-secondary-pick">Secundario (títulos y fondos oscuros)</label>
+            <div class="br-color-row"><input id="br-secondary-pick" type="color" aria-label="Elegir color secundario"><input id="br-secondary" maxlength="7" placeholder="#303030" readonly aria-label="Color secundario (elígelo con la paleta)"></div>
           </div>
           <div class="br-color">
-            <label for="br-accent">Acento (opcional: si lo dejas vacío se calcula)</label>
-            <div class="br-color-row"><input id="br-accent-pick" type="color" aria-label="Elegir color de acento"><input id="br-accent" maxlength="7" placeholder="Automático" spellcheck="false" autocomplete="off"></div>
+            <label for="br-accent-pick">Acento (menú activo y botones al pasar el cursor)</label>
+            <div class="br-color-row"><input id="br-accent-pick" type="color" aria-label="Elegir color de acento"><input id="br-accent" maxlength="7" readonly aria-label="Color de acento (elígelo con la paleta)"></div>
           </div>
           <p class="pj-alert pj-alert--warn" id="br-contrast" role="status" hidden></p>
           <div class="br-preview" id="br-preview" aria-label="Vista previa de la marca">
@@ -183,18 +233,75 @@
         <p class="pj-alert" id="br-form-error" role="alert" hidden></p>
         <div class="pj-actions">
           <button class="btn btn-primary" id="br-submit" type="submit">Guardar cambios</button>
-          <a class="btn btn-ghost" href="#proyectos">Cancelar</a>
+          <a class="btn btn-ghost" href="#admin-inmobiliaria">Cancelar</a>
         </div>
       </form>
     </section>
   </main>
 
-  <!-- Pantalla 1: carga de planos -->
+  <!-- Gestión de usuarios (solo administrador) -->
+  <main class="wrap view" id="view-usuarios" hidden>
+    <section id="usr-list-view">
+      <div class="page-head">
+        <p class="tag">Administrador</p>
+        <h1>Gestión de usuarios</h1>
+        <p class="lead">Registra a los trabajadores de tu inmobiliaria, define su perfil y el proyecto al que están asociados. Al guardar, el portal les avisa por correo con su usuario y el enlace; la contraseña no se envía por correo, entrégasela por otro medio. Solo puede haber un administrador por inmobiliaria.</p>
+        <nav class="cli-tabs" aria-label="Secciones de administración" data-subnav="admin"></nav>
+      </div>
+      <div class="typ-toolbar">
+        <button class="btn btn-primary" id="usr-new" type="button">+ Registrar trabajador</button>
+      </div>
+      <p class="banner-ok" id="usr-saved" role="status" hidden></p>
+      <p class="pj-alert pj-alert--warn" id="usr-warn" role="status" hidden></p>
+      <p class="pj-alert" id="usr-error" role="alert" hidden></p>
+      <div class="tbl-wrap"><table class="tbl" id="usr-table" aria-label="Trabajadores">
+        <thead><tr><th>Trabajador</th><th>DNI</th><th>Correo</th><th>Celular</th><th>Perfil</th><th>Proyecto</th><th>Estado</th><th class="usr-actions-h">Acciones</th></tr></thead>
+        <tbody id="usr-rows"></tbody>
+      </table></div>
+    </section>
+
+    <section id="usr-form-view" hidden>
+      <div class="page-head">
+        <p class="tag">Gestión de usuarios</p>
+        <h1 id="usr-form-title"></h1>
+        <p class="lead">Al guardar, el trabajador recibe un aviso en su correo. La contraseña no viaja por correo.</p>
+      </div>
+      <form class="pj-form" id="usr-form" novalidate>
+        <fieldset>
+          <legend>Datos del trabajador</legend>
+          <label for="usr-first">Nombres <input id="usr-first" maxlength="80" required autocomplete="off"></label>
+          <label for="usr-last">Apellidos <input id="usr-last" maxlength="80" required autocomplete="off"></label>
+          <label for="usr-dni">DNI <input id="usr-dni" inputmode="numeric" maxlength="8" placeholder="8 dígitos" autocomplete="off" required></label>
+          <label for="usr-phone">Celular <input id="usr-phone" type="tel" inputmode="tel" maxlength="15" placeholder="Solo dígitos" autocomplete="off" required></label>
+          <label class="wide" for="usr-email">Correo electrónico <input id="usr-email" type="email" maxlength="200" autocomplete="off" required></label>
+        </fieldset>
+        <fieldset>
+          <legend>Acceso al portal</legend>
+          <label for="usr-username"><span>Usuario <span class="tip" id="usr-username-tip" tabindex="0" role="img" aria-label="Información sobre el usuario" data-tip="Se arma solo: inicial del nombre y primer apellido, sin espacios (Rosa Del Solar → rdelsolar). Con él ingresa y no se puede cambiar después.">i</span></span><input id="usr-username" readonly tabindex="-1" placeholder="Se genera con el nombre y el apellido" autocomplete="off" spellcheck="false"></label>
+          <label for="usr-profile"><span>Perfil <span class="tip" id="usr-profile-tip" tabindex="0" role="img" aria-label="Información sobre el perfil" data-tip="">i</span></span><select id="usr-profile"><option value="agent">Asesor</option><option value="admin">Administrador</option></select></label>
+          <label for="usr-password"><span>Contraseña <span class="tip" id="usr-password-tip" tabindex="0" role="img" aria-label="Información sobre la contraseña" data-tip="">i</span></span>
+            <span class="pw-field"><input id="usr-password" type="password" autocomplete="new-password" maxlength="128"><button class="pw-eye" type="button" data-eye="usr-password" aria-label="Mostrar contraseña" aria-pressed="false"><svg class="eye-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A10.4 10.4 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg></button></span></label>
+          <label for="usr-password2">Confirmar contraseña
+            <span class="pw-field"><input id="usr-password2" type="password" autocomplete="new-password" maxlength="128"><button class="pw-eye" type="button" data-eye="usr-password2" aria-label="Mostrar contraseña" aria-pressed="false"><svg class="eye-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A10.4 10.4 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg></button></span></label>
+          <label for="usr-project"><span>Proyecto asociado <span class="tip" id="usr-project-tip" tabindex="0" role="img" aria-label="Información sobre el proyecto asociado" data-tip="">i</span></span><select id="usr-project"></select></label>
+          <label class="check wide" for="usr-active" id="usr-active-row"><input id="usr-active" type="checkbox" checked> Puede ingresar al portal</label>
+        </fieldset>
+        <div class="pj-alert" id="usr-form-error" role="alert" hidden></div>
+        <div class="pj-actions">
+          <button class="btn btn-primary" id="usr-submit" type="submit">Guardar y avisar al trabajador</button>
+          <button class="btn btn-ghost" id="usr-cancel" type="button">Cancelar</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- Gestión de planos: carga de planos -->
   <main class="wrap view" id="view-planos" hidden>
     <section class="page-head">
       <p class="tag" id="planos-tag"></p>
-      <h1>Planos del proyecto</h1>
-      <p class="lead">Agrega cada tipología con su plano en PDF y el CSV de ambientes y medidas. Con eso el portal arma las imágenes de cómo se vería cada departamento.</p>
+      <h1>Gestión de planos</h1>
+      <p class="lead">Agrega cada tipología con su plano (PDF o imagen) y el DXF de ambientes y medidas. Con eso el portal arma las imágenes de cómo se vería cada departamento.</p>
+      <nav class="cli-tabs" aria-label="Secciones del proyecto" data-subnav="proyecto"></nav>
     </section>
 
     <div class="typ-toolbar">
@@ -206,11 +313,12 @@
     <div id="typology-cards"></div>
   </main>
 
-  <!-- Pantalla 2: visualización -->
+  <!-- Agente IA: visualización -->
   <main class="wrap view" id="view-visualizar" hidden>
     <section class="page-head">
-      <p class="tag">Del plano al departamento</p>
+      <p class="tag">Agente IA · Del plano al departamento</p>
       <h1>Así se vería por dentro</h1>
+      <nav class="cli-tabs" aria-label="Secciones del proyecto" data-subnav="proyecto"></nav>
       <div class="tabs typ-tabs" id="typ-tabs" role="tablist" aria-label="Tipologías"></div>
     </section>
 
@@ -281,11 +389,14 @@
       <h1 id="cli-title">Clientes</h1>
       <p class="lead" id="cli-lead"></p>
       <nav class="cli-tabs" aria-label="Secciones de clientes">
-        <a href="#clientes-registro" data-cli-tab="registro">Registro</a>
+        <a href="#clientes-registro" data-cli-tab="registro">Gestión de clientes</a>
+        <a href="#clientes-panorama" data-cli-tab="panorama">Panorama</a>
+        <a href="#clientes-prioridades" data-cli-tab="prioridades">Prioridades</a>
+        <a href="#clientes-ficha" data-cli-tab="ficha">Ficha</a>
+        <a href="#clientes-seguimiento" data-cli-tab="seguimiento">Seguimiento</a>
         <a href="#clientes-resumen" data-cli-tab="resumen">Resumen</a>
         <a href="#clientes-detalle" data-cli-tab="detalle">Detallado</a>
       </nav>
-      <p class="banner-demo" id="cli-demo">Modo de prueba: los clientes y su actividad se guardan solo en este navegador. En la versión final se guardan en un servidor y se ven desde cualquier equipo. Los ingresos solo cuentan lo que ocurre en este navegador.</p>
     </section>
 
     <div id="cli-view-registro">
@@ -301,6 +412,37 @@
         <div id="cli-list"></div>
         <p class="cli-samples" id="cli-samples"></p>
       </section>
+    </div>
+
+    <div id="cli-view-panorama" class="mk" hidden>
+      <section id="cli-pan" class="mk" aria-live="polite"></section>
+    </div>
+
+    <div id="cli-view-prioridades" class="mk" hidden>
+      <section id="cli-pri" class="mk" aria-live="polite"></section>
+    </div>
+
+    <div id="cli-view-ficha" class="mk" hidden>
+      <section class="card fi-search" aria-labelledby="fi-title">
+        <header><h2 id="fi-title">Buscar cliente</h2><p>Un solo buscador para nombre y DNI</p></header>
+        <div class="fields one">
+          <label for="fi-q">Nombre o DNI <input id="fi-q" type="search" placeholder="Escribe el nombre, el apellido o el DNI" autocomplete="off"></label>
+        </div>
+        <ul class="search-res" id="fi-results" role="listbox" aria-label="Clientes encontrados" hidden></ul>
+        <p class="muted small" id="fi-msg-box" role="status"></p>
+      </section>
+      <div id="fi-body"></div>
+    </div>
+
+    <div id="cli-view-seguimiento" class="mk" hidden>
+      <div id="bd-root" class="mk">
+        <p class="muted small" id="bd-msg" role="status"></p>
+        <div class="grid2">
+          <section class="card"><header><h3>Para hoy</h3><p>Tareas y avisos</p></header><div id="bd-today"></div></section>
+          <section class="card"><header><h3>Salud del seguimiento</h3></header><div id="bd-health"></div></section>
+        </div>
+        <section class="card"><header><h3>Tablero por etapa</h3><p>Arrastra una tarjeta a otra columna para cambiar la etapa</p></header><div id="bd-board"></div></section>
+      </div>
     </div>
 
     <div id="cli-view-resumen" hidden>
@@ -415,6 +557,45 @@
     </div>
   </dialog>
 
+  <dialog class="confirm" id="pw-dialog" aria-labelledby="pw-title">
+    <form id="pw-form" novalidate>
+      <h3 id="pw-title">Cambiar mi contraseña</h3>
+        <label for="pw-current">Contraseña actual
+          <span class="pw-field"><input id="pw-current" type="password" autocomplete="current-password" maxlength="128"><button class="pw-eye" type="button" data-eye="pw-current" aria-label="Mostrar contraseña" aria-pressed="false"><svg class="eye-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A10.4 10.4 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg></button></span></label>
+        <label for="pw-new">Contraseña nueva
+          <span class="pw-field"><input id="pw-new" type="password" autocomplete="new-password" maxlength="128"><button class="pw-eye" type="button" data-eye="pw-new" aria-label="Mostrar contraseña" aria-pressed="false"><svg class="eye-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A10.4 10.4 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg></button></span></label>
+        <label for="pw-confirm">Confirmar contraseña nueva
+          <span class="pw-field"><input id="pw-confirm" type="password" autocomplete="new-password" maxlength="128"><button class="pw-eye" type="button" data-eye="pw-confirm" aria-label="Mostrar contraseña" aria-pressed="false"><svg class="eye-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A10.4 10.4 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg></button></span></label>
+      <p class="pj-hint" id="pw-hint">Mínimo 12 caracteres y distinta de la actual.</p>
+      <div class="pj-alert" id="pw-error" role="alert" hidden></div>
+      <p class="banner-ok" id="pw-done" role="status" hidden>✓ Contraseña cambiada. Úsala la próxima vez que ingreses.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="pw-cancel">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="pw-submit">Cambiar contraseña</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="confirm" id="un-dialog" aria-labelledby="un-dialog-title">
+    <div class="sent">
+      <h3 id="un-dialog-title"></h3>
+      <table class="un-table un-prices"><thead><tr><th scope="col">Dpto.</th><th scope="col">Precio</th><th scope="col">Área</th><th scope="col">Datos</th></tr></thead><tbody id="un-dialog-rows"></tbody></table>
+      <p class="un-note">Precios y áreas referenciales: pendientes de validar con la sala de ventas.</p>
+      <div class="dialog-actions"><button type="button" class="btn btn-primary" id="un-dialog-close">Cerrar</button></div>
+    </div>
+  </dialog>
+
+  <dialog class="confirm" id="confirm-dialog" aria-labelledby="cf-title" aria-describedby="cf-message">
+    <div class="sent">
+      <h3 id="cf-title"></h3>
+      <p id="cf-message"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="cf-cancel">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="cf-accept"></button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="lightbox" id="lightbox" aria-label="Imagen ampliada">
     <button type="button" class="btn btn-ghost" id="lightbox-close">Cerrar</button>
     <img id="lightbox-img" alt="">
@@ -424,29 +605,29 @@
   <dialog id="typ-dialog" aria-labelledby="td-title">
     <form id="typ-form" novalidate>
       <h3 id="td-title">Agregar tipología</h3>
+      <label id="td-pending-box" hidden>Tipologías cargadas con el CSV de departamentos
+        <select id="td-pending"></select>
+        <small class="td-help">Elige una para ponerle su plano y sus ambientes, o escribe otro título abajo.</small>
+      </label>
       <label>Título de la tipología
         <input id="td-name" name="title" type="text" maxlength="120" autocomplete="off" placeholder="Ej.: Flat 1 dormitorio tipo B" required>
       </label>
-      <label>Plano en PDF
-        <input id="td-pdf" name="plan_pdf" type="file" accept="application/pdf,.pdf" required>
-        <small class="td-help">Una página por nivel (hasta 4). Máximo 10 MB.</small>
+      <label>Plano en PDF o imagen
+        <input id="td-plan" name="plan_file" type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" required>
+        <small class="td-help">PDF de una página, o imagen JPG o PNG. Máximo 10 MB.</small>
       </label>
-      <label>CSV de ambientes y medidas
-        <input id="td-csv" name="rooms_csv" type="file" accept=".csv,text/csv" required>
-        <small class="td-help">Una fila por ambiente. <a href="assets/muestras/flat-1d-tipo-b-ambientes.csv" download>Descargar CSV de ejemplo</a></small>
+      <label>DXF con los ambientes
+        <input id="td-dxf" name="plan_dxf" type="file" accept=".dxf" required>
+        <small class="td-help">Los ambientes y sus medidas se leen del DXF. <a href="assets/muestras/flat-1d-tipo-b-ambientes.dxf" download>Descargar DXF de ejemplo</a></small>
       </label>
       <details class="td-columns">
-        <summary>¿Qué columnas lleva el CSV?</summary>
+        <summary>¿Cómo debe venir el DXF?</summary>
         <ul>
-          <li><b>codigo</b>: identificador corto, sin espacios (ej. <code>dorm1</code>).</li>
-          <li><b>nombre</b>: ej. Dormitorio.</li>
-          <li><b>nivel</b>: piso del ambiente (1 o 2; coincide con la página del PDF). Vacío = 1.</li>
-          <li><b>ancho_m</b> y <b>largo_m</b>: medidas aproximadas en metros.</li>
-          <li><b>area_m2</b>: opcional; si falta, se calcula ancho × largo.</li>
-          <li><b>tipo</b>: opcional: social, cocina, principal, secundario, bano, terraza o estar. Define qué ambientes se visualizan.</li>
-          <li><b>uso_inicial</b>: opcional.</li>
+          <li>Cada ambiente lleva <b>tres textos seguidos</b> en la capa <code>A-AREA-IDEN</code>: el nombre (ej. <code>Dormitorio principal</code>), las medidas (<code>3.39 x 2.16 m</code>) y el área (<code>7.3 m2</code>), en metros.</li>
+          <li>El tipo de ambiente (dormitorio, baño, cocina…) se deduce del nombre. Lo que no se reconoce solo se lista en Planos.</li>
+          <li>Por ahora, una tipología tiene una sola planta.</li>
         </ul>
-        <p>El área total es la suma de los ambientes; los dormitorios son los de tipo principal o secundario, y los baños, los de tipo bano.</p>
+        <p>El área total es la suma de los ambientes. Al guardar, Claude ubica cada ambiente en el plano y Gemini genera sus imágenes.</p>
       </details>
       <p class="login-error td-error" id="td-error" role="alert" hidden></p>
       <div class="dialog-actions">
@@ -456,15 +637,6 @@
     </form>
   </dialog>
 
-  <dialog class="cd" id="cli-detail" aria-labelledby="cd-title">
-    <div class="cd-shell">
-      <header class="cd-head">
-        <div><p class="tag" id="cd-sub"></p><h2 id="cd-title"></h2></div>
-        <button class="btn btn-ghost" id="cd-close" type="button">Cerrar</button>
-      </header>
-      <div class="cd-body" id="cd-body"></div>
-    </div>
-  </dialog>
   </div>
 
   <!-- Versión para el cliente (#cliente): no pide inicio de sesión -->
@@ -553,6 +725,7 @@
         <a class="cl-logo" href="#cliente" data-cl-scroll="cl-inicio" data-bind="logo">Dkasa</a>
         <p><span data-bind="foot-project">Proyecto Magna.</span> Las imágenes de los ambientes son ilustraciones referenciales y pueden variar. Las áreas, los precios y la disponibilidad son referenciales y están sujetos a cambio sin previo aviso. <a href="#planos">Acceso para asesores</a></p>
       </div>
+      <div class="cl-wrap"><p class="cl-powered">Con tecnología <b>Planova</b></p></div>
     </footer>
 
     <!-- Mis favoritas: resumen por tipología y enlace personal -->
@@ -708,6 +881,7 @@
   </dialog>
 
   <div class="boot" id="boot" role="status" aria-live="polite">
+    <strong class="boot-brand">Planova</strong>
     <p id="boot-message">Cargando el proyecto…</p>
     <button class="btn btn-primary" id="boot-retry" type="button" hidden>Reintentar</button>
   </div>

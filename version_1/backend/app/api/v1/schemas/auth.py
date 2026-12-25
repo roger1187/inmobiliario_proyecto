@@ -6,11 +6,19 @@ from app.domain.enums import RoleCode
 from app.domain.users import User
 
 
+class ChangePasswordRequest(BaseModel):
+    """Datos para que un usuario cambie su propia contraseña."""
+
+    current_password: str
+    new_password: str
+
+
 class LoginRequest(BaseModel):
-    """Credenciales de un agente."""
+    """Credenciales de un agente y, opcionalmente, la inmobiliaria del enlace por el que entra."""
 
     username: str
     password: str
+    agency: str | None = None
 
 
 class UserSchema(BaseModel):

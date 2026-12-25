@@ -131,6 +131,8 @@
 .cl-foot-row { display: flex; justify-content: space-between; gap: 20px 40px; flex-wrap: wrap; align-items: flex-start; }
 .cl-foot .cl-logo { color: #fff; font-size: 26px; }
 .cl-foot p { max-width: 78ch; line-height: 1.6; }
+.cl-foot .cl-powered { margin: 18px 0 0; font-size: 13px; }
+.cl-foot .cl-powered b { color: #fff; }
 .cl-foot a { color: #fff; }
 
 /* ---------- Explorador de opciones (ventana grande) ---------- */
@@ -278,6 +280,9 @@ body.cl-lock { overflow: hidden; }
 
 /* Registro */
 .rg { border: 0; padding: 0; margin: auto; width: min(580px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; border-radius: 24px; background: #fff; color: var(--text); font-family: var(--font-brand); box-shadow: 0 30px 90px rgba(0, 0, 0, .45); }
+/* El diálogo está fuera de #app y #client (no depende del evento `close`), así que en el panel del agente
+   heredaría los colores claros del tema oscuro sobre su fondo blanco. Se fijan aquí los neutros claros. */
+.rg { color-scheme: light; --text: #303030; --text-2: #5A5859; --border: #DCE3E9; --line-strong: #CCCBCC; --brand-dark: #303030; --brand-tint: #FBE6EB; --brand-soft: #FDF3F5; --danger: #B3123F; }
 .rg::backdrop { background: rgba(24, 22, 23, .82); backdrop-filter: blur(4px); }
 .rg .rg-form, .rg .rg-done { padding: clamp(24px, 5vw, 40px); display: grid; gap: 16px; }
 .rg-brand { margin: 0; font-weight: 700; font-size: 24px; letter-spacing: -.02em; color: var(--brand-dark); }

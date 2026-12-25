@@ -6,7 +6,7 @@ const fmt = (n) => String(n).replace(".", ",");
 const dim = (n) => (Math.round(n * 100) % 10 ? n.toFixed(2) : n.toFixed(1)).replace(".", ",");
 
 const state = {
-  typ: TYPOLOGIES[1].id,
+  typ: (TYPOLOGIES[1] || TYPOLOGIES[0])?.id ?? null, // sin tipologías (carga limpia) queda vacío
   room: null,
   renderPick: {}, // { "<tipología>:<ambiente>": id del render que se está viendo }
 };
@@ -168,8 +168,21 @@ function designListHtml(room, render) {
     </div>`).join("");
 }
 
+/** Sin tipologías con plano (carga limpia): no hay nada que visualizar todavía. */
+function renderVisualizarVacio() {
+  $("typ-tabs").innerHTML = "";
+  $("room-tabs").innerHTML = "";
+  $("plan-mini-label").textContent = "";
+  $("plan-mini").innerHTML = "";
+  $("room-image").innerHTML = `<div class="image-note"><b>Todavía no hay tipologías con plano.</b><span>Carga los departamentos y luego sube los planos en Gestión de planos.</span></div>`;
+  $("image-badge").textContent = "";
+  $("image-size").textContent = "";
+  $("design-list").innerHTML = "";
+}
+
 function renderVisualizar() {
   const t = typology();
+  if (!t) return renderVisualizarVacio();
   const rooms = viewRooms(t);
   const room = rooms.find((r) => r.id === state.room) || rooms[0] || null;
   state.room = room ? room.id : null;
@@ -186,7 +199,7 @@ function renderVisualizar() {
   fillPlans($("plan-mini"));
 
   if (!room) {
-    $("room-image").innerHTML = `<div class="image-note"><b>Esta tipología no tiene ambientes para visualizar.</b><span>Agrega la columna «tipo» en el CSV de ambientes.</span></div>`;
+    $("room-image").innerHTML = `<div class="image-note"><b>Esta tipología no tiene ambientes para visualizar.</b><span>Ningún ambiente del DXF se reconoce como dormitorio, baño, cocina, sala o terraza: revisa los nombres de los rótulos.</span></div>`;
     $("image-badge").textContent = t.name;
     $("image-size").textContent = "";
     $("design-list").innerHTML = "";
@@ -234,50 +247,116 @@ $("design-list").addEventListener("click", (e) => {
 });
 
 // --- Navegación entre pantallas ---
+//
+// Rutas (hash): #proyectos (lista, solo lectura), #planos (Gestión de planos) y #visualizar o
+// #visualizar-<tipología> (Agente IA), estas dos solo dentro de un proyecto; #clientes-<sección>;
+// y, solo para el administrador, #admin-usuarios, #admin-inmobiliaria y #admin-proyectos
+// (#admin-proyectos-<proyecto> para editar uno). El servidor vuelve a comprobar el rol.
 
-// El menú «Clientes» de la barra lateral se despliega con sus tres secciones al entrar en ellas.
-const clientsGroup = $("side-clientes");
-function syncClientsMenu(inClients) {
-  const open = inClients && !clientsGroup.classList.contains("collapsed");
-  clientsGroup.classList.toggle("open", open);
-  $("side-clientes-parent").setAttribute("aria-expanded", String(open));
+/** Secciones de cada grupo del menú: [hash, nombre]. Alimentan la barra lateral y las pestañas. */
+const SUBNAV = {
+  admin: [
+    ["admin-usuarios", "Gestión de usuarios"],
+    ["admin-inmobiliaria", "Gestión de inmobiliaria"],
+    ["admin-proyectos", "Gestión de proyectos"],
+  ],
+  proyecto: [
+    ["planos", "Gestión de planos"],
+    ["visualizar", "Agente IA"],
+  ],
+};
+
+const IN_PROJECT_VIEWS = ["planos", "visualizar"];
+const sideGroup = (name) => $("side-" + name);
+
+function renderSubnavs() {
+  document.querySelectorAll("[data-subnav]").forEach((box) => {
+    box.innerHTML = SUBNAV[box.dataset.subnav]
+      .map(([hash, label]) => `<a href="#${hash}" data-route="${hash}">${label}</a>`)
+      .join("");
+  });
 }
-$("side-clientes-parent").addEventListener("click", (e) => {
-  // Estando ya en Clientes, pulsar el título pliega o despliega el menú en vez de navegar.
-  if ($("view-clientes").hidden) { clientsGroup.classList.remove("collapsed"); return; }
-  e.preventDefault();
-  clientsGroup.classList.toggle("collapsed");
-  syncClientsMenu(true);
+
+// Grupo del menú al que pertenece cada pantalla.
+const groupOf = (view) => ({ usuarios: "admin", gestion: "admin", proyectos: "proyectos", planos: "proyectos", visualizar: "proyectos", clientes: "clientes" })[view];
+
+// Cada grupo se despliega al entrar en él. «Proyectos» solo muestra sus secciones dentro de un proyecto.
+// Los grupos plegables (Administrador y Clientes) se pliegan al pulsar su título estando ya dentro.
+function syncSidebar(view, hash) {
+  const active = groupOf(view);
+  document.querySelectorAll(".side-group").forEach((group) => {
+    const name = group.id.replace("side-", "");
+    const isActive = name === active;
+    const showsSub = isActive && (name !== "proyectos" || IN_PROJECT_VIEWS.includes(view));
+    const open = showsSub && !group.classList.contains("collapsed");
+    group.classList.toggle("no-sub", name === "proyectos" && !IN_PROJECT_VIEWS.includes(view)); // sin flecha si no hay desplegable
+    group.classList.toggle("open", open);
+    const parent = group.querySelector(".side-parent");
+    parent.classList.toggle("active", isActive);
+    parent.setAttribute("aria-expanded", String(open));
+    if (isActive) parent.setAttribute("aria-current", "page");
+    else parent.removeAttribute("aria-current");
+    if (!isActive) group.classList.remove("collapsed");
+  });
+  document.querySelectorAll("[data-route]").forEach((a) => {
+    const on = hash === a.dataset.route || hash.startsWith(a.dataset.route + "-");
+    a.classList.toggle("active", on);
+    if (on) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+}
+
+document.querySelectorAll(".side-group[data-collapsible] .side-parent").forEach((parent) => {
+  parent.addEventListener("click", (e) => {
+    const group = parent.closest(".side-group");
+    if (groupOf(currentView) !== group.id.replace("side-", "")) return; // desde fuera, entra al grupo
+    e.preventDefault(); // estando dentro, pulsar el título pliega o despliega el menú
+    group.classList.toggle("collapsed");
+    syncSidebar(currentView, location.hash.slice(1));
+  });
 });
 
+const isAdminUser = () => !!getSession()?.isAdmin;
+let currentView = "proyectos";
+
+function viewOf(hash) {
+  if (hash.startsWith("admin-usuarios")) return "usuarios";
+  if (hash.startsWith("admin-")) return "gestion";
+  if (hash.startsWith("planos")) return "planos";
+  if (hash.startsWith("visualizar")) return "visualizar";
+  if (hash.startsWith("clientes")) return "clientes";
+  return "proyectos";
+}
+
 function route() {
-  // Rutas: #proyectos (pantalla inicial), #planos, #visualizar o #visualizar-<tipología>, #clientes
   const hash = location.hash.slice(1);
-  const view = hash.startsWith("planos") ? "planos"
-    : hash.startsWith("visualizar") ? "visualizar"
-    : hash.startsWith("clientes") ? "clientes"
-    : "proyectos";
+  if (hash.startsWith("admin-") && !isAdminUser()) {
+    location.replace("#proyectos"); // las pantallas de administración no son para asesores
+    return;
+  }
+  const view = viewOf(hash);
+  currentView = view;
   const typId = hash.slice("visualizar-".length);
   if (view === "visualizar" && TYPOLOGIES.some((t) => t.id === typId) && typId !== state.typ) {
     state.typ = typId;
     state.room = null;
   }
-  $("view-proyectos").hidden = view !== "proyectos";
+  $("view-proyectos").hidden = view !== "proyectos" && view !== "gestion";
+  $("view-usuarios").hidden = view !== "usuarios";
   $("view-planos").hidden = view !== "planos";
   $("view-visualizar").hidden = view !== "visualizar";
   $("view-clientes").hidden = view !== "clientes";
-  document.querySelectorAll("[data-nav]").forEach((a) => {
-    const active = a.dataset.nav === view;
-    a.classList.toggle("active", active);
-    if (active) a.setAttribute("aria-current", "page");
-    else a.removeAttribute("aria-current");
-  });
-  if (view === "proyectos") ProjectsPanel.render();
+  $("side-admin").hidden = !isAdminUser();
+  $("project-chip").hidden = !IN_PROJECT_VIEWS.includes(view); // el proyecto se nombra solo al estar dentro
+  if (view === "proyectos" || view === "gestion") ProjectsPanel.render();
+  if (view === "usuarios") UsersPanel.render();
   if (view === "visualizar") renderVisualizar();
   if (view === "clientes") ClientsPanel.render(hash.slice("clientes-".length));
-  syncClientsMenu(view === "clientes");
+  syncSidebar(view, hash);
   window.scrollTo(0, 0);
 }
+
+renderSubnavs();
 
 // --- Publicar cambios: borrador vs. versión publicada ---
 // El borrador es todo lo que el agente hace en esta pantalla. El cliente solo
@@ -441,7 +520,7 @@ async function submitLogin(username, password) {
     const response = await fetch(`${AUTH_URL}/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, agency: window.AGENCY_SLUG ?? undefined }),
     });
     if (response.status === 401) return LOGIN_ERRORS.invalid;
     if (!response.ok) return LOGIN_ERRORS.server;
@@ -477,6 +556,112 @@ $("btn-logout").addEventListener("click", async () => {
   currentSession = null;
   $("login-user").value = "";
   gate();
+});
+
+// --- Cambiar la propia contraseña (cualquier usuario con sesión) ---
+
+const PASSWORD_MIN = 12;
+const PASSWORD_MESSAGES = {
+  wrong: "La contraseña actual no es correcta.",
+  short: `La contraseña nueva debe tener al menos ${PASSWORD_MIN} caracteres.`,
+  same: "La contraseña nueva debe ser distinta de la actual.",
+  mismatch: "La confirmación no coincide con la contraseña nueva.",
+  empty: "Escribe tu contraseña actual.",
+  session: "Tu sesión venció. Inicia sesión de nuevo.",
+  network: "No hay conexión con el servidor. Revisa tu red e inténtalo de nuevo.",
+  server: "No se pudo cambiar la contraseña. Inténtalo de nuevo.",
+};
+
+function showPasswordErrors(messages) {
+  const box = $("pw-error");
+  box.hidden = messages.length === 0;
+  box.innerHTML = messages.length ? `<ul>${messages.map((m) => `<li>${m}</li>`).join("")}</ul>` : "";
+}
+
+function resetPasswordDialog() {
+  ["pw-current", "pw-new", "pw-confirm"].forEach((id) => {
+    $(id).value = "";
+    $(id).type = "password";
+  });
+  document.querySelectorAll("#pw-form .pw-eye").forEach((b) => {
+    b.setAttribute("aria-pressed", "false");
+    b.setAttribute("aria-label", "Mostrar contraseña");
+  });
+  showPasswordErrors([]);
+  $("pw-done").hidden = true;
+}
+
+function closePasswordDialog() {
+  resetPasswordDialog();
+  if ($("pw-dialog").open) $("pw-dialog").close();
+}
+
+/** Todos los problemas de los campos, juntos (el servidor solo comprueba que la actual sea la correcta). */
+function passwordProblems() {
+  const problems = [];
+  const [current, next, again] = ["pw-current", "pw-new", "pw-confirm"].map((id) => $(id).value);
+  if (!current) problems.push(PASSWORD_MESSAGES.empty);
+  if (next.length < PASSWORD_MIN) problems.push(PASSWORD_MESSAGES.short);
+  else if (next === current) problems.push(PASSWORD_MESSAGES.same);
+  if (next !== again) problems.push(PASSWORD_MESSAGES.mismatch);
+  return problems;
+}
+
+async function submitPasswordChange() {
+  const problems = passwordProblems();
+  showPasswordErrors(problems);
+  if (problems.length) return;
+  $("pw-submit").disabled = true;
+  let status = 0;
+  try {
+    const response = await fetch(`${AUTH_URL}/password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ current_password: $("pw-current").value, new_password: $("pw-new").value }),
+    });
+    status = response.status;
+    body = await response.json().catch(() => null);
+  } catch {
+    status = 0;
+  }
+  $("pw-submit").disabled = false;
+  if (status === 204) {
+    resetPasswordDialog();
+    $("pw-done").hidden = false;
+    $("pw-cancel").textContent = "Cerrar";
+    return;
+  }
+  const code = body?.error?.code;
+  const message = status === 0 ? PASSWORD_MESSAGES.network
+    : status === 401 ? PASSWORD_MESSAGES.session
+    : code === "wrong_current_password" ? PASSWORD_MESSAGES.wrong
+    : body?.error?.message || PASSWORD_MESSAGES.server;
+  showPasswordErrors([message]);
+}
+
+$("btn-password").addEventListener("click", () => {
+  resetPasswordDialog();
+  $("pw-cancel").textContent = "Cancelar";
+  $("pw-dialog").showModal();
+  $("pw-current").focus();
+});
+$("pw-cancel").addEventListener("click", closePasswordDialog);
+$("pw-dialog").addEventListener("cancel", (e) => {
+  e.preventDefault(); // Esc
+  closePasswordDialog();
+});
+$("pw-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  submitPasswordChange();
+});
+document.querySelectorAll("#pw-form .pw-eye").forEach((button) => {
+  button.addEventListener("click", () => {
+    const input = $(button.dataset.eye);
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    button.setAttribute("aria-pressed", String(show));
+    button.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña");
+  });
 });
 
 renderPlanos();

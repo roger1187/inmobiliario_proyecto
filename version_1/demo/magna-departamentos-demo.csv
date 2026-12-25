@@ -1,0 +1,45 @@
+﻿dpto,tipologia,piso,precio,area_m2,estado
+101,Flat 1 dormitorio,1,250000,35.10,provisional
+102,Flat 1 dormitorio,1,250000,35.10,provisional
+103,Flat 3 dormitorios,1,400000,67.47,provisional
+104,Flat 3 dormitorios,1,400000,67.47,provisional
+201,Flat 1 dormitorio,2,250000,35.10,provisional
+202,Flat 1 dormitorio,2,250000,35.10,provisional
+203,Flat 3 dormitorios,2,400000,67.47,provisional
+204,Flat 3 dormitorios,2,400000,67.47,provisional
+301,Flat 1 dormitorio,3,250000,35.10,provisional
+302,Flat 1 dormitorio,3,250000,35.10,provisional
+303,Flat 3 dormitorios,3,400000,67.47,provisional
+304,Flat 3 dormitorios,3,400000,67.47,provisional
+401,Flat 1 dormitorio,4,250000,35.10,provisional
+402,Flat 1 dormitorio,4,250000,35.10,provisional
+403,Flat 3 dormitorios,4,400000,67.47,provisional
+404,Flat 3 dormitorios,4,400000,67.47,provisional
+501,Flat 1 dormitorio,5,250000,35.10,provisional
+502,Flat 1 dormitorio,5,250000,35.10,provisional
+503,Flat 3 dormitorios,5,400000,67.47,provisional
+504,Flat 3 dormitorios,5,400000,67.47,provisional
+601,Flat 1 dormitorio,6,250000,35.10,provisional
+602,Flat 1 dormitorio,6,250000,35.10,provisional
+603,Flat 3 dormitorios,6,400000,67.47,provisional
+604,Flat 3 dormitorios,6,400000,67.47,provisional
+701,Flat 1 dormitorio,7,250000,35.10,provisional
+702,Flat 1 dormitorio,7,250000,35.10,provisional
+703,Flat 3 dormitorios,7,400000,67.47,provisional
+704,Flat 3 dormitorios,7,400000,67.47,provisional
+801,Flat 1 dormitorio,8,250000,35.10,provisional
+802,Flat 1 dormitorio,8,250000,35.10,provisional
+803,Flat 3 dormitorios,8,400000,67.47,provisional
+804,Flat 3 dormitorios,8,400000,67.47,provisional
+901,Flat 1 dormitorio,9,250000,35.10,provisional
+902,Flat 1 dormitorio,9,250000,35.10,provisional
+903,Flat 3 dormitorios,9,400000,67.47,provisional
+904,Flat 3 dormitorios,9,400000,67.47,provisional
+1001,Flat 1 dormitorio,10,250000,35.10,provisional
+1002,Flat 1 dormitorio,10,250000,35.10,provisional
+1003,Flat 3 dormitorios,10,400000,67.47,provisional
+1004,Flat 3 dormitorios,10,400000,67.47,provisional
+1101,Dúplex,11,500000,129.28,provisional
+1102,Dúplex,11,500000,129.28,provisional
+1103,Dúplex,11,500000,129.28,provisional
+1104,Dúplex,11,500000,129.28,provisional

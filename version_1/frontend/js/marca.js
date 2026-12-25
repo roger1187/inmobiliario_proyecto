@@ -8,6 +8,7 @@
 // atributo en vez del texto, `data-bind-attr="<atributo>"`). Las claves están en `bindings()`.
 
 const Brand = (() => {
+  const PLATFORM_NAME = "Planova";
   const DEFAULT_FONT = "Kumbh Sans";
   const FONT_FALLBACK = "Inter, system-ui, sans-serif";
   const FONT_LINK_ID = "brand-font-link";
@@ -84,6 +85,7 @@ const Brand = (() => {
     return {
       "--brand": c.brand,
       "--brand-dark": c.dark,
+      "--secondary": c.secondary,
       "--accent": c.accent,
       "--accent-hover": c.accent,
       "--brand-tint": c.tint,
@@ -169,6 +171,7 @@ const Brand = (() => {
     Object.entries(cssVariables(brand)).forEach(([name, value]) => root.setProperty(name, value));
     loadFont(brand.font);
     root.setProperty("--font-brand", fontStack(brand.font));
+    document.title = `${PLATFORM_NAME} · ${project.agency}`;
     applyBindings(project);
   }
 

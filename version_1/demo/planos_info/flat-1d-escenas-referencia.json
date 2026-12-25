@@ -1,0 +1,42 @@
+{
+  "tipologia": "Flat 1 dormitorio",
+  "plano": "flat-1d-plano.pdf",
+  "nota": "Coordenadas normalizadas 0-1 sobre el plano recortado (x a la derecha, y hacia abajo); angulo de la camara en grados. Marcadas a mano y validadas el 2026-12-17.",
+  "ambientes": [
+    {
+      "codigo": "cocina",
+      "nombre": "Cocina y lavandería",
+      "contorno": [
+        {
+          "x": 0.08208762985145555,
+          "y": 0.056472969904736235
+        },
+        {
+          "x": 0.8509777121903567,
+          "y": 0.056472969904736235
+        },
+        {
+          "x": 0.8509777121903567,
+          "y": 0.2430127215277305
+        },
+        {
+          "x": 0.08208762985145555,
+          "y": 0.2430127215277305
+        }
+      ],
+      "camara": {
+        "x": 0.11298053494542931,
+        "y": 0.22257000902110102,
+        "angulo": 73.36119432957372
+      },
+      "ficha": {
+        "camera": "Cámara a 1,5 m de altura en la esquina inferior izquierda de la cocina, junto al extremo de la barra desayunadora, mirando a lo largo de la cocina en línea hacia la zona de lavandería del extremo opuesto, a unos 4 m.",
+        "foreground": "Piso de baldosa beige claro. En el borde inferior derecho asoma el extremo de la barra desayunadora de cubierta de granito gris claro con una maceta verde.",
+        "left_wall": "Muro largo de la cocina, ciego, sin ventanas, con mueble bajo continuo de cubierta de granito gris claro: primero el sector de perillas, luego encimera de 4 quemadores negra con horno debajo y después un lavaplatos de una cuba en la cubierta. Al final del mueble queda un tramo libre y, en la esquina del fondo, la lavadora de carga superior blanca.",
+        "right_wall": "No hay muro cerca: la cocina se abre al living-comedor. Primero la barra desayunadora de granito y tras ella el piso de madera del living; más allá, el muro del baño, liso, ciego, sin ventanas ni puertas hacia la cocina, que acompaña el pasillo hasta el fondo.",
+        "background": "Muro corto del extremo, ciego, sin ventanas ni puertas. En la esquina izquierda, la lavadora blanca de carga superior; apoyada en este muro, hacia la derecha, una batea o lavadero blanco. Piso de baldosa beige claro continuo.",
+        "forbidden": "Sin ventanas sobre el lavaplatos, en el muro del fondo ni en ninguna parte de la cocina; sin puertas ni balcón al fondo; sin puerta entre cocina y baño; sin muro ni tabique que cierre la cocina del living; sin isla central, lavavajillas, microondas, secadora apilada ni electrodomésticos extra; sin refrigerador a la vista en el encuadre."
+      }
+    }
+  ]
+}

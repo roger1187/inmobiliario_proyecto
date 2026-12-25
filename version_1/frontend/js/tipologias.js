@@ -1,18 +1,20 @@
-// Formulario "Agregar tipología": envía título, PDF del plano y CSV de ambientes a la API
+// Formulario "Agregar tipología": envía título, plano (PDF o imagen) y DXF de ambientes a la API
 // (POST /api/v1/typologies) y, al guardar, vuelve a pedir el catálogo para que la nueva
 // tipología aparezca sin recargar la página (tarjetas de planos y pestañas de visualizar).
 
 const TYPOLOGIES_API = "/api/v1/typologies";
 const CATALOG_API = "/api/v1/catalog";
 const RENDER_POLL_MS = 3000;
-const MAX_PDF_MB = 10;
-const MAX_CSV_KB = 256;
+const AUTO_PREP_WATCH_MS = 15 * 60 * 1000; // la preparación automática tarda: se sigue el avance hasta 15 min
+const MAX_PLAN_MB = 10;
+const MAX_DXF_MB = 10;
+const PLAN_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png"];
 const TYP_FORM_MESSAGES = {
   needTitle: "Escribe el título de la tipología.",
-  needPdf: "Adjunta el plano en formato PDF.",
-  needCsv: "Adjunta el CSV de ambientes.",
-  bigPdf: `El PDF no debe pasar de ${MAX_PDF_MB} MB.`,
-  bigCsv: `El CSV no debe pasar de ${MAX_CSV_KB} KB.`,
+  needPlan: "Adjunta el plano en PDF o en imagen JPG o PNG.",
+  needDxf: "Adjunta el DXF con los ambientes.",
+  bigPlan: `El plano no debe pasar de ${MAX_PLAN_MB} MB.`,
+  bigDxf: `El DXF no debe pasar de ${MAX_DXF_MB} MB.`,
   session: "Tu sesión venció. Cierra el formulario e inicia sesión de nuevo.",
   server: "No se pudo guardar la tipología. Inténtalo de nuevo.",
   network: "No hay conexión con el servidor. Revisa tu red e inténtalo de nuevo.",
@@ -23,8 +25,10 @@ const typForm = {
   dialog: $("typ-dialog"),
   form: $("typ-form"),
   name: $("td-name"),
-  pdf: $("td-pdf"),
-  csv: $("td-csv"),
+  pending: $("td-pending"),
+  pendingBox: $("td-pending-box"),
+  plan: $("td-plan"),
+  dxf: $("td-dxf"),
   error: $("td-error"),
   submit: $("td-submit"),
   saved: $("typ-saved"),
@@ -40,13 +44,13 @@ function showFormError(message) {
  * @returns {string|null} el primer problema encontrado, o null si todo está bien.
  */
 function validateTypologyForm() {
-  const pdf = typForm.pdf.files[0];
-  const csv = typForm.csv.files[0];
+  const plan = typForm.plan.files[0];
+  const dxf = typForm.dxf.files[0];
   if (!typForm.name.value.trim()) return TYP_FORM_MESSAGES.needTitle;
-  if (!pdf || !pdf.name.toLowerCase().endsWith(".pdf")) return TYP_FORM_MESSAGES.needPdf;
-  if (pdf.size > MAX_PDF_MB * 1024 * 1024) return TYP_FORM_MESSAGES.bigPdf;
-  if (!csv || !csv.name.toLowerCase().endsWith(".csv")) return TYP_FORM_MESSAGES.needCsv;
-  if (csv.size > MAX_CSV_KB * 1024) return TYP_FORM_MESSAGES.bigCsv;
+  if (!plan || !PLAN_EXTENSIONS.some((ext) => plan.name.toLowerCase().endsWith(ext))) return TYP_FORM_MESSAGES.needPlan;
+  if (plan.size > MAX_PLAN_MB * 1024 * 1024) return TYP_FORM_MESSAGES.bigPlan;
+  if (!dxf || !dxf.name.toLowerCase().endsWith(".dxf")) return TYP_FORM_MESSAGES.needDxf;
+  if (dxf.size > MAX_DXF_MB * 1024 * 1024) return TYP_FORM_MESSAGES.bigDxf;
   return null;
 }
 
@@ -57,8 +61,8 @@ function validateTypologyForm() {
 async function postTypology() {
   const body = new FormData();
   body.append("title", typForm.name.value.trim());
-  body.append("plan_pdf", typForm.pdf.files[0]);
-  body.append("rooms_csv", typForm.csv.files[0]);
+  body.append("plan_file", typForm.plan.files[0]);
+  body.append("plan_dxf", typForm.dxf.files[0]);
   try {
     const response = await fetch(TYPOLOGIES_API, { method: "POST", body });
     if (response.status === 401) return { typology: null, error: TYP_FORM_MESSAGES.session };
@@ -72,8 +76,12 @@ async function postTypology() {
 
 let renderPoll = null;
 
+let watchUntil = 0; // hasta cuándo se sigue el avance de una tipología recién cargada
+
 const hasPendingRenders = () =>
   TYPOLOGIES.some((t) => t.rooms.some((r) => (r.renders || []).some((x) => x.status === "pending")));
+
+const isWatching = () => hasPendingRenders() || Date.now() < watchUntil;
 
 /**
  * Vuelve a pedir el catálogo y redibuja lo que depende de las tipologías (solo si cambió).
@@ -100,14 +108,32 @@ async function refreshTypologies() {
 
 // Mientras haya imágenes realistas por generar, consulta el avance cada pocos segundos.
 function watchRenders() {
-  if (renderPoll || !hasPendingRenders()) return;
+  if (renderPoll || !isWatching()) return;
   renderPoll = setInterval(async () => {
     const updated = await refreshTypologies();
-    if (!updated || !hasPendingRenders()) {
+    if (!updated || !isWatching()) {
       clearInterval(renderPoll);
       renderPoll = null;
     }
   }, RENDER_POLL_MS);
+}
+
+/**
+ * Ofrece las tipologías que llegaron con el CSV de departamentos y aún no tienen plano.
+ * Si no hay ninguna (o no se pueden pedir), el selector queda oculto y se escribe el título.
+ */
+async function loadPendingTypologies() {
+  typForm.pendingBox.hidden = true;
+  try {
+    const response = await fetch(`/api/v1/projects/${encodeURIComponent(PROJECT.id)}/units`, { headers: { Accept: "application/json" } });
+    if (!response.ok) return;
+    const pending = (await response.json()).typologies.filter((t) => !t.has_plan);
+    if (!pending.length) return;
+    typForm.pending.replaceChildren(new Option("Otra tipología (escribir el título)", ""), ...pending.map((t) => new Option(t.name, t.name)));
+    typForm.pendingBox.hidden = false;
+  } catch {
+    // sin conexión: se puede escribir el título a mano
+  }
 }
 
 function openTypologyDialog() {
@@ -115,6 +141,7 @@ function openTypologyDialog() {
   showFormError("");
   typForm.dialog.showModal();
   typForm.name.focus();
+  loadPendingTypologies();
 }
 
 function closeTypologyDialog() {
@@ -124,7 +151,7 @@ function closeTypologyDialog() {
 function announceSaved(typology, refreshed) {
   typForm.saved.hidden = false;
   typForm.saved.textContent = refreshed
-    ? `✓ Tipología «${typology.name}» guardada. Se están generando sus imágenes realistas.`
+    ? `✓ Tipología «${typology.name}» guardada con ${typology.rooms.length} ambientes leídos del DXF. Claude está ubicando sus ambientes en el plano y se generarán sus imágenes realistas; verás el avance en Visualizar. Sin la clave de Claude no se hace solo: prepara las escenas a mano.`
     : TYP_FORM_MESSAGES.refresh;
   if (refreshed) $("typology-cards").lastElementChild?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -140,6 +167,7 @@ async function onSubmitTypology(event) {
   typForm.submit.disabled = false;
   typForm.submit.textContent = "Guardar tipología";
   if (error) return showFormError(error);
+  watchUntil = Date.now() + AUTO_PREP_WATCH_MS;
   const refreshed = await refreshTypologies();
   closeTypologyDialog();
   announceSaved(typology, refreshed);
@@ -147,5 +175,8 @@ async function onSubmitTypology(event) {
 
 watchRenders(); // por si se recargó la página con imágenes aún en camino
 $("btn-add-typ").addEventListener("click", openTypologyDialog);
+typForm.pending.addEventListener("change", () => {
+  if (typForm.pending.value) typForm.name.value = typForm.pending.value;
+});
 $("td-cancel").addEventListener("click", closeTypologyDialog);
 typForm.form.addEventListener("submit", onSubmitTypology);

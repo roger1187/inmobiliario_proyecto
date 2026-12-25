@@ -34,6 +34,20 @@ AUDIT_ENTITY = "room"
 EMPTY_BRIEF = RoomBrief("", "", "", "", "", "")
 
 
+def rooms_without_scene(scenes: RoomSceneRepository, typology_code: str) -> list[str]:
+    """Códigos de los ambientes que se visualizan y todavía no tienen escena, en orden.
+
+    Args:
+        scenes: almacenamiento de las escenas.
+        typology_code: código de la tipología.
+
+    Returns:
+        Los ambientes con tipo que aún no tienen escena (ni armada a mano ni automática).
+    """
+    existing = scenes.list_for_typology(typology_code)
+    return [code for code in scenes.list_rooms(typology_code) if code not in existing]
+
+
 class BaseRenders(Protocol):
     """Imagen referencial de los ambientes: se deja pendiente y se consulta su revisión."""
 
@@ -156,7 +170,7 @@ class RoomSceneService:
         outline, camera, brief = draft
         status = SceneStatus.VALIDATED if validate else SceneStatus.DRAFT
         scene = RoomScene(outline, camera, brief, status)
-        _check_scene(scene)
+        check_scene(scene)
         self._scenes.save(room.room_id, scene, user.id if validate else None)
         render_id = self._renders.queue_base(room.room_id) if validate else None
         self._audit.record(
@@ -218,8 +232,11 @@ class RoomSceneService:
         return room
 
 
-def _check_scene(scene: RoomScene) -> None:
+def check_scene(scene: RoomScene) -> None:
     """Valida el contorno, la cámara y la ficha.
+
+    Args:
+        scene: escena a validar; si está validada, la ficha debe estar completa.
 
     Raises:
         InvalidSceneInput: con el primer problema encontrado.
@@ -243,7 +260,7 @@ def _check_outline(outline: tuple[Point, ...]) -> None:
 def _check_camera(camera: Camera, outline: tuple[Point, ...]) -> None:
     if not 0 <= camera.angle < FULL_TURN_DEG:
         raise InvalidSceneInput("La dirección de la cámara debe estar entre 0 y 360 grados.")
-    if not _inside_polygon(camera.position, outline):
+    if not inside_polygon(camera.position, outline):
         raise InvalidSceneInput("La cámara debe estar dentro del contorno del ambiente.")
 
 
@@ -270,8 +287,16 @@ def _area(outline: tuple[Point, ...]) -> float:
     return abs(sum(a.x * b.y - b.x * a.y for a, b in pairs)) / 2
 
 
-def _inside_polygon(point: Point, outline: tuple[Point, ...]) -> bool:
-    """Indica si el punto cae dentro del polígono (se cuenta cuántos lados cruza un rayo)."""
+def inside_polygon(point: Point, outline: tuple[Point, ...]) -> bool:
+    """Indica si el punto cae dentro del polígono (se cuenta cuántos lados cruza un rayo).
+
+    Args:
+        point: punto a ubicar.
+        outline: esquinas del polígono, en orden.
+
+    Returns:
+        ``True`` si el punto está dentro.
+    """
     inside = False
     for a, b in zip(outline, outline[1:] + outline[:1], strict=True):
         if (a.y > point.y) != (b.y > point.y):

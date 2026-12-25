@@ -76,6 +76,14 @@ def test_failed_login_returns_none_and_logs_without_the_typed_username(
     assert world.sessions.rows == {}
 
 
+def test_login_only_works_through_the_link_of_the_users_agency() -> None:
+    world = World()
+
+    assert world.auth.login("rcaceres", "123456", agency_slug="otra") is None
+    assert world.auth.login("rcaceres", "123456", agency_slug="dkasa") is not None
+    assert world.auth.login("rcaceres", "123456") is not None
+
+
 def test_an_unknown_user_still_costs_a_password_verification() -> None:
     world = World()
     before = world.hasher.verifications

@@ -29,7 +29,7 @@ ROOM = SceneRoom(
 )
 
 
-def proposal_url(room: str = "social") -> str:
+def proposal_url(room: str = "sala-comedor") -> str:
     return f"{scene_url(CODE, room)}/brief-proposal"
 
 

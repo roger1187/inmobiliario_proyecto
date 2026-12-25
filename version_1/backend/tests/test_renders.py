@@ -34,6 +34,7 @@ from tests.test_typologies_api import CODE, post_typology
 
 PNG_MAGIC = b"\x89PNG"
 VISUAL_ROOMS = ["cocina", "social", "dorm1", "bano1"]  # el closet no tiene tipo
+CREATED_VISUAL_ROOMS = ["cocina", "sala-comedor", "dormitorio-principal", "bano"]  # del DXF
 LEGACY_PLAN = Plan("Planta única", "assets/planos/flat-1d.jpg", (280, 318, 207, 287))
 
 
@@ -65,7 +66,7 @@ def test_validating_each_scene_generates_one_referencial_image_per_visual_room(
     rooms = rooms_of(prepared_client)
 
     assert "renders" not in rooms["closet"]  # sin tipo: no se visualiza
-    for code in VISUAL_ROOMS:
+    for code in CREATED_VISUAL_ROOMS:
         (render,) = rooms[code]["renders"]
         assert render["name"] == "Referencial"
         assert render["status"] == "ready"
@@ -74,7 +75,7 @@ def test_validating_each_scene_generates_one_referencial_image_per_visual_room(
 
 
 def test_the_generated_image_is_stored_and_served(prepared_client: TestClient) -> None:
-    image_path = rooms_of(prepared_client)["dorm1"]["renders"][0]["img"]
+    image_path = rooms_of(prepared_client)["dormitorio-principal"]["renders"][0]["img"]
 
     response = prepared_client.get("/" + image_path)
 
@@ -87,10 +88,10 @@ def test_the_prompt_used_is_saved_with_the_room_measures_and_its_brief(
     prepared_client: TestClient, db_session: Session
 ) -> None:
     renders = db_session.scalars(select(RenderModel)).all()
-    dorm = next(r for r in renders if r.prompt and "«Dormitorio»" in r.prompt)
+    dorm = next(r for r in renders if r.prompt and "«Dormitorio principal»" in r.prompt)
     prompt = dorm.prompt or ""
     assert "«Flat 1 dormitorio tipo B»" in prompt
-    assert "3 m × " in prompt
+    assert "3,39 m × " in prompt
     assert "- Pared derecha: Sofá gris contra la pared." in prompt
     assert "- No hay balcón." in prompt
     assert "{" not in prompt  # no quedó ningún marcador sin reemplazar
@@ -112,7 +113,7 @@ def test_without_an_api_key_the_renders_fail_with_a_clear_message(
         assert post_typology(client).status_code == 201
         prepare_rooms(client, CODE)
 
-        (render,) = rooms_of(client)["dorm1"]["renders"]
+        (render,) = rooms_of(client)["dormitorio-principal"]["renders"]
 
     assert render["status"] == "failed"
     assert render["error"] == MISSING_KEY_MESSAGE
@@ -126,7 +127,7 @@ def test_the_daily_budget_stops_the_generation(
         post_typology(client)
         prepare_rooms(client, CODE)
 
-        (render,) = rooms_of(client)["dorm1"]["renders"]
+        (render,) = rooms_of(client)["dormitorio-principal"]["renders"]
 
     assert render["status"] == "failed"
     assert render["error"] == BUDGET_MESSAGE

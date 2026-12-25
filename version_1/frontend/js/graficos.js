@@ -10,6 +10,7 @@ const Charts = (() => {
   const H = 230;
   const PAD = { l: 38, r: 14, t: 14, b: 30 };
   const MAX_LABELS = 7;
+  const FUNNEL_MAIN_STEPS = 3; // los primeros pasos van en carmín; los siguientes, en rosa
   const n0 = (n) => Number(n).toLocaleString("es-PE");
 
   /** Máximo "redondo" para el eje vertical (1, 2, 5, 10, 20, 50…). */
@@ -36,6 +37,16 @@ const Charts = (() => {
 
   const wrap = (label, body) => `<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" preserveAspectRatio="xMidYMid meet">${body}</svg>`;
 
+  /** Curva suave entre puntos: tangentes horizontales, así nunca se pasa de los valores ni baja de cero. */
+  function smoothPath(points) {
+    return points.map(([px, py], i) => {
+      if (!i) return `M${px},${py}`;
+      const [qx, qy] = points[i - 1];
+      const mid = (qx + px) / 2;
+      return `C${mid},${qy} ${mid},${py} ${px},${py}`;
+    }).join(" ");
+  }
+
   /**
    * Líneas en el tiempo.
    * @param {{labels: string[], titles: string[], series: {name: string, values: number[]}[], summary: string}} o
@@ -49,9 +60,11 @@ const Charts = (() => {
     const shown = labelIndexes(labels.length);
     const ticks = labels.map((l, i) => (shown.has(i) ? `<text class="ch-tick" x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(l)}</text>` : "")).join("");
     const lines = series.map((s, k) => {
-      const points = s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+      const curve = smoothPath(s.values.map((v, i) => [x(i), y(v)]));
       const dots = s.values.map((v, i) => (v ? `<circle class="ch-dot ch-s${k}" cx="${x(i)}" cy="${y(v)}" r="3.5"><title>${esc(titles[i])}: ${n0(v)} ${esc(s.name.toLowerCase())}</title></circle>` : "")).join("");
-      return `<polyline class="ch-line ch-s${k}" points="${points}"/>${dots}`;
+      const base = PAD.t + plotH;
+      const area = k === series.length - 1 && s.values.length > 1 ? `<path class="ch-area ch-s${k}" d="M${x(0)},${base} L${curve.slice(1)} L${x(s.values.length - 1)},${base} Z"/>` : "";
+      return `${area}<path class="ch-line ch-s${k}" d="${curve}"/>${dots}`;
     }).join("");
     const legend = series.map((s, k) => `<li><i class="ch-key ch-s${k}"></i>${esc(s.name)}</li>`).join("");
     return `<ul class="ch-legend">${legend}</ul>${wrap(summary, yAxis(top, plotH) + ticks + lines)}`;
@@ -101,15 +114,19 @@ const Charts = (() => {
     return `<ul class="bars">${items.map((i) => `<li class="${i.muted ? "muted" : ""}"><span>${esc(i.label)}</span><div class="bar"><i style="width:${Math.round((i.value / max) * 100)}%"></i></div><b>${n0(i.value)}</b></li>`).join("")}</ul>`;
   }
 
-  /** Embudo: [{label, count}]; muestra cuántos se quedan en cada paso respecto al anterior. */
+  /**
+   * Embudo: cada paso es un trapecio que baja hasta el ancho del siguiente (silueta continua, de un
+   * color que se aclara hacia abajo). A la derecha, el nombre del paso, qué parte del anterior se
+   * queda y cuántos se pierden. El ancho usa raíz cuadrada para que un paso chico no desaparezca.
+   * [{label, count}]
+   */
   function funnel(steps) {
     const first = Math.max(steps[0]?.count || 0, 1);
-    return `<ol class="funnel">${steps.map((s, i) => {
-      const pct = Math.round((s.count / first) * 100);
+    return `<div class="funnel-bars">${steps.map((s, i) => {
       const prev = i ? steps[i - 1].count : 0;
-      const keep = i && prev ? `<small>${Math.round((s.count / prev) * 100)}% del paso anterior</small>` : "<small>Punto de partida</small>";
-      return `<li><div class="funnel-bar" style="width:${Math.max(pct, 3)}%"><b>${n0(s.count)}</b></div><div class="funnel-text"><strong>${esc(s.label)}</strong>${keep}</div></li>`;
-    }).join("")}</ol>`;
+      const drop = i && prev ? `<small><b>${Math.round((s.count / prev) * 100)} %</b> pasa del paso anterior${prev > s.count ? ` · <b>se pierden ${n0(prev - s.count)}</b>` : ""}</small>` : "<small>Punto de partida</small>";
+      return `<div class="fb-step"><div class="fb-row"><span>${esc(s.label)}</span><div class="fb-track"><div class="fb-fill${i > FUNNEL_MAIN_STEPS - 1 ? " alt" : ""}" style="width:${Math.max((s.count / first) * 100, s.count ? 2 : 0)}%"></div></div><b>${n0(s.count)}</b></div>${drop}</div>`;
+    }).join("")}</div>`;
   }
 
   return { line, columns, heatmap, hbars, funnel };

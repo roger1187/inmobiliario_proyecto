@@ -29,10 +29,11 @@ Cómo revisar:
    - un ambiente vecino que se ve donde no corresponde (por ejemplo, la cocina a la izquierda cuando está al fondo);
    - proporciones claramente distintas (un ambiente angosto que parece un salón amplio);
    - escaleras, columnas, doble altura o tragaluces que no están en el plano;
+   - equipamiento fijo que el plano no dibuja (alacenas o muebles altos, repisas colgadas, barras o islas, tabiques) o que está pegado a un muro distinto del que muestra el plano; un muro que se ve como una columna suelta;
    - cualquier cosa de «Lo que NO existe en este ambiente»;
    - personas, texto, logotipos o marcas de agua.
 4. NO son contradicciones: el estilo, los colores, la decoración, el modelo de los muebles, las plantas o los cuadros, salvo que la ficha diga lo contrario. Tampoco las diferencias pequeñas de medida que no cambian lo que el comprador vería.
-5. Si una pared queda fuera de cuadro o no se distingue, no la reportes.
+5. Si una pared queda fuera de cuadro o no se distingue, no la reportes. Pero toda puerta o vano de un ambiente vecino que quede ENTRE las dos líneas naranjas de la IMAGEN 2 debe verse en la foto. Si la pared SÍ se ve y en el plano tiene la puerta o el vano de un ambiente vecino (por ejemplo, la puerta del baño), y la foto la muestra como muro liso o no la muestra, repórtalo: es una contradicción.
 
 Responde con:
 - score: de 0 a 100, cuánto respeta la foto el plano y la ficha. 90 o más: sin contradicciones. 60 a 89: alguna contradicción menor. Menos de 60: contradicciones graves (ventanas inventadas, paredes cambiadas de lado, ambiente equivocado).

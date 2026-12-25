@@ -18,6 +18,9 @@ Cómo escribir cada parte:
 - En español, de una a tres frases concretas y sin adornos.
 - Di qué muro es y si es ciego o tiene aberturas. Si un muro no tiene ventanas, dilo explícitamente: «muro ciego, sin ventanas».
 - Ubica cada ventana, puerta o vano: cerca de la cámara, a la mitad o al fondo, y junto a qué mueble. Indica el ancho aproximado de cada ventana y si es de piso a techo o con alféizar.
+- Mira también el ENTORNO: qué ambiente hay al otro lado de cada muro y dónde están sus puertas y vanos. Si la puerta o el vano de un ambiente vecino (baño, dormitorio, lavandería, pasillo) se abre sobre un muro de este ambiente, anótalo en esa parte con su posición y su ancho aproximado. Decide si cada puerta o vano vecino es visible así: lo que queda ENTRE las dos líneas naranjas de la IMAGEN 2 sale en la foto. Si queda entre ellas, escríbela como visible, con su lado (izquierda, fondo o derecha), su distancia aproximada a la cámara y su ancho, y no la llames «fuera de cuadro» aunque quede cerca del borde. Solo si queda fuera de las líneas naranjas, escríbela como «contexto fuera de cuadro».
+- Equipamiento fijo: nombra SOLO el que el plano dibuja (mesones, artefactos, barras, tabiques, closets). No agregues muebles altos, alacenas, repisas colgadas, azulejos decorativos ni muebles bajo los lavaderos. Ubica cada elemento fijo respecto de un muro o un ambiente concreto, y di si está pegado a un muro o separado de él.
+- Describe cómo CONTINÚAN los muros que se ven: si un muro es parte de un tabique largo que sigue hasta separar otros ambientes (por ejemplo, el baño, el clóset y el dormitorio contra el estar), dilo; y di qué ambientes están abiertos entre sí, sin muro (por ejemplo, cocina y estar), para que no se dibuje un pasadizo ni un muro que no existe.
 - No inventes nada que el plano no muestre. Si algo es dudoso, describe lo más sencillo que sea coherente con el plano.
 
 Partes de la ficha:
@@ -26,6 +29,7 @@ Partes de la ficha:
 - left_wall: lo que se ve en el lado izquierdo de la foto.
 - right_wall: lo que se ve en el lado derecho de la foto.
 - background: lo que se ve al fondo, frente a la cámara.
-- forbidden: aberturas o elementos que un generador podría inventar en este ambiente y que el plano no tiene (por ejemplo, una ventana detrás del sofá, un balcón o una mampara). Sé concreto para este ambiente.
+- Las partes left_wall, right_wall y background incluyen, además, las puertas de ambientes vecinos que se abren en ese muro.
+- forbidden: aberturas o elementos que un generador podría inventar en este ambiente y que el plano no tiene (por ejemplo, una ventana detrás del sofá, un balcón o una mampara). Sé concreto para este ambiente. Incluye siempre: muebles altos o alacenas, repisas colgadas y cualquier elemento fijo que el plano no dibuja.
 
 Cada parte puede tener hasta {max_length} caracteres.

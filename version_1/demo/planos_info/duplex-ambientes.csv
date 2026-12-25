@@ -1,0 +1,17 @@
+﻿codigo,nombre,nivel,ancho_m,largo_m,area_m2,tipo,uso_inicial
+social,Sala-comedor,1,2.9,5.1,14.7,social,
+cocina,Cocina,1,4.9,1.6,7.8,cocina,
+dorm1,Dormitorio principal,1,2.3,2.85,6.6,principal,
+dorm2,Dormitorio 2,1,2.1,2.7,5.8,secundario,
+estudio,Estudio o dormitorio 3,1,1.9,2.5,4.8,secundario,escritorio
+bano1,Baño principal,1,2.2,1.3,2.9,bano,
+bano2,Baño 2,1,1.4,2.6,3.6,bano,
+estar,Sala de estar,2,2.7,2.6,7.1,estar,
+dorm4,Dormitorio segundo nivel,2,2.4,3.0,7.1,secundario,
+terraza,Terraza,2,8.7,1.5,13.0,terraza,
+bano3,Baño segundo nivel,2,2.2,1.25,2.8,bano,
+balcon,Balcón,1,1.1,1.0,1.1,,
+escalera,Escalera,1,1.5,1.75,2.6,,
+medio-bano,Medio baño,2,1.35,1.35,1.8,,
+jardinera,Jardinera,2,8.2,1.15,9.5,,
+patio,Patio-lavandería,2,4.4,1.55,6.8,,

@@ -18,6 +18,27 @@ class NewUser:
     phone: str | None
     role: RoleCode
     agency_slug: str
+    dni: str | None = None
+    project_slug: str | None = None
+    is_admin: bool = False
+    first_name: str | None = None
+    last_name: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class UserChanges:
+    """Datos nuevos de un trabajador al editarlo; ``password_hash`` ``None`` deja la clave igual."""
+
+    display_name: str
+    dni: str | None
+    email: str | None
+    phone: str | None
+    is_admin: bool
+    project_slug: str | None
+    is_active: bool
+    password_hash: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +53,11 @@ class User:
     roles: frozenset[RoleCode]
     agency_slug: str
     is_active: bool
+    dni: str | None = None
+    project_slug: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    deactivated_at: datetime | None = None
 
     @property
     def is_admin(self) -> bool:

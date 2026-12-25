@@ -1,24 +1,19 @@
-"""Servicio que crea una tipología a partir de un título, el PDF del plano y el CSV de ambientes."""
-
-import re
-import unicodedata
-from dataclasses import replace
+"""Servicio que crea una tipología a partir de un título, el plano (PDF o imagen) y el DXF."""
 
 from app.application.audit_log_service import AuditLogService
-from app.application.typology_csv import parse_rooms_csv
+from app.application.typology_dxf import parse_rooms_dxf
 from app.domain.catalog import Plan, Room, Typology
 from app.domain.enums import AuditAction, RoomKind
 from app.domain.errors import CatalogNotSeeded, InvalidTypologyInput, TypologyAlreadyExists
 from app.domain.repositories import CatalogRepository, PlanStore, TypologyRepository
+from app.domain.slug import slugify
 
 MIN_TITLE_LENGTH = 3
 MAX_TITLE_LENGTH = 120
-MAX_CODE_LENGTH = 40
 BYTES_PER_KB = 1024
-MAX_PDF_BYTES = 10 * BYTES_PER_KB * BYTES_PER_KB
-MAX_CSV_BYTES = 256 * 1024
+MAX_PLAN_BYTES = 10 * BYTES_PER_KB * BYTES_PER_KB
+MAX_DXF_BYTES = 10 * BYTES_PER_KB * BYTES_PER_KB
 AREA_DECIMALS = 2
-SINGLE_LEVEL = 1
 BEDROOM_KINDS = frozenset({RoomKind.PRINCIPAL, RoomKind.SECUNDARIO})
 AUDIT_ENTITY = "typology"
 
@@ -47,7 +42,7 @@ class TypologyService:
         self._audit = audit
 
     def create(
-        self, title: str, plan_pdf: bytes, rooms_csv: bytes, *, user_id: int, session_id: int
+        self, title: str, plan_file: bytes, plan_dxf: bytes, *, user_id: int, session_id: int
     ) -> Typology:
         """Crea una tipología y la deja disponible en el catálogo.
 
@@ -56,8 +51,8 @@ class TypologyService:
 
         Args:
             title: nombre de la tipología (por ejemplo, «Flat 1 dormitorio tipo B»).
-            plan_pdf: contenido del PDF; cada página es la planta de un nivel.
-            rooms_csv: contenido del CSV de ambientes.
+            plan_file: contenido del plano: un PDF de una página o una imagen JPG o PNG.
+            plan_dxf: contenido del DXF, de donde salen los ambientes y sus medidas.
             user_id: agente que la crea.
             session_id: sesión del agente.
 
@@ -66,22 +61,21 @@ class TypologyService:
 
         Raises:
             CatalogNotSeeded: si el proyecto todavía no está cargado.
-            InvalidTypologyInput: si el título, el PDF o el CSV no son válidos, o si los
-                niveles del CSV no coinciden con las páginas del PDF.
+            InvalidTypologyInput: si el título, el plano o el DXF no son válidos, o si el plano
+                trae más de un nivel (por ahora una tipología tiene una sola planta).
             TypologyAlreadyExists: si ya hay una tipología con ese título.
         """
         name = title.strip()
-        code = _slugify(name)
+        code = slugify(name)
         catalog = self._catalog.get_catalog()
         if catalog is None:
             raise CatalogNotSeeded
         _check_title(name, code)
         if any(t.code == code or t.name.casefold() == name.casefold() for t in catalog.typologies):
             raise TypologyAlreadyExists
-        _check_sizes(plan_pdf, rooms_csv)
-        uses = {kind: frozenset(use.code for use in items) for kind, items in catalog.uses.items()}
-        rooms = parse_rooms_csv(rooms_csv, uses)
-        plans = self._plans.save_pdf(code, plan_pdf)
+        _check_sizes(plan_file, plan_dxf)
+        rooms = parse_rooms_dxf(plan_dxf)
+        plans = self._plans.save_plan(code, plan_file)
         try:
             typology = _build_typology(code, name, rooms, plans)
             self._typologies.add(typology)
@@ -102,13 +96,10 @@ class TypologyService:
 def _build_typology(
     code: str, name: str, rooms: tuple[Room, ...], plans: tuple[Plan, ...]
 ) -> Typology:
-    levels = sorted({room.level for room in rooms if room.level is not None})
-    if levels != list(range(1, len(plans) + 1)):
+    if len(plans) != 1:
         raise InvalidTypologyInput(
-            f"Los niveles del CSV ({', '.join(str(n) for n in levels)}) no coinciden con las "
-            f"{len(plans)} página(s) del PDF: cada página es un nivel, del 1 al {len(plans)}."
+            f"El plano trae {len(plans)} páginas: por ahora una tipología tiene una sola planta."
         )
-    single_level = len(plans) == SINGLE_LEVEL
     return Typology(
         code=code,
         name=name,
@@ -117,7 +108,7 @@ def _build_typology(
         bathrooms=sum(1 for room in rooms if room.kind is RoomKind.BANO),
         area_note=None,
         plans=plans,
-        rooms=tuple(replace(room, level=None) if single_level else room for room in rooms),
+        rooms=rooms,
     )
 
 
@@ -129,21 +120,12 @@ def _check_title(name: str, code: str) -> None:
         )
 
 
-def _check_sizes(plan_pdf: bytes, rooms_csv: bytes) -> None:
-    max_pdf_mb = MAX_PDF_BYTES // BYTES_PER_KB // BYTES_PER_KB
-    max_csv_kb = MAX_CSV_BYTES // BYTES_PER_KB
-    if not plan_pdf or len(plan_pdf) > MAX_PDF_BYTES:
+def _check_sizes(plan_file: bytes, plan_dxf: bytes) -> None:
+    max_plan_mb = MAX_PLAN_BYTES // BYTES_PER_KB // BYTES_PER_KB
+    max_dxf_mb = MAX_DXF_BYTES // BYTES_PER_KB // BYTES_PER_KB
+    if not plan_file or len(plan_file) > MAX_PLAN_BYTES:
         raise InvalidTypologyInput(
-            f"El PDF del plano es obligatorio y no debe pasar de {max_pdf_mb} MB."
+            f"El plano (PDF o imagen) es obligatorio y no debe pasar de {max_plan_mb} MB."
         )
-    if not rooms_csv or len(rooms_csv) > MAX_CSV_BYTES:
-        raise InvalidTypologyInput(
-            f"El CSV de ambientes es obligatorio y no debe pasar de {max_csv_kb} KB."
-        )
-
-
-def _slugify(title: str) -> str:
-    """Convierte un título en un código estable (``Flat B`` → ``flat-b``)."""
-    decomposed = unicodedata.normalize("NFKD", title.lower())
-    ascii_text = "".join(char for char in decomposed if not unicodedata.combining(char))
-    return re.sub(r"[^a-z0-9]+", "-", ascii_text).strip("-")[:MAX_CODE_LENGTH].strip("-")
+    if not plan_dxf or len(plan_dxf) > MAX_DXF_BYTES:
+        raise InvalidTypologyInput(f"El DXF es obligatorio y no debe pasar de {max_dxf_mb} MB.")

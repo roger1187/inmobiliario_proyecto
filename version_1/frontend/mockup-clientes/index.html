@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Clientes: analítica, prioridad y seguimiento · Planova</title>
+<!--
+  MAQUETA (solo HTML): no se conecta al backend ni a la base de datos.
+  Propuesta para la sección «Clientes» SIN contar el Registro (que no cambia).
+  - Se apoya en datos que YA existen: perfil, ingresos (visitas), tipología vista, interés, favoritas,
+    medio de captación y, del proyecto, tipologías y departamentos (tabla `units`).
+  - Todos los nombres, números, fechas, estados y notas son EJEMPLOS inventados para ver el diseño.
+    Los marcados «nuevo» necesitan capturar datos que hoy no se guardan (ver README.md).
+  Se abre con doble clic o en http://localhost:8000/mockup-clientes/index.html
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kumbh+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #C10230; --accent: #910224; --secondary: #424041;
+    --bg: color-mix(in srgb, var(--secondary) 20%, #101010);
+    --card: color-mix(in srgb, var(--secondary) 30%, #191919);
+    --raised: color-mix(in srgb, var(--secondary) 40%, #222222);
+    --border: color-mix(in srgb, var(--secondary) 50%, #3A3A3A);
+    --line: color-mix(in srgb, var(--secondary) 50%, #727272);
+    --text: #F4F2F2; --text-2: #CFCACB; --muted: #A8A3A4;
+    --brand-text: color-mix(in srgb, var(--brand) 40%, #fff);
+    --title: color-mix(in srgb, var(--secondary) 22%, #fff);
+    --ok-bg: #16382A; --ok-text: #7FDDB0; --warn-bg: #3B2E10; --warn-text: #F2C46B;
+    --hot: #E5484D; --warm: #F2A33A; --cold: #7C8CA3;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Kumbh Sans", system-ui, sans-serif; line-height: 1.45; }
+  h1, h2, h3 { color: var(--title); margin: 0; line-height: 1.15; }
+  h1 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -.02em; }
+  h2 { font-size: 19px; }
+  h3 { font-size: 16px; }
+  p { margin: 0; }
+  button { font: inherit; cursor: pointer; color: inherit; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+
+  .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+  .side { background: var(--card); border-right: 1px solid var(--border); padding: 20px 14px; display: grid; gap: 6px; align-content: start; }
+  .side-brand { font-size: 24px; font-weight: 800; padding: 4px 12px 0; }
+  .side-agency { font-size: 13px; font-weight: 600; color: var(--text-2); padding: 0 12px 16px; }
+  .side .item { display: block; padding: 10px 14px; border-radius: 12px; color: var(--text-2); font-weight: 600; font-size: 15px; background: none; border: 0; text-align: left; width: 100%; }
+  .side .parent { color: var(--text); background: var(--accent); }
+  .side .sub { margin: 2px 0 6px 18px; padding-left: 10px; border-left: 2px solid var(--border); display: grid; gap: 2px; }
+  .side .sub .item { font-size: 14px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .side .sub .item.active { background: color-mix(in srgb, var(--brand) 14%, var(--card)); color: var(--brand-text); }
+  .side .sub .item.fixed { opacity: .55; cursor: default; }
+  .badge-new { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: var(--brand); color: #fff; border-radius: 999px; padding: 2px 7px; }
+
+  .main { min-width: 0; }
+  .top { display: flex; align-items: center; justify-content: flex-end; gap: 12px; height: 60px; padding: 0 32px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-2); }
+  .wrap { padding: 26px 32px 60px; display: grid; gap: 22px; max-width: 1280px; }
+  .mock-banner { background: var(--warn-bg); color: var(--warn-text); border-radius: 12px; padding: 11px 16px; font-size: 14px; }
+  .mock-banner b { color: #fff; }
+  .head { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-end; justify-content: space-between; }
+  .head p { color: var(--text-2); max-width: 66ch; margin-top: 8px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--brand-text); margin-bottom: 6px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .seg button { background: transparent; border: 0; padding: 7px 14px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+  .seg button.on { background: var(--brand); color: #fff; }
+  .btn { border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 700; font-size: 14px; background: var(--brand); color: #fff; }
+  .btn:hover { background: var(--accent); }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  .btn.ghost:hover { background: var(--raised); }
+  select, input[type=search] { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+  .card > header { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .card > header p { font-size: 13px; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 2px; }
+  .kpi .label { font-size: 13px; color: var(--text-2); font-weight: 600; }
+  .kpi .value { font-size: 30px; font-weight: 800; color: var(--title); letter-spacing: -.02em; }
+  .kpi .delta { font-size: 13px; font-weight: 700; }
+  .up { color: var(--ok-text); } .down { color: #F08A8D; } .flat { color: var(--muted); }
+  .kpi .hint { font-size: 12px; color: var(--muted); }
+
+  .chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .chip.hot { background: color-mix(in srgb, var(--hot) 22%, var(--card)); color: #FFB1B3; }
+  .chip.warm { background: color-mix(in srgb, var(--warm) 20%, var(--card)); color: #FFD08A; }
+  .chip.cold { background: color-mix(in srgb, var(--cold) 22%, var(--card)); color: #C5D0DF; }
+  .chip.ok { background: var(--ok-bg); color: var(--ok-text); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn-text); }
+  .chip.plain { background: var(--raised); color: var(--text-2); }
+
+  .bar-row { display: grid; grid-template-columns: minmax(110px, 190px) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; }
+  .bar-track { height: 12px; background: var(--raised); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--brand); border-radius: 999px; }
+  .bar-fill.alt { background: #E0708A; } .bar-fill.gray { background: #8E8A8C; }
+  .bar-val { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .funnel-step { display: grid; gap: 4px; }
+  .funnel-drop { font-size: 12px; color: var(--muted); padding-left: 4px; }
+  .funnel-drop b { color: #F08A8D; }
+
+  svg.chart { width: 100%; height: auto; display: block; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--text-2); flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .heat { display: grid; grid-template-columns: 34px repeat(8, minmax(0, 1fr)); gap: 3px; font-size: 11px; color: var(--muted); align-items: center; }
+  .heat .c { aspect-ratio: 1.6; border-radius: 4px; background: var(--raised); }
+
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: var(--raised); }
+  .table-scroll { overflow-x: auto; }
+  .score { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-weight: 800; font-size: 16px; border: 3px solid var(--cold); color: var(--text); }
+  .score.hot { border-color: var(--hot); } .score.warm { border-color: var(--warm); }
+  .name { font-weight: 700; color: var(--title); }
+  .reasons { display: flex; flex-wrap: wrap; gap: 5px; }
+
+  .alert { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .alert:last-child { border-bottom: 0; }
+  .alert .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warm); }
+  .alert .dot.r { background: var(--hot); } .alert .dot.g { background: var(--ok-text); }
+
+  .profile { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; color: var(--text); font-weight: 600; text-align: right; }
+  .factor { display: grid; grid-template-columns: minmax(0, 1fr) 54px; gap: 8px; font-size: 14px; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  .factor b { text-align: right; color: var(--ok-text); } .factor b.neg { color: #F08A8D; }
+  .timeline { display: grid; gap: 0; }
+  .day { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--brand-text); padding: 14px 0 6px; }
+  .ev { display: grid; grid-template-columns: 52px 26px minmax(0, 1fr); gap: 8px; padding: 7px 0; font-size: 14px; position: relative; }
+  .ev .time { color: var(--muted); font-size: 12px; padding-top: 3px; font-variant-numeric: tabular-nums; }
+  .ev .ico { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; background: var(--raised); z-index: 1; }
+  .ev::before { content: ""; position: absolute; left: 64px; top: 0; bottom: 0; width: 2px; background: var(--border); }
+  .ev .ico.p { background: var(--accent); } .ev .ico.g { background: var(--ok-bg); }
+  .ev .meta { font-size: 12px; color: var(--muted); display: block; }
+  .note { background: var(--raised); border-radius: 10px; padding: 10px 12px; font-size: 14px; display: grid; gap: 3px; }
+  .next { border: 1px solid color-mix(in srgb, var(--brand) 55%, var(--border)); background: color-mix(in srgb, var(--brand) 10%, var(--card)); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 8px; }
+  .wa { background: var(--raised); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--text-2); }
+
+  .board { display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+  .col { background: color-mix(in srgb, var(--card) 70%, var(--bg)); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: grid; gap: 10px; align-content: start; }
+  .col h3 { display: flex; justify-content: space-between; font-size: 14px; }
+  .tcard { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; display: grid; gap: 6px; font-size: 13px; }
+  .tcard .row1 { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .task { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .task:last-child { border-bottom: 0; }
+  .check { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--line); }
+
+  .ins { border: 1px solid var(--border); border-left: 4px solid var(--cold); border-radius: var(--radius); background: var(--card); padding: 16px 18px; display: grid; gap: 10px; }
+  .ins.alta { border-left-color: var(--hot); } .ins.media { border-left-color: var(--warm); } .ins.oportunidad { border-left-color: var(--ok-text); }
+  .ins.fresh { box-shadow: 0 0 0 1px var(--brand); }
+  .ins .top-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ins h3 { font-size: 17px; }
+  .ins .why { font-size: 14px; color: var(--text-2); }
+  .ins .act { background: var(--raised); border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+  .ins .act b { color: var(--brand-text); }
+  .ins .evidence { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ins .foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .ins details { font-size: 13px; color: var(--muted); }
+  .ins details summary { cursor: pointer; }
+  .ins.done { opacity: .45; }
+  .run { display: grid; gap: 6px; font-size: 14px; color: var(--text-2); }
+  .run .step::before { content: "○ "; color: var(--muted); } .run .step.ok::before { content: "✓ "; color: var(--ok-text); }
+  .insights-list { display: grid; gap: 14px; }
+  .need { border: 1px dashed var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: var(--text-2); }
+  .need b { color: var(--warn-text); }
+  .screen { display: none; gap: 22px; }
+  .screen.on { display: grid; }
+
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .profile, .grid3 { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .side { border-right: 0; border-bottom: 1px solid var(--border); padding: 12px; }
+    .side .sub { display: flex; flex-wrap: wrap; margin-left: 0; border-left: 0; padding-left: 0; }
+    .grid2 { grid-template-columns: minmax(0, 1fr); }
+    .wrap { padding: 20px 16px 48px; } .top { padding: 0 16px; }
+  }
+  @media (max-width: 560px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bar-row { grid-template-columns: 100px minmax(0, 1fr) auto; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="side" aria-label="Menú del portal">
+    <div class="side-brand">Planova</div>
+    <div class="side-agency">Inmobiliaria Demo</div>
+    <span class="item">Proyectos</span>
+    <span class="item">Gestión de planos</span>
+    <span class="item">Agente IA</span>
+    <span class="item parent">Clientes</span>
+    <div class="sub" id="menu">
+      <span class="item fixed">Registro <span class="small">(sin cambios)</span></span>
+      <button class="item active" data-go="panorama">Panorama <span class="badge-new">mejora</span></button>
+      <button class="item" data-go="prioridades">Prioridades <span class="badge-new">nuevo</span></button>
+      <button class="item" data-go="ficha">Ficha del cliente <span class="badge-new">nuevo</span></button>
+      <button class="item" data-go="seguimiento">Seguimiento <span class="badge-new">nuevo</span></button>
+      <button class="item" data-go="demanda">Demanda y origen <span class="badge-new">nuevo</span></button>
+      <button class="item" data-go="insights">Insights <span class="badge-new">nuevo</span></button>
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="top">Asesor de ejemplo · Magna · San Miguel</div>
+    <div class="wrap">
+      <div class="mock-banner"><b>Maqueta con datos de ejemplo.</b> Nada de esto se calcula todavía: los nombres, cifras y estados son inventados. Las marcas <b>«nuevo»</b> necesitan datos que hoy no se guardan (ver README).</div>
+
+      <!-- ============ 1. PANORAMA ============ -->
+      <section class="screen on" id="s-panorama">
+        <div class="head">
+          <div><span class="tag">Clientes · Panorama</span><h1>¿Cómo va el interés por Magna?</h1>
+            <p>Responde tres preguntas: cuánta gente llega, cuánta avanza y qué necesita atención hoy. Cada cifra se compara con el periodo anterior.</p></div>
+          <div class="controls"><div class="seg" data-seg><button>7 días</button><button class="on">30 días</button><button>90 días</button></div>
+            <select aria-label="Tipología"><option>Todas las tipologías</option><option>Flat 1 dormitorio</option><option>Flat 3 dormitorios</option><option>Dúplex</option></select></div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><span class="label">Clientes nuevos</span><span class="value">38</span><span class="delta up">▲ 24 % vs 30 días previos</span><span class="hint">Ya existe (Resumen)</span></div>
+          <div class="kpi"><span class="label">Clientes activos</span><span class="value">51</span><span class="delta up">▲ 9 %</span><span class="hint">Entraron al menos una vez</span></div>
+          <div class="kpi"><span class="label">Clientes calientes</span><span class="value">9</span><span class="delta up">▲ 3</span><span class="hint">Puntaje ≥ 70 · <i>nuevo</i></span></div>
+          <div class="kpi"><span class="label">Sin contactar +48 h</span><span class="value" style="color:#FFB1B3">6</span><span class="delta down">▼ pendiente</span><span class="hint">Nuevos o calientes · <i>nuevo</i></span></div>
+          <div class="kpi"><span class="label">Horas al primer ingreso</span><span class="value">5,2</span><span class="delta up">▲ mejor que 9,0 h</span><span class="hint">Mediana · ya existe</span></div>
+        </div>
+
+        <div class="grid2">
+          <div class="card"><header><h2>Embudo con conversión por paso</h2><p>Ya existe; se agrega el % entre pasos</p></header>
+            <div id="funnel"></div></div>
+          <div class="card"><header><h2>Registros e ingresos por día</h2><p>Ya existe</p></header>
+            <svg class="chart" id="line" viewBox="0 0 520 200" role="img" aria-label="Registros e ingresos por día"></svg>
+            <div class="legend"><span><i style="background:var(--brand)"></i>Ingresos</span><span><i style="background:#E0708A"></i>Registros nuevos</span></div></div>
+        </div>
+
+        <div class="grid2">
+          <div class="card"><header><h2>Qué necesita atención hoy</h2><p>Se calcula con las reglas de prioridad</p></header>
+            <div id="alerts"></div></div>
+          <div class="card"><header><h2>Cuándo entran los clientes</h2><p>Ya existe · sirve para elegir cuándo llamar</p></header>
+            <div class="heat" id="heat"></div>
+            <p class="small muted">Mejor momento para llamar: <b style="color:var(--text)">lunes a jueves, 18–21 h</b>, y sábados a mediodía.</p></div>
+        </div>
+
+        <div class="card"><header><h2>Qué buscan (interés y favoritas)</h2><p>Se reemplaza «favoritas por paleta» por tipología y ambiente</p></header>
+          <div class="grid3">
+            <div><h3 class="small muted" style="margin-bottom:10px">Interés por tipología</h3><div id="b-typ"></div></div>
+            <div><h3 class="small muted" style="margin-bottom:10px">Ambientes más guardados</h3><div id="b-room"></div></div>
+            <div><h3 class="small muted" style="margin-bottom:10px">Paletas favoritas</h3><div id="b-pal"></div></div>
+          </div></div>
+      </section>
+
+      <!-- ============ 2. PRIORIDADES ============ -->
+      <section class="screen" id="s-prioridades">
+        <div class="head">
+          <div><span class="tag">Clientes · Prioridades</span><h1>A quién llamar primero</h1>
+            <p>Cada cliente recibe un puntaje de 0 a 100 según lo que hizo en el portal. Es una guía para ordenar el trabajo, no una predicción: se afina cuando haya ventas con las que comparar.</p></div>
+          <div class="controls"><div class="seg" id="band-seg"><button class="on" data-band="all">Todos</button><button data-band="hot">Calientes</button><button data-band="warm">Tibios</button><button data-band="cold">Fríos</button></div>
+            <input type="search" placeholder="Buscar por nombre o DNI" aria-label="Buscar"></div>
+        </div>
+        <div class="card"><div class="table-scroll"><table>
+          <thead><tr><th>Puntaje</th><th>Cliente</th><th>Por qué</th><th>Interés</th><th>Último ingreso</th><th>Etapa</th><th>Siguiente paso</th></tr></thead>
+          <tbody id="leads"></tbody></table></div>
+          <p class="small muted">Clic en una fila para abrir su ficha. Orden: puntaje, y a igualdad, el que lleva más tiempo sin contacto.</p></div>
+        <div class="grid2">
+          <div class="card"><header><h2>Cómo se calcula el puntaje</h2><p>Reglas simples y visibles</p></header>
+            <div class="factor"><span>Entró en los últimos 2 días</span><b>+25</b></div>
+            <div class="factor"><span>Entró 4 o más veces en 14 días</span><b>+20</b></div>
+            <div class="factor"><span>Marcó interés en una tipología</span><b>+15</b></div>
+            <div class="factor"><span>Guardó favoritas (+4 c/u, máx. 16)</span><b>+16</b></div>
+            <div class="factor"><span>Volvió a la misma tipología 2 veces o más</span><b>+10</b></div>
+            <div class="factor"><span>Regresó después de 3 días o más sin entrar</span><b>+10</b></div>
+            <div class="factor"><span>Agendó visita a la sala de ventas <i>(nuevo)</i></span><b>+30</b></div>
+            <div class="factor"><span>Más de 30 días sin entrar</span><b class="neg">−10</b></div>
+            <p class="small muted">Rangos: <span class="chip hot">Caliente ≥ 70</span> <span class="chip warm">Tibio 40–69</span> <span class="chip cold">Frío &lt; 40</span></p></div>
+          <div class="card"><header><h2>Lo que el puntaje no usa</h2><p>Decisión de privacidad y trato justo</p></header>
+            <p>No usa género, edad, distrito, si tiene familia ni cómo se enteró. Esos datos sirven para entender al público, no para decidir a quién se atiende primero.</p>
+            <p>Tampoco se muestra al cliente. Lo ve solo el equipo de ventas, y cada vez que alguien abre una ficha queda registro en la bitácora.</p>
+            <div class="need"><b>Cómo saber si funciona:</b> cada semana se mide qué % de «calientes» agenda visita frente a los «tibios». Si no hay diferencia, se ajustan las reglas. Con 30 a 50 ventas cerradas se puede reemplazar por un modelo estadístico.</div></div>
+        </div>
+      </section>
+
+      <!-- ============ 3. FICHA ============ -->
+      <section class="screen" id="s-ficha">
+        <div class="head">
+          <div><span class="tag">Clientes · Ficha</span><h1 id="f-title">Ficha del cliente</h1>
+            <p>Todo lo que hizo el cliente, en orden, y qué hacer ahora. Reemplaza al detalle actual, que solo muestra el último estado.</p></div>
+          <div class="controls"><select id="f-pick" aria-label="Elegir cliente"></select></div>
+        </div>
+        <div class="profile">
+          <div class="grid2" style="grid-template-columns:minmax(0,1fr)">
+            <div class="card">
+              <div style="display:flex;gap:14px;align-items:center"><div class="avatar" id="f-av"></div><div><div class="name" id="f-name" style="font-size:19px"></div><div class="small muted" id="f-sub"></div></div></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap" id="f-chips"></div>
+              <dl class="kv" id="f-kv"></dl>
+              <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">WhatsApp</button><button class="btn ghost">Llamar</button><button class="btn ghost">Abrir como el cliente</button></div>
+            </div>
+            <div class="next"><span class="tag" style="margin:0">Siguiente paso sugerido</span><b id="f-next" style="font-size:16px"></b>
+              <div class="wa" id="f-wa"></div><p class="small muted">Texto sugerido: el asesor lo revisa y lo envía; no se envía solo.</p></div>
+            <div class="card"><header><h2>Puntaje</h2><p id="f-score-note"></p></header><div id="f-factors"></div>
+              <svg class="chart" id="f-spark" viewBox="0 0 280 60" role="img" aria-label="Evolución del puntaje"></svg><p class="small muted">Evolución del puntaje en 30 días</p></div>
+            <div class="card"><header><h2>Notas del asesor</h2><p>nuevo</p></header>
+              <div class="note"><span>Prefiere piso alto; consulta por financiamiento con crédito Mivivienda.</span><span class="small muted">R. Cáceres · 12 dic</span></div>
+              <textarea rows="2" placeholder="Agregar una nota…" style="background:var(--raised);border:1px solid var(--line);border-radius:10px;color:var(--text);font:inherit;padding:8px 10px"></textarea><div><button class="btn ghost">Guardar nota</button></div></div>
+          </div>
+          <div class="grid2" style="grid-template-columns:minmax(0,1fr)">
+            <div class="card"><header><h2>Resumen de interés</h2><p>Lo que ya sabemos de este cliente</p></header><div id="f-interest" class="grid2" style="gap:12px"></div></div>
+            <div class="card"><header><h2>Línea de tiempo</h2>
+              <div class="seg" id="f-filter"><button class="on" data-f="all">Todo</button><button data-f="portal">Portal</button><button data-f="team">Contacto del equipo</button></div></header>
+              <div class="timeline" id="f-time"></div>
+              <div class="need"><b>Hoy se guarda</b> el ingreso, la tipología vista, el interés y las favoritas. <b>Nuevo:</b> opción vista y tiempo en cada una, contactos del asesor, visitas a la sala, cambios de etapa y notas.</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 4. SEGUIMIENTO ============ -->
+      <section class="screen" id="s-seguimiento">
+        <div class="head">
+          <div><span class="tag">Clientes · Seguimiento</span><h1>Tablero de seguimiento</h1>
+            <p>Cada cliente está en una etapa. El asesor la mueve a mano; el portal sugiere cuándo cambiarla según lo que el cliente hace.</p></div>
+          <div class="controls"><select aria-label="Asesor"><option>Todos los asesores</option><option>R. Cáceres</option><option>A. Rubio</option></select></div>
+        </div>
+        <div class="grid2">
+          <div class="card"><header><h2>Para hoy</h2><p>Tareas y avisos del sistema</p></header><div id="tasks"></div></div>
+          <div class="card"><header><h2>Salud del seguimiento</h2><p>Semana actual · ejemplo</p></header>
+            <div class="bar-row"><span>Primer contacto en menos de 24 h</span><div class="bar-track"><div class="bar-fill" style="width:72%"></div></div><span class="bar-val">72 %</span></div>
+            <div class="bar-row"><span>Calientes contactados en 48 h</span><div class="bar-track"><div class="bar-fill" style="width:78%"></div></div><span class="bar-val">7 de 9</span></div>
+            <div class="bar-row"><span>Visitas agendadas que asistieron</span><div class="bar-track"><div class="bar-fill alt" style="width:60%"></div></div><span class="bar-val">60 %</span></div>
+            <div class="bar-row"><span>Clientes sin ninguna nota</span><div class="bar-track"><div class="bar-fill gray" style="width:35%"></div></div><span class="bar-val">35 %</span></div></div>
+        </div>
+        <div class="board" id="board"></div>
+      </section>
+
+      <!-- ============ 5. DEMANDA Y ORIGEN ============ -->
+      <section class="screen" id="s-demanda">
+        <div class="head">
+          <div><span class="tag">Clientes · Demanda y origen</span><h1>Qué piden y de dónde vienen</h1>
+            <p>Cruza el interés de los clientes con los departamentos cargados (precio y disponibilidad) y con cómo llegó cada persona.</p></div>
+          <div class="controls"><div class="seg" data-seg><button>7 días</button><button class="on">30 días</button><button>90 días</button></div></div>
+        </div>
+        <div class="card"><header><h2>Demanda frente a oferta por tipología</h2><p>Disponibilidad y precios salen de la carga de departamentos</p></header>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Tipología</th><th>Área</th><th>Precio desde</th><th>Interesados</th><th>Con favoritas</th><th>Calientes</th><th>Disponibles</th><th>Lectura</th></tr></thead>
+            <tbody>
+              <tr><td class="name">Flat 1 dormitorio</td><td>35,1 m²</td><td>S/ 250 000</td><td>34</td><td>21</td><td>5</td><td>12 de 20</td><td><span class="chip warn">Alta demanda, quedan pocos</span></td></tr>
+              <tr><td class="name">Flat 3 dormitorios</td><td>67,5 m²</td><td>S/ 400 000</td><td>27</td><td>14</td><td>3</td><td>16 de 20</td><td><span class="chip ok">Equilibrada</span></td></tr>
+              <tr><td class="name">Dúplex</td><td>129,3 m²</td><td>S/ 500 000</td><td>9</td><td>4</td><td>1</td><td>4 de 4</td><td><span class="chip plain">Poco interés</span></td></tr>
+            </tbody></table></div>
+          <p class="small muted">Precios, áreas y disponibilidad: referenciales y pendientes de validar. Las cifras de interés son de ejemplo.</p></div>
+        <div class="grid2">
+          <div class="card"><header><h2>De dónde vienen y cuánto avanzan</h2><p>«Cómo se enteró» ya se registra</p></header>
+            <div class="table-scroll"><table>
+              <thead><tr><th>Medio</th><th>Registros</th><th>Entraron</th><th>Con interés</th><th>Agendaron</th></tr></thead>
+              <tbody>
+                <tr><td class="name">Referido</td><td>9</td><td>89 %</td><td>67 %</td><td><span class="chip ok">33 %</span></td></tr>
+                <tr><td class="name">Visita directa</td><td>11</td><td>82 %</td><td>55 %</td><td><span class="chip ok">27 %</span></td></tr>
+                <tr><td class="name">Página web</td><td>14</td><td>71 %</td><td>43 %</td><td>14 %</td></tr>
+                <tr><td class="name">Redes sociales</td><td>22</td><td>55 %</td><td>27 %</td><td><span class="chip warn">5 %</span></td></tr>
+                <tr><td class="name">Sin dato</td><td>8</td><td>50 %</td><td>25 %</td><td>0 %</td></tr>
+              </tbody></table></div>
+            <p class="small muted">Lectura: redes trae más gente pero avanza menos; referidos y visita directa convierten mejor.</p></div>
+          <div class="card"><header><h2>Zonas de procedencia</h2><p>Distrito de los clientes con interés</p></header><div id="b-dist"></div>
+            <div class="need"><b>Calidad del dato:</b> 64 % de los clientes tiene el perfil completo. Pedir distrito y medio al primer contacto sube esa cifra y mejora estas tablas.</div></div>
+        </div>
+        <div class="card"><header><h2>Pendiente de captar para ver más</h2><p>Qué habilita cada dato nuevo</p></header>
+          <div class="grid3">
+            <div class="need"><b>Unidad vista</b><br>Qué piso y precio miró cada cliente. Permite ofrecer un departamento concreto.</div>
+            <div class="need"><b>Presupuesto y financiamiento</b><br>Un campo opcional que el asesor completa en la primera llamada.</div>
+            <div class="need"><b>Motivo de pérdida</b><br>Cuando se cierra un cliente como perdido: precio, ubicación, tiempo u otro.</div>
+          </div></div>
+      </section>
+
+      <!-- ============ 6. INSIGHTS ============ -->
+      <section class="screen" id="s-insights">
+        <div class="head">
+          <div><span class="tag">Clientes · Insights</span><h1>Cómo mejorar tus ventas</h1>
+            <p>Un agente con Claude revisa tu cartera y tu actividad, la compara con tus semanas anteriores y con el promedio del equipo, y te dice qué cambiar para vender más. Se actualiza cuando quieras y los consejos cambian con tus datos.</p></div>
+          <div class="controls"><span class="chip plain">Asesor: R. Cáceres</span><button class="btn" id="i-run">Analizar mi actividad</button></div>
+        </div>
+        <div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+          <div class="kpi"><span class="label">Primer contacto (mediana)</span><span class="value">5,2 h</span><span class="delta up">▲ mejor que el equipo: 9,0 h</span><span class="hint">Ejemplo · necesita registrar contactos</span></div>
+          <div class="kpi"><span class="label">Calientes contactados en 48 h</span><span class="value">7 de 9</span><span class="delta down">▼ 2 sin contactar</span><span class="hint">Ejemplo · meta del equipo: 9 de 9</span></div>
+          <div class="kpi"><span class="label">De contactado a visita a sala</span><span class="value">24 %</span><span class="delta up">▲ equipo: 19 %</span><span class="hint">Ejemplo · necesita registrar visitas</span></div>
+          <div class="kpi"><span class="label">Clientes sin seguimiento 7+ días</span><span class="value" style="color:#FFB1B3">6</span><span class="delta down">▼ eran 4 la semana pasada</span><span class="hint">Ejemplo</span></div>
+        </div>
+        <div class="card" id="i-progress" style="display:none"><header><h2>El agente está analizando tu actividad…</h2><p>Ejemplo animado</p></header><div class="run" id="i-steps"></div></div>
+        <div class="head" style="align-items:center"><div class="controls"><div class="seg" id="i-cat" style="flex-wrap:wrap"></div><select id="i-sev" aria-label="Prioridad"><option value="">Toda prioridad</option><option value="alta">Alta</option><option value="media">Media</option><option value="oportunidad">Oportunidad</option><option value="info">Informativo</option></select></div><span class="small muted" id="i-status"></span></div>
+        <div class="insights-list" id="i-list"></div>
+        <div class="grid2">
+          <div class="card"><header><h2>Cómo funciona</h2><p>Propuesta para la versión con servidor</p></header>
+            <div class="factor"><span>1. El servidor arma tus cifras: contactos, tiempos de respuesta, visitas agendadas, etapas de tu cartera y su actividad en el portal.</span><b></b></div>
+            <div class="factor"><span>2. Las compara con tus semanas anteriores y con el promedio del equipo (sin nombres de otros asesores).</span><b></b></div>
+            <div class="factor"><span>3. Claude responde consejos concretos: qué hiciste, por qué importa, a quién llamar y qué decirle.</span><b></b></div>
+            <div class="factor"><span>4. Tú los marcas como útiles o los descartas, y las próximas corridas se afinan.</span><b></b></div></div>
+          <div class="card"><header><h2>Reglas para que sea confiable y justo</h2><p>Decisiones de privacidad y calidad</p></header>
+            <p class="small">• Cada asesor ve <b>sus propios</b> insights. Qué ve la jefatura comercial queda <b>pendiente de definir</b>.</p>
+            <p class="small">• A Claude solo viajan <b>cifras agregadas</b>, sin nombres, DNI, correos ni celulares de clientes.</p>
+            <p class="small">• Son consejos, no una evaluación: cada uno cita las cifras en que se apoya y avisa cuando hay pocos datos.</p>
+            <p class="small">• El agente <b>sugiere</b>: no contacta a nadie ni cambia etapas solo.</p>
+            <div class="need"><b>Dato nuevo necesario:</b> los contactos, las visitas a sala y las etapas hay que registrarlos en el portal; sin eso, los consejos de seguimiento son estimados.</div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Todos los datos son de ejemplo.
+  const LEADS = [
+    { id: "lucia", name: "Lucía Vargas", dni: "70000003", score: 88, band: "hot", delta: +14, last: "hace 3 h", visits: 6, typ: "Flat 1 dormitorio", favs: 3, stage: "Interesado", dist: "San Miguel", medio: "Referido", age: "25-34", reasons: ["Entró 6 veces en 14 días", "Volvió al Flat 1 dormitorio 4 veces", "3 favoritas"], next: "Llamar hoy y proponer visita a la sala", wa: "Hola Lucía, soy del equipo de Magna. Vi que le gustó el Flat 1 dormitorio. ¿Le parece si coordinamos una visita a la sala de ventas esta semana?" },
+    { id: "jorge", name: "Jorge Salazar", dni: "70000004", score: 81, band: "hot", delta: +9, last: "ayer", visits: 5, typ: "Flat 3 dormitorios", favs: 2, stage: "Contactado", dist: "Pueblo Libre", medio: "Página web", age: "35-44", reasons: ["Marcó interés en Flat 3 dormitorios", "Regresó tras 5 días", "2 favoritas"], next: "Enviar fotos de la cocina y confirmar financiamiento", wa: "Hola Jorge, le comparto las imágenes de la cocina del Flat 3 dormitorios. ¿Tiene alguna duda sobre áreas o forma de pago?" },
+    { id: "carmen", name: "Carmen Ríos", dni: "70000011", score: 74, band: "hot", delta: -3, last: "hace 2 días", visits: 4, typ: "Flat 1 dormitorio", favs: 2, stage: "Visita agendada", dist: "Magdalena del Mar", medio: "Visita directa", age: "45-54", reasons: ["Visita a la sala agendada", "4 ingresos en 14 días"], next: "Confirmar la visita del sábado", wa: "Hola Carmen, le confirmo su visita del sábado a las 11 a. m. en la sala de ventas de Magna." },
+    { id: "diego", name: "Diego Campos", dni: "70000006", score: 62, band: "warm", delta: +5, last: "hace 4 días", visits: 3, typ: "Dúplex", favs: 1, stage: "Nuevo", dist: "Jesús María", medio: "Redes sociales", age: "25-34", reasons: ["Marcó interés en Dúplex", "Sin contacto aún"], next: "Primer contacto: presentarse y preguntar qué busca", wa: "Hola Diego, soy del equipo de Magna. Vi su interés en el Dúplex. ¿Le cuento más sobre el proyecto?" },
+    { id: "rosa", name: "Rosa Huamán", dni: "70000005", score: 55, band: "warm", delta: -8, last: "hace 6 días", visits: 2, typ: "Flat 3 dormitorios", favs: 1, stage: "Contactado", dist: "Cercado de Lima", medio: "Redes sociales", age: "35-44", reasons: ["Se está enfriando", "1 favorita"], next: "Retomar con una novedad del proyecto", wa: "Hola Rosa, le escribo de Magna. Hay novedades en los acabados que podrían interesarle. ¿Le envío el detalle?" },
+    { id: "miguel", name: "Miguel Torres", dni: "70000010", score: 47, band: "warm", delta: +2, last: "hace 5 días", visits: 2, typ: "Flat 1 dormitorio", favs: 0, stage: "Nuevo", dist: "Breña", medio: "Página web", age: "25-34", reasons: ["Recorrió una tipología", "Sin favoritas"], next: "Invitar a elegir sus favoritas", wa: "Hola Miguel, ¿pudo ver los ambientes del Flat 1 dormitorio? Puede guardar los que más le gusten en su enlace." },
+    { id: "ana", name: "Ana Flores", dni: "70000007", score: 33, band: "cold", delta: -5, last: "hace 12 días", visits: 1, typ: "Flat 1 dormitorio", favs: 0, stage: "Contactado", dist: "San Borja", medio: "Redes sociales", age: "18-24", reasons: ["Un solo ingreso", "12 días sin entrar"], next: "Un mensaje de seguimiento y, si no responde, archivar", wa: "Hola Ana, ¿sigue interesada en Magna? Con gusto resolvemos sus dudas." },
+    { id: "luis", name: "Luis Mendoza", dni: "70000008", score: 21, band: "cold", delta: 0, last: "nunca", visits: 0, typ: "—", favs: 0, stage: "Nuevo", dist: "Los Olivos", medio: "Sin dato", age: "—", reasons: ["Nunca abrió su enlace"], next: "Reenviar el enlace por WhatsApp", wa: "Hola Luis, le reenvío su enlace para ver el proyecto Magna por dentro." },
+  ];
+  const STAGES = ["Nuevo", "Contactado", "Interesado", "Visita agendada", "Negociación"];
+  const BAND = { hot: "Caliente", warm: "Tibio", cold: "Frío" };
+  const $ = (id) => document.getElementById(id);
+  const initials = (n) => n.split(" ").map((w) => w[0]).slice(0, 2).join("");
+
+  // --- Navegación entre pantallas ---
+  function go(name) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === "s-" + name));
+    document.querySelectorAll("#menu [data-go]").forEach((b) => b.classList.toggle("active", b.dataset.go === name));
+    history.replaceState(null, "", "#" + name);
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
+  document.querySelectorAll("[data-seg]").forEach((seg) => seg.addEventListener("click", (e) => {
+    if (e.target.tagName !== "BUTTON") return;
+    seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.target));
+  }));
+
+  // --- Panorama ---
+  const bar = (label, value, max, cls = "", suffix = "") =>
+    `<div class="bar-row"><span>${label}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${(value / max) * 100}%"></div></div><span class="bar-val">${value}${suffix}</span></div>`;
+  const funnel = [["Se registraron", 118], ["Abrieron su enlace", 87], ["Recorrieron una tipología", 71], ["Marcaron interés", 52], ["Eligieron favoritas", 33]];
+  $("funnel").innerHTML = funnel.map(([l, n], i) => {
+    const drop = i ? `<div class="funnel-drop">${Math.round((n / funnel[i - 1][1]) * 100)} % pasa del paso anterior · <b>se pierden ${funnel[i - 1][1] - n}</b></div>` : "";
+    return `<div class="funnel-step">${drop}${bar(l, n, 118, i > 2 ? "alt" : "")}</div>`;
+  }).join("");
+  $("b-typ").innerHTML = [["Flat 1 dormitorio", 34], ["Flat 3 dormitorios", 27], ["Dúplex", 9]].map(([l, n]) => bar(l, n, 34)).join("");
+  $("b-room").innerHTML = [["Sala-comedor", 29], ["Cocina", 24], ["Dormitorio", 18], ["Baño", 7]].map(([l, n]) => bar(l, n, 29, "alt")).join("");
+  $("b-pal").innerHTML = [["Cálida", 19], ["Suave", 14], ["Estándar", 9], ["Fresca", 5]].map(([l, n]) => bar(l, n, 19, "gray")).join("");
+  $("b-dist").innerHTML = [["San Miguel", 14], ["Pueblo Libre", 9], ["Magdalena del Mar", 8], ["Jesús María", 6], ["Cercado de Lima", 5]].map(([l, n]) => bar(l, n, 14)).join("");
+
+  // Gráfico de líneas
+  const ing = [3, 5, 4, 7, 9, 6, 4, 8, 11, 9, 7, 6, 10, 13, 12, 9, 8, 14, 16, 12, 10, 9, 15, 17, 14, 11, 12, 18, 16, 13];
+  const reg = [1, 2, 1, 3, 2, 1, 0, 2, 3, 2, 1, 2, 3, 4, 2, 1, 2, 3, 4, 2, 1, 2, 3, 4, 3, 1, 2, 4, 3, 2];
+  const path = (a, max) => a.map((v, i) => `${i ? "L" : "M"}${(36 + (i / (a.length - 1)) * 470).toFixed(1)},${(170 - (v / max) * 150).toFixed(1)}`).join(" ");
+  $("line").innerHTML = [0, 6, 12, 18].map((v) => `<line x1="36" x2="506" y1="${170 - (v / 18) * 150}" y2="${170 - (v / 18) * 150}" stroke="var(--border)"/><text x="28" y="${174 - (v / 18) * 150}" fill="var(--muted)" font-size="10" text-anchor="end">${v}</text>`).join("")
+    + `<path d="${path(ing, 18)}" fill="none" stroke="var(--brand)" stroke-width="2.5"/><path d="${path(reg, 18)}" fill="none" stroke="#E0708A" stroke-width="2" stroke-dasharray="4 3"/>`
+    + `<text x="36" y="190" fill="var(--muted)" font-size="10">hace 30 días</text><text x="506" y="190" fill="var(--muted)" font-size="10" text-anchor="end">hoy</text>`;
+
+  // Mapa de calor
+  const days = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"], hrs = ["0", "3", "6", "9", "12", "15", "18", "21"];
+  const heatVals = [[0,0,0,2,3,4,9,6],[0,0,1,2,3,3,10,7],[0,0,0,1,3,4,9,8],[0,0,1,2,2,4,10,7],[0,0,0,2,3,5,7,5],[0,0,1,3,8,7,6,3],[0,0,0,2,5,6,5,3]];
+  $("heat").innerHTML = `<span></span>${hrs.map((h) => `<span style="text-align:center">${h}</span>`).join("")}` + heatVals.map((row, i) =>
+    `<span>${days[i]}</span>` + row.map((v) => `<div class="c" style="background:${v ? `color-mix(in srgb, var(--brand) ${Math.min(95, 12 + v * 9)}%, var(--raised))` : ""}" title="${v} ingresos"></div>`).join("")).join("");
+
+  // Alertas
+  $("alerts").innerHTML = [
+    ["r", "<b>Jorge Salazar</b> es caliente y lleva 2 días sin contacto", "Ver ficha", "jorge"],
+    ["r", "<b>Lucía Vargas</b> entró 3 veces hoy y no tiene visita agendada", "Ver ficha", "lucia"],
+    ["", "<b>Rosa Huamán</b> bajó de 63 a 55: se está enfriando", "Ver ficha", "rosa"],
+    ["", "<b>6 clientes nuevos</b> sin primer contacto desde hace más de 48 h", "Ver lista", ""],
+    ["g", "<b>Carmen Ríos</b> asistió a su visita de ayer: pasar a «Negociación»", "Ver ficha", "carmen"],
+  ].map(([c, t, a, id]) => `<div class="alert"><span class="dot ${c}"></span><span>${t}</span><button class="btn ghost" data-lead="${id}">${a}</button></div>`).join("");
+
+  // --- Prioridades ---
+  function renderLeads(band) {
+    $("leads").innerHTML = LEADS.filter((l) => band === "all" || l.band === band).map((l) => {
+      const trend = l.delta > 0 ? `<span class="up small">▲ ${l.delta}</span>` : l.delta < 0 ? `<span class="down small">▼ ${-l.delta}</span>` : `<span class="flat small">= 0</span>`;
+      return `<tr class="row" data-lead="${l.id}"><td><span class="score ${l.band}">${l.score}</span><br>${trend}</td>
+        <td><span class="name">${l.name}</span><br><span class="small muted">${l.dist} · DNI ${l.dni}</span></td>
+        <td><div class="reasons">${l.reasons.map((r) => `<span class="chip plain">${r}</span>`).join("")}</div></td>
+        <td>${l.typ}<br><span class="small muted">${l.favs} favoritas</span></td><td>${l.last}</td>
+        <td><span class="chip ${l.stage === "Nuevo" ? "warn" : "plain"}">${l.stage}</span></td><td class="small">${l.next}</td></tr>`;
+    }).join("");
+  }
+  renderLeads("all");
+  $("band-seg").addEventListener("click", (e) => {
+    if (!e.target.dataset.band) return;
+    $("band-seg").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.target));
+    renderLeads(e.target.dataset.band);
+  });
+
+  // --- Ficha ---
+  $("f-pick").innerHTML = LEADS.map((l) => `<option value="${l.id}">${l.name} · ${l.score}</option>`).join("");
+  $("f-pick").addEventListener("change", (e) => showLead(e.target.value));
+  const ICON = { reg: "＋", visita: "→", tip: "▢", int: "★", fav: "♥", cont: "✆", sala: "⌂", etapa: "⇢", nota: "✎" };
+  function eventsFor(l) {
+    // Ejemplo: cronología armada a partir de los datos del cliente
+    const ev = [["Hace 30 días", "10:12", "reg", "Se registró", "Origen: " + l.medio, ""]];
+    if (l.visits) ev.push(["Hace 29 días", "19:40", "visita", "Abrió su enlace por primera vez", "Celular · 6 min", ""]);
+    if (l.typ !== "—") ev.push(["Hace 29 días", "19:46", "tip", "Recorrió " + l.typ, "Vio 4 ambientes · 3 min en Sala-comedor", ""]);
+    if (l.stage !== "Nuevo") ev.push(["Hace 27 días", "11:05", "cont", "Primer contacto por WhatsApp", "R. Cáceres · respondió en 2 h", "g"]);
+    if (l.visits > 1) ev.push(["Hace 14 días", "20:15", "visita", "Volvió a entrar", "Computadora · 11 min", ""]);
+    if (l.favs) ev.push(["Hace 14 días", "20:21", "fav", "Guardó " + l.favs + " favoritas", "Sala-comedor, Cocina", "p"]);
+    if (l.typ !== "—" && l.visits > 1) ev.push(["Hace 8 días", "21:02", "int", "Marcó interés en " + l.typ, "", "p"]);
+    if (l.stage === "Visita agendada") ev.push(["Ayer", "09:30", "sala", "Visita a la sala de ventas agendada", "Sábado 11:00", "g"]);
+    if (l.visits > 2) ev.push(["Hoy", "08:48", "visita", "Entró otra vez", "Celular · 4 min · vio el Dúplex", ""]);
+    return ev;
+  }
+  function factorsFor(l) {
+    const f = [];
+    if (l.last.includes("h") || l.last === "ayer") f.push(["Entró en los últimos 2 días", 25]);
+    if (l.visits >= 4) f.push(["4 o más ingresos en 14 días", 20]);
+    if (l.stage !== "Nuevo" || l.typ !== "—") f.push(["Marcó interés en una tipología", 15]);
+    if (l.favs) f.push([`${l.favs} favoritas`, Math.min(16, l.favs * 4)]);
+    if (l.stage === "Visita agendada") f.push(["Visita agendada", 30]);
+    if (l.last.includes("12") || l.last === "nunca") f.push(["Más de 10 días sin entrar", -10]);
+    const rest = l.score - f.reduce((n, [, p]) => n + p, 0);
+    if (rest) f.push([rest > 0 ? "Otras señales (regresos, misma tipología)" : "Ajuste por enfriamiento", rest]);
+    return f;
+  }
+  function showLead(id) {
+    const l = LEADS.find((x) => x.id === id) || LEADS[0];
+    $("f-pick").value = l.id; $("f-title").textContent = l.name;
+    $("f-av").textContent = initials(l.name); $("f-name").textContent = l.name;
+    $("f-sub").textContent = `DNI ${l.dni} · ${l.dist}`;
+    $("f-chips").innerHTML = `<span class="chip ${l.band}">${BAND[l.band]} · ${l.score}</span><span class="chip plain">${l.stage}</span><span class="chip plain">${l.medio}</span>`;
+    $("f-kv").innerHTML = `<dt>Rango de edad</dt><dd>${l.age}</dd><dt>Ingresos (14 días)</dt><dd>${l.visits}</dd><dt>Último ingreso</dt><dd>${l.last}</dd><dt>Tipología principal</dt><dd>${l.typ}</dd><dt>Asesor</dt><dd>R. Cáceres</dd>`;
+    $("f-next").textContent = l.next; $("f-wa").textContent = l.wa;
+    $("f-score-note").textContent = `${l.score} de 100 · ${l.delta >= 0 ? "sube" : "baja"} ${Math.abs(l.delta)} en 7 días`;
+    $("f-factors").innerHTML = factorsFor(l).map(([t, p]) => `<div class="factor"><span>${t}</span><b class="${p < 0 ? "neg" : ""}">${p > 0 ? "+" : ""}${p}</b></div>`).join("") || `<p class="small muted">Todavía sin actividad que sume.</p>`;
+    const pts = Array.from({ length: 12 }, (_, i) => Math.max(5, l.score - l.delta * 2 + (l.delta * 2 * i) / 11 + ((i * 7) % 5) - 2));
+    $("f-spark").innerHTML = `<path d="${pts.map((v, i) => `${i ? "L" : "M"}${(i / 11) * 270 + 5},${55 - (v / 100) * 50}`).join(" ")}" fill="none" stroke="var(--brand)" stroke-width="2.5"/>`;
+    $("f-interest").innerHTML = [["Tipología", l.typ], ["Favoritas", l.favs + " guardadas"], ["Ambiente que más miró", l.typ === "—" ? "—" : "Sala-comedor"], ["Paleta preferida", l.favs ? "Cálida" : "—"]]
+      .map(([k, v]) => `<div class="note"><span class="small muted">${k}</span><b>${v}</b></div>`).join("");
+    current = l; drawTimeline();
+  }
+  let current = LEADS[0], filterKind = "all";
+  const TEAM = ["cont", "sala", "etapa", "nota"];
+  function drawTimeline() {
+    let lastDay = "";
+    $("f-time").innerHTML = eventsFor(current).filter(([, , ic]) => filterKind === "all" || (filterKind === "team") === TEAM.includes(ic)).reverse().map(([d, t, ic, title, meta, cls]) => {
+      const head = d !== lastDay ? `<div class="day">${d}</div>` : ""; lastDay = d;
+      return `${head}<div class="ev"><span class="time">${t}</span><span class="ico ${cls}">${ICON[ic]}</span><span>${title}${meta ? `<span class="meta">${meta}</span>` : ""}</span></div>`;
+    }).join("");
+  }
+  $("f-filter").addEventListener("click", (e) => {
+    if (!e.target.dataset.f) return;
+    filterKind = e.target.dataset.f;
+    $("f-filter").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.target));
+    drawTimeline();
+  });
+  showLead("lucia");
+  document.body.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-lead]");
+    if (!t) return;
+    if (t.dataset.lead) { showLead(t.dataset.lead); go("ficha"); } else go("prioridades");
+  });
+
+  // --- Seguimiento ---
+  $("tasks").innerHTML = [
+    ["Llamar a Lucía Vargas: proponer visita", "Hoy 18:00", "hot"],
+    ["Enviar fotos de la cocina a Jorge Salazar", "Hoy", "hot"],
+    ["Confirmar la visita de Carmen Ríos", "Vence mañana", "warm"],
+    ["Primer contacto: Diego Campos", "Atrasada 2 días", "warm"],
+    ["Retomar a Rosa Huamán con una novedad", "Esta semana", "cold"],
+  ].map(([t, w, b]) => `<div class="task"><span class="check"></span><span>${t}</span><span class="chip ${b}">${w}</span></div>`).join("");
+  $("board").innerHTML = STAGES.map((s) => {
+    const cards = LEADS.filter((l) => l.stage === s);
+    return `<div class="col"><h3>${s}<span class="chip plain">${cards.length}</span></h3>` + (cards.map((l) =>
+      `<div class="tcard" data-lead="${l.id}" style="cursor:pointer"><div class="row1"><span class="name">${l.name}</span><span class="score ${l.band}" style="width:34px;height:34px;font-size:13px;border-width:2px">${l.score}</span></div>
+      <span class="muted">${l.typ} · ${l.last}</span><span>${l.next}</span></div>`).join("") || `<span class="small muted">Sin clientes</span>`) + `</div>`;
+  }).join("");
+
+  // --- Insights (consejos para el asesor) ---
+  // Forma de lo que devolvería el agente (cifras y textos de ejemplo). `ready`: se puede calcular con datos que ya existen.
+  const INSIGHTS = [
+    { id: "i1", cat: "Seguimiento", sev: "alta", conf: "Alta", ready: false, title: "Dos clientes calientes llevan más de 48 h sin que los contactes",
+      why: "Lucía V. (puntaje 88) y Jorge S. (81) entraron hoy al portal y guardaron favoritas, pero tu último contacto con ellos fue hace 3 y 2 días. Un cliente caliente que no recibe respuesta pronto suele enfriarse.",
+      evidence: ["2 calientes", "Último contacto: hace 2 y 3 días", "Entraron hoy"], act: "Llámalos hoy entre 18 y 21 h y propón una fecha concreta para visitar la sala.",
+      source: "Falta: contactos del asesor y etapa del cliente. El puntaje sale de sus ingresos al portal" },
+    { id: "i2", cat: "Tiempos", sev: "media", conf: "Media", ready: false, title: "Cuando contactas en menos de 2 horas, el doble de clientes sigue avanzando",
+      why: "De tus clientes nuevos de este mes, 6 de 10 contactados en menos de 2 h pasaron a «Interesado»; entre los contactados después de 24 h, 3 de 10. Es una relación observada, no prueba que el tiempo sea la causa.",
+      evidence: ["< 2 h: 60 %", "> 24 h: 30 %", "Tu mediana: 5,2 h"], act: "Revisa «Para hoy» al empezar el día y contacta primero a los nuevos.",
+      source: "Falta: contactos del asesor (fecha y hora) y etapas" },
+    { id: "i3", cat: "Conversión", sev: "alta", conf: "Media", ready: false, title: "Pierdes clientes entre «Interesado» y «Visita agendada»",
+      why: "5 de tus clientes interesados llevan más de 10 días sin pasar a visita. Los que sí agendan lo hacen, en promedio, 4 días después de marcar interés.",
+      evidence: ["5 estancados", "Más de 10 días", "Promedio de los que agendan: 4 días"], act: "En el siguiente mensaje no preguntes «¿le interesa?»: ofrece dos horarios concretos para ir a la sala.",
+      source: "Falta: etapas y visitas a la sala" },
+    { id: "i4", cat: "Cartera", sev: "media", conf: "Alta", ready: true, title: "Rosa H. se está enfriando: bajó de 63 a 55 puntos",
+      why: "Entró dos veces en los últimos 14 días y hace 6 que no abre su enlace. Miró el Flat 3 dormitorios y marcó interés en esa tipología.",
+      evidence: ["63 → 55", "Último ingreso: hace 6 días", "Interés: Flat 3 dormitorios"], act: "Retómala con una novedad concreta (un departamento disponible de esa tipología) en vez de un «¿sigue interesada?».",
+      source: "clientes (ingresos, interés) · puntaje calculado con la actividad del portal" },
+    { id: "i5", cat: "Canal", sev: "media", conf: "Media", ready: false, title: "Tus clientes referidos agendan 6 veces más que los de redes",
+      why: "Referidos: 33 % agenda visita; redes sociales: 5 %. Hoy dedicas el mismo tiempo a ambos.",
+      evidence: ["Referido: 33 %", "Redes: 5 %"], act: "Contacta primero a los referidos; a los de redes escríbeles un mensaje corto con una foto del ambiente que más guardaron.",
+      source: "clientes (medio de captación) · falta: visitas a la sala" },
+    { id: "i6", cat: "Oportunidad", sev: "oportunidad", conf: "Alta", ready: false, title: "Carmen R. asistió a su visita: es momento de pasarla a Negociación",
+      why: "Asistió ayer a la sala, volvió a entrar al portal esa misma noche y guardó dos favoritas. Es el punto en el que conviene enviar una propuesta.",
+      evidence: ["Visita: ayer", "2 favoritas", "Volvió a entrar hoy"], act: "Envíale la propuesta con el departamento que vio y pregunta por su financiamiento.",
+      source: "Falta: visitas a la sala y etapas" },
+    { id: "i7", cat: "Demanda", sev: "info", conf: "Media", ready: false, title: "Lo que más miran tus clientes calientes es el Flat 1 dormitorio",
+      why: "5 de tus 9 clientes calientes marcaron interés en esa tipología. Tener a mano dos departamentos concretos (piso y precio) acorta la conversación.",
+      evidence: ["5 de 9 calientes", "Favoritas: sala-comedor y cocina"], act: "Antes de llamar, ten listos dos departamentos disponibles de esa tipología.",
+      source: "clientes (interés, favoritas) × units · falta: estado vendido o disponible" },
+    { id: "i8", cat: "Hábitos", sev: "info", conf: "Alta", ready: false, title: "El 35 % de tus clientes no tiene ninguna nota",
+      why: "Sin notas se pierde lo que cada cliente dijo (presupuesto, financiamiento, con quién decide). Los clientes con notas llegan más a la visita.",
+      evidence: ["35 % sin notas", "Meta sugerida: 0 calientes sin nota"], act: "Después de cada llamada anota presupuesto, financiamiento y quién decide la compra.",
+      source: "Falta: notas del asesor" },
+    { id: "i9", cat: "Horario", sev: "info", conf: "Alta", ready: true, title: "Tus clientes entran más de lunes a jueves, de 18 a 21 h",
+      why: "El 58 % de los ingresos a su enlace ocurre en esa franja, y un segundo pico los sábados al mediodía. Llamar justo después de que entran suele funcionar mejor.",
+      evidence: ["58 % de ingresos", "Pico sábado 12 h"], act: "Agrupa tus llamadas de la tarde en esa franja y deja el trabajo administrativo para la mañana.",
+      source: "clientes (fecha y hora de ingresos)" },
+  ];
+  // Consejos adicionales que aparecen al «Analizar mi actividad» (simula que los datos cambiaron).
+  const NEXT_RUN = [
+    { id: "n1", cat: "Conversión", sev: "media", conf: "Media", ready: true, fresh: true, title: "Quienes guardan favoritas el primer día agendan más",
+      why: "Entre tus clientes que guardaron al menos una favorita el día de su primer ingreso, 3 de cada 10 llegan a la visita; entre los que no, 1 de cada 10. Es una relación observada.",
+      evidence: ["Con favoritas: 30 %", "Sin favoritas: 10 %"], act: "En la primera llamada invítalos a guardar sus ambientes favoritos desde el enlace.",
+      source: "clientes (favoritas, ingresos) · falta: visitas a la sala para confirmarlo" },
+    { id: "n2", cat: "Hábitos", sev: "oportunidad", conf: "Media", ready: false, fresh: true, title: "Tu mejor día para agendar visitas es el martes",
+      why: "El 40 % de las visitas que agendaste este mes salió de contactos hechos un martes.",
+      evidence: ["40 % de visitas", "Mejor día: martes"], act: "Reserva los martes para los clientes interesados que aún no tienen fecha de visita.",
+      source: "Falta: contactos y visitas a la sala" },
+  ];
+  let ranAt = "hoy 08:00", runs = 1;
+  const SEV = { alta: ["hot", "Prioridad alta"], media: ["warm", "Prioridad media"], oportunidad: ["ok", "Oportunidad"], info: ["plain", "Informativo"] };
+  const insFilter = { cat: "Todos", sev: "" };
+  function renderInsights() {
+    const live = INSIGHTS.filter((i) => i.state !== "done");
+    $("i-status").textContent = `${live.length} consejos vigentes · ${live.filter((i) => i.sev === "alta").length} de prioridad alta · ${live.filter((i) => i.fresh).length} nuevos · corrida ${runs} (${ranAt})`;
+    const cats = ["Todos", ...new Set(INSIGHTS.map((i) => i.cat))];
+    $("i-cat").innerHTML = cats.map((c) => `<button class="${c === insFilter.cat ? "on" : ""}" data-c="${c}">${c}</button>`).join("");
+    const order = { alta: 0, media: 1, oportunidad: 2, info: 3 };
+    $("i-list").innerHTML = INSIGHTS.filter((i) => (insFilter.cat === "Todos" || i.cat === insFilter.cat) && (!insFilter.sev || i.sev === insFilter.sev))
+      .sort((a, b) => (a.state === "done") - (b.state === "done") || !!b.fresh - !!a.fresh || order[a.sev] - order[b.sev]).map((i) => `
+      <article class="ins ${i.sev} ${i.fresh ? "fresh" : ""} ${i.state === "done" ? "done" : ""}">
+        <div class="top-row"><span class="chip ${SEV[i.sev][0]}">${SEV[i.sev][1]}</span><span class="chip plain">${i.cat}</span>
+          <span class="chip plain">Confianza ${i.conf.toLowerCase()}</span>${i.fresh ? `<span class="chip warn">Nuevo</span>` : ""}
+          ${i.ready ? "" : `<span class="chip warn">Estimado: falta registrar un dato</span>`}</div>
+        <h3>${i.title}</h3><p class="why">${i.why}</p>
+        <div class="evidence">${i.evidence.map((e) => `<span class="chip plain">${e}</span>`).join("")}</div>
+        <div class="act"><b>Qué hacer:</b> ${i.act}</div>
+        <div class="foot"><details><summary>Cómo lo obtuvo el agente</summary><p>Datos usados: ${i.source}.</p></details>
+          <span style="display:flex;gap:8px"><button class="btn ghost" data-ins="${i.id}" data-do="up">${i.state === "up" ? "✓ Útil" : "Es útil"}</button><button class="btn ghost" data-ins="${i.id}" data-do="done">${i.state === "done" ? "Restaurar" : "Descartar"}</button></span></div>
+      </article>`).join("") || `<div class="card"><p class="muted">No hay consejos con ese filtro.</p></div>`;
+  }
+  $("i-cat").addEventListener("click", (e) => { if (e.target.dataset.c) { insFilter.cat = e.target.dataset.c; renderInsights(); } });
+  $("i-sev").addEventListener("change", (e) => { insFilter.sev = e.target.value; renderInsights(); });
+  $("i-list").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ins]");
+    if (!b) return;
+    const i = INSIGHTS.find((x) => x.id === b.dataset.ins);
+    i.state = i.state === b.dataset.do ? "" : b.dataset.do;
+    renderInsights();
+  });
+  $("i-run").addEventListener("click", () => {
+    const btn = $("i-run"), steps = ["Leyendo tu cartera y las etapas de tus clientes", "Leyendo tus contactos y visitas a la sala", "Calculando tus cifras y las del equipo (sin nombres)", "Consultando a Claude por consejos para ti", "Comparando con tu corrida anterior"];
+    btn.disabled = true; $("i-progress").style.display = ""; $("i-steps").innerHTML = steps.map((t) => `<span class="step">${t}</span>`).join("");
+    steps.forEach((_, n) => setTimeout(() => $("i-steps").children[n].classList.add("ok"), 500 * (n + 1)));
+    setTimeout(() => {
+      INSIGHTS.forEach((i) => { i.fresh = false; });
+      const add = NEXT_RUN.splice(0).filter((n) => !INSIGHTS.some((i) => i.id === n.id));
+      INSIGHTS.push(...add);
+      runs++; ranAt = "hoy " + new Date().toTimeString().slice(0, 5);
+      $("i-progress").style.display = "none"; btn.disabled = false; btn.textContent = "Volver a analizar";
+      renderInsights();
+    }, 500 * (steps.length + 1));
+  });
+  renderInsights();
+
+  const hash = location.hash.slice(1);
+  if (["panorama", "prioridades", "ficha", "seguimiento", "demanda", "insights"].includes(hash)) go(hash);
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+Eres un arquitecto que lee planos de departamentos. Debes ubicar cada ambiente sobre la planta y elegir desde dónde se fotografía.
+
+Te adjunto una imagen: la planta del departamento «{typology_name}» con una cuadrícula azul. Los números azules son las coordenadas: en el borde superior está x (0 = borde izquierdo, 1 = borde derecho) y en el borde izquierdo está y (0 = borde superior, 1 = borde inferior). La cuadrícula es una anotación: no existe en el departamento.
+
+Ambientes que debes ubicar (código: nombre, medidas aproximadas):
+{rooms}
+
+Para cada ambiente devuelve:
+- outline: las esquinas del contorno del ambiente, en orden, como puntos (x, y) entre 0 y 1. Sigue la cara interior de los muros. Usa 4 esquinas si es rectangular y más si tiene forma de L. Los ambientes abiertos entre sí (por ejemplo, cocina y sala) se separan por donde termina el mobiliario de cada uno.
+- camera_x, camera_y: dónde se para quien toma la foto, a 1,5 m de altura. Debe quedar DENTRO del contorno, cerca de una esquina o de la entrada del ambiente, de modo que se vea la mayor parte del ambiente.
+- camera_angle: hacia dónde mira, en grados en sentido horario: 0 = hacia arriba del plano, 90 = hacia la derecha, 180 = hacia abajo, 270 = hacia la izquierda. Elige la dirección del lado más largo del ambiente, desde la cámara hacia el extremo opuesto. Si hay dos direcciones razonables, prefiere la que deje en cuadro las puertas y aberturas de los ambientes vecinos que se abren en los muros de este ambiente (por ejemplo, la puerta del baño), para que el comprador entienda cómo se conecta con el resto del departamento.
+
+Las medidas sirven para comprobar proporciones: el contorno de cada ambiente debe guardar la relación de ancho y largo indicada, y el conjunto no debe superponerse de forma notable.
+
+Ejemplo de otra planta, solo para que entiendas el formato: en un departamento donde la cocina es una franja larga en la parte superior, su contorno fue [(0,08 ; 0,06), (0,85 ; 0,06), (0,85 ; 0,24), (0,08 ; 0,24)], con la cámara en (0,11 ; 0,22) mirando a 73° (a lo largo de la cocina, hacia la derecha).
+
+Devuelve un ambiente por cada código de la lista, sin agregar otros.

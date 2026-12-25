@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from app.domain.enums import RenderStatus, RoomKind
+from app.domain.geometry import RoomLayout
 
 MAX_LEVELS = 4
 
@@ -82,7 +83,11 @@ class Render:
 
 @dataclass(frozen=True, slots=True)
 class Room:
-    """Ambiente de una tipología, con sus medidas aproximadas en metros."""
+    """Ambiente de una tipología, con sus medidas aproximadas en metros.
+
+    ``layout`` es la ubicación en la planta (contorno y cámara) que traiga el CSV; no se guarda
+    en el ambiente: sirve para preparar su escena al cargar la tipología.
+    """
 
     code: str
     name: str
@@ -93,6 +98,7 @@ class Room:
     length: float
     area: float
     renders: tuple[Render, ...] = ()
+    layout: RoomLayout | None = None
 
 
 @dataclass(frozen=True, slots=True)

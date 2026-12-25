@@ -56,11 +56,13 @@ def test_the_endpoints_need_a_session(auth_client: TestClient) -> None:
     assert auth_client.get(AGENCY).status_code == 401
 
 
-def test_an_agent_can_read_but_not_edit(agent_client: TestClient) -> None:
+def test_an_agent_can_read_projects_but_not_the_company_data_nor_edit(
+    agent_client: TestClient,
+) -> None:
     listed = agent_client.get(PROJECTS)
     assert listed.status_code == 200
     assert [p["slug"] for p in listed.json()] == ["magna"]
-    assert agent_client.get(AGENCY).status_code == 200
+    assert agent_client.get(AGENCY).status_code == 403  # RUC y contacto: solo del administrador
 
     for response in (
         agent_client.put(MAGNA, json=PROJECT_BODY),

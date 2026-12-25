@@ -88,6 +88,19 @@ class BriefProposalFailed(DomainError):
         )
 
 
+class LayoutProposalFailed(DomainError):
+    """Claude no respondió o no devolvió contornos y cámaras utilizables para la planta."""
+
+    code = "layout_proposal_failed"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__(
+            "Claude no pudo ubicar los ambientes en el plano en este momento. "
+            "Prepara las escenas a mano desde Visualizar."
+        )
+
+
 class RenderReviewFailed(DomainError):
     """Claude no pudo revisar una imagen generada (la imagen se conserva sin revisión)."""
 
@@ -172,6 +185,33 @@ class WeakPassword(DomainError):
     code = "weak_password"
 
 
+class InvalidUnitsFile(DomainError):
+    """El archivo de departamentos tiene errores; ``problems`` los lista todos."""
+
+    code = "invalid_units_file"
+
+    def __init__(self, problems: list[str]) -> None:
+        """Crea el error con la lista completa de problemas.
+
+        Args:
+            problems: un texto por cada problema encontrado, en español.
+        """
+        super().__init__(
+            "El archivo de departamentos tiene errores: corrígelos y vuelve a cargarlo."
+        )
+        self.problems = problems
+
+
+class WrongCurrentPassword(DomainError):
+    """La clave actual que se escribió al cambiar la contraseña no es la correcta."""
+
+    code = "wrong_current_password"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("La contraseña actual no es correcta.")
+
+
 class UsernameAlreadyTaken(DomainError):
     """Ya existe un usuario con ese nombre."""
 
@@ -246,3 +286,100 @@ class InvalidProjectInput(DomainError):
     """Algún dato del proyecto, de la inmobiliaria, de la marca o del logo no es válido."""
 
     code = "invalid_project_input"
+
+
+class InvalidUserInput(DomainError):
+    """Algún dato del trabajador (DNI, correo, celular, perfil o proyecto) no es válido."""
+
+    code = "invalid_user_input"
+
+
+class DniAlreadyRegistered(DomainError):
+    """Ya existe un trabajador con ese DNI."""
+
+    code = "dni_already_registered"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("Ya existe un trabajador registrado con ese DNI.")
+
+
+class AdminAlreadyExists(DomainError):
+    """La inmobiliaria ya tiene un administrador: solo puede haber uno."""
+
+    code = "admin_already_exists"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("Esta inmobiliaria ya tiene un administrador. Solo puede haber uno.")
+
+
+class LastAdminProtected(DomainError):
+    """Se intentó quitar el perfil de administrador o desactivar al único administrador."""
+
+    code = "last_admin_protected"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__(
+            "No se puede quitar el perfil de administrador ni desactivar al único administrador "
+            "de la inmobiliaria."
+        )
+
+
+class EmailNotConfigured(DomainError):
+    """El envío de correos no está configurado (faltan las variables ``SMTP_*`` del ``.env``)."""
+
+    code = "email_not_configured"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("El envío de correos no está configurado.")
+
+
+class EmailDeliveryFailed(DomainError):
+    """El servidor de correo no aceptó o no recibió el mensaje."""
+
+    code = "email_delivery_failed"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("No se pudo enviar el correo.")
+
+
+class ClientNotFound(DomainError):
+    """El cliente no existe en el proyecto o el código del enlace no corresponde a ninguno."""
+
+    code = "client_not_found"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("No se encontró al cliente.")
+
+
+class ClientAlreadyRegistered(DomainError):
+    """Ya hay un cliente con ese DNI en el proyecto (no se da acceso a sus datos)."""
+
+    code = "client_already_registered"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__(
+            "Este DNI ya está registrado. Abre tu enlace único o pídeselo a tu asesor."
+        )
+
+
+class InvalidClientInput(DomainError):
+    """Los datos del cliente, o lo que hizo en el portal, no son válidos."""
+
+    code = "invalid_client_input"
+
+
+class TaskNotFound(DomainError):
+    """La tarea o la visita a la sala no existe en el proyecto."""
+
+    code = "follow_up_item_not_found"
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje estándar."""
+        super().__init__("No encontramos esa tarea o visita.")

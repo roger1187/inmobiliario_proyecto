@@ -55,17 +55,20 @@ class ProjectAdminService:
         return self._projects.list_for_agency(user.agency_slug)
 
     def get_agency(self, user: User) -> Agency:
-        """Devuelve la inmobiliaria del usuario.
+        """Devuelve la inmobiliaria del usuario con sus datos de empresa y de marca.
 
         Args:
-            user: usuario con sesión.
+            user: usuario con sesión; debe ser administrador (los datos de la empresa, como
+                el RUC y el contacto, son solo suyos).
 
         Returns:
             La inmobiliaria con sus datos de contacto y de marca.
 
         Raises:
+            NotAuthorized: si el usuario no es administrador.
             AgencyNotFound: si la inmobiliaria del usuario ya no existe.
         """
+        _require_admin(user)
         agency = self._agencies.get(user.agency_slug)
         if agency is None:
             raise AgencyNotFound(f"La inmobiliaria «{user.agency_slug}» no existe.")

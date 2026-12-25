@@ -1,10 +1,14 @@
 import pytest
 from alembic import command
-from sqlalchemy import inspect, text
+from alembic.autogenerate import compare_metadata
+from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from sqlalchemy import Engine, inspect, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.infrastructure.db.base import Base
 from app.infrastructure.db.engine import create_db_engine
 from tests.conftest import alembic_config
 
@@ -153,4 +157,145 @@ def test_roles_migration_keeps_each_users_role_and_downgrade_restores_it(
     with engine.connect() as connection:
         assert connection.execute(text("SELECT role_id FROM users")).scalar() == 1
         assert connection.execute(text("SELECT count(*) FROM roles")).scalar() == 1
+    engine.dispose()
+
+
+CLIENT_TABLES = {
+    "clients",
+    "client_visits",
+    "client_typology_views",
+    "client_typology_interests",
+    "client_favorites",
+    "client_contacts",
+    "client_notes",
+    "client_stage_changes",
+    "sales_room_visits",
+    "client_tasks",
+    "client_room_views",
+    "client_score_snapshots",
+    "insight_runs",
+    "insights",
+    "insight_feedback",
+}
+INSERT_CLIENT = (
+    "INSERT INTO clients (project_id, dni, first_name, email, phone, access_token,"
+    " consent_accepted, registration_channel) VALUES (1, :dni, 'Ana', 'a@x.pe', '999999999',"
+    " :token, 1, 'web')"
+)
+
+
+def _migrated_with_project(settings: Settings) -> tuple[Engine, Config]:
+    config = alembic_config(settings.database_url)
+    engine = create_db_engine(settings.database_url)
+    command.upgrade(config, "head")
+    with engine.begin() as connection:
+        connection.execute(text(INSERT_AGENCY))
+        connection.execute(text(INSERT_PROJECT))
+    return engine, config
+
+
+def test_clients_migration_matches_the_models(settings: Settings) -> None:
+    config = alembic_config(settings.database_url)
+    engine = create_db_engine(settings.database_url)
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        context = MigrationContext.configure(
+            connection,
+            opts={
+                "compare_type": True,
+                "include_object": lambda obj, name, type_, reflected, compare_to: (
+                    type_ != "table" or name in CLIENT_TABLES
+                ),
+            },
+        )
+        differences = compare_metadata(context, Base.metadata)
+    engine.dispose()
+    assert differences == []
+
+
+def test_client_is_unique_by_project_and_dni_and_starts_as_new(settings: Settings) -> None:
+    engine, _ = _migrated_with_project(settings)
+    with engine.begin() as connection:
+        connection.execute(text(INSERT_CLIENT), {"dni": "70000001", "token": "t1"})
+        stage = connection.execute(text("SELECT stage FROM clients")).scalar_one()
+    assert stage == "nuevo"
+    with pytest.raises(IntegrityError), engine.begin() as connection:
+        connection.execute(text(INSERT_CLIENT), {"dni": "70000001", "token": "t2"})
+    engine.dispose()
+
+
+def test_client_rejects_an_unknown_stage(settings: Settings) -> None:
+    engine, _ = _migrated_with_project(settings)
+    with pytest.raises(IntegrityError), engine.begin() as connection:
+        connection.execute(text(INSERT_CLIENT), {"dni": "70000001", "token": "t1"})
+        connection.execute(text("UPDATE clients SET stage = 'inventada'"))
+    engine.dispose()
+
+
+def test_units_start_as_available(settings: Settings) -> None:
+    engine, _ = _migrated_with_project(settings)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO typologies (project_id, code, name, area, bedrooms, bathrooms,"
+                " sort_order) VALUES (1, 't', 'T', 1, 1, 1, 1)"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO units (project_id, typology_id, code, floor, area_m2, data_status)"
+                " VALUES (1, 1, 'u1', 1, 1, 'provisional')"
+            )
+        )
+        status = connection.execute(text("SELECT status FROM units")).scalar_one()
+    assert status == "disponible"
+    engine.dispose()
+
+
+def test_clients_migration_downgrades_cleanly(settings: Settings) -> None:
+    engine, config = _migrated_with_project(settings)
+    command.downgrade(config, "0014")
+    tables = set(inspect(engine).get_table_names())
+    assert "clients" not in tables
+    assert "status" not in {column["name"] for column in inspect(engine).get_columns("units")}
+    engine.dispose()
+
+
+def test_visit_made_by_an_agent_is_kept_but_marked(settings: Settings) -> None:
+    engine, _ = _migrated_with_project(settings)
+    with engine.begin() as connection:
+        connection.execute(text(INSERT_CLIENT), {"dni": "70000001", "token": "t1"})
+        connection.execute(text("INSERT INTO client_visits (client_id, is_first) VALUES (1, 1)"))
+        own = connection.execute(
+            text("SELECT count(*) FROM client_visits WHERE agent_user_id IS NULL")
+        ).scalar_one()
+    assert own == 1
+    engine.dispose()
+
+
+def test_follow_up_migration_downgrades_and_keeps_the_audit_triggers(settings: Settings) -> None:
+    engine, config = _migrated_with_project(settings)
+    command.downgrade(config, "0015")
+    names = set(inspect(engine).get_table_names())
+    assert {"clients", "audit_log"} <= names
+    assert not names & {"client_contacts", "insights", "insight_runs", "client_tasks"}
+    with engine.connect() as connection:
+        triggers = connection.execute(
+            text("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'audit_log'")
+        ).scalars()
+        assert set(triggers) == {"audit_log_no_update", "audit_log_no_delete"}
+    engine.dispose()
+
+
+def test_a_score_must_be_between_0_and_100(settings: Settings) -> None:
+    engine, _ = _migrated_with_project(settings)
+    with pytest.raises(IntegrityError), engine.begin() as connection:
+        connection.execute(text(INSERT_CLIENT), {"dni": "70000001", "token": "t1"})
+        connection.execute(
+            text(
+                "INSERT INTO client_score_snapshots (client_id, score_date, score, band,"
+                " factors_json, rules_version)"
+                " VALUES (1, '2026-12-23', 101, 'caliente', '{}', 'v1')"
+            )
+        )
     engine.dispose()

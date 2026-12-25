@@ -1,0 +1,116 @@
+/* Tema oscuro del portal del agente (login y panel). No toca la versión del cliente (#client).
+   Se carga después de styles.css y cliente.css. Los colores de marca (--brand, --font-brand) siguen
+   saliendo de la inmobiliaria (js/marca.js); aquí solo se redefinen los neutros y los tintes derivados. */
+
+/* ---------- Variables: solo mientras se ve el login o el panel del agente ---------- */
+body:has(#app:not([hidden])),
+body:has(#login:not([hidden])) {
+  color-scheme: dark;
+  /* Fondos: el color secundario de la inmobiliaria (--secondary, js/marca.js) tiñe todas las superficies.
+     Con el gris por defecto (#424041) dan los mismos tonos de antes. */
+  --bg: color-mix(in srgb, var(--secondary) 20%, #101010);
+  --card: color-mix(in srgb, var(--secondary) 30%, #191919);
+  --raised: color-mix(in srgb, var(--secondary) 40%, #222222);
+  --text: #F4F2F2;
+  --text-2: #CFCACB;
+  --border: color-mix(in srgb, var(--secondary) 50%, #3A3A3A);
+  --line-strong: color-mix(in srgb, var(--secondary) 50%, #727272);
+  --brand-text: color-mix(in srgb, var(--brand) 40%, #fff);
+  --brand-tint: color-mix(in srgb, var(--brand) 26%, var(--card));
+  --brand-soft: color-mix(in srgb, var(--brand) 14%, var(--card));
+  /* El acento pinta lo que está activo (menú, pestañas, botón al pasar el cursor). */
+  --brand-dark: var(--accent);
+  --title: color-mix(in srgb, var(--secondary) 22%, #fff);
+  --warn-bg: #3B2E10;
+  --warn-text: #F2C46B;
+  --danger: #FF8FA6;
+  --danger-bg: #3E1A22;
+  --ok-bg: #16382A;
+  --ok-text: #7FDDB0;
+  --series-2: #A8A3A4;
+  background: var(--bg);
+}
+
+/* ---------- Tipografía de la marca en todo el agente ---------- */
+#app, #app *, #login, #login * { font-family: var(--font-brand); }
+
+/* Los títulos toman un tono claro del color secundario */
+#app h1, #app h2, #app h3, #login h1, #login h2 { color: var(--title); }
+
+/* ---------- Texto de color de marca: versión clara para que se lea sobre fondo oscuro ---------- */
+#app .tag, #app .panel h2 span, #app .pill, #app #pub-count, #app .link-btn,
+#app .room-card .info small.publine, #app .kinds strong, #app .kpis strong,
+#app .cli-like .chip, #app .project-chip, #app .pj-status, #app .vis-count, #app .fl-count,
+#app .vis-toggle:has(input:checked), #app .side-nav a:hover, #app .side-sub a:hover,
+#app .side-sub a.active, #app .tbl th button:hover,
+#app .tbl th[aria-sort="ascending"] button, #app .tbl th[aria-sort="descending"] button,
+#app .nav a:hover { color: var(--brand-text); }
+#app .pill.none, #app .cli-like .chip.off { color: var(--text-2); }
+#app #pub-count.warn, #app .room-card .info small.publine.warn { color: var(--danger); }
+#app .logo, #app .price strong, #app .link-btn:hover { color: var(--text); }
+#app .pj-chips li { color: var(--text-2); }
+
+/* ---------- Superficies que estaban en blanco ---------- */
+#app .btn-ghost:hover, #app .pick:hover, #app .pick[aria-pressed="true"],
+#app .project-chip, #app .msg p, #app .stock-chip[aria-pressed="false"],
+#app .cli-tabs a, #app .vis-card, #app .pj-form .pj-checks label.check { background: var(--card); }
+#app .cd, #app dialog { background: var(--card); color: var(--text); }
+/* El diálogo de registro de clientes va fuera de #app (ver cliente.css): en el panel del agente toma el tema oscuro;
+   en la versión del cliente sigue blanco. Los neutros vuelven a heredarse del tema oscuro de <body>. */
+body:has(#app:not([hidden])) .rg { color-scheme: dark; background: var(--card); --text: inherit; --text-2: inherit; --border: inherit; --line-strong: inherit; --brand-dark: inherit; --brand-tint: inherit; --brand-soft: inherit; --danger: inherit; }
+body:has(#app:not([hidden])) .rg .rg-brand, body:has(#app:not([hidden])) .rg h2 { color: var(--title); }
+body:has(#app:not([hidden])) .rg input.rg-in { background: var(--bg); }
+#app .pick[aria-pressed="true"], #app .vis-card:has(input:checked), #app .pj-form .pj-checks label.check:has(input:checked) { background: var(--brand-soft); }
+#app dialog input:not([type="checkbox"]), #app dialog textarea, #login-form input, #app #chat-input,
+#app .cd-input, #app .cli-tools input[type="search"], #app .fl-form input, #app .fl-form select,
+#app .pj-form input:not([type="checkbox"]):not([type="color"]), #app .pj-form select, #app .pj-form textarea,
+#app .br-color-row input[type="color"], #app .br-logo-box { background: var(--bg); color: var(--text); }
+#app .br-sample { background: var(--raised); }
+#app .br-sample-logo, #app .br-sample-text { color: var(--text); }
+#app .frame { background: var(--bg); }
+#app .cd-typ > header, #app .tbl th { background: var(--raised); }
+
+/* Los controles que se apoyan sobre la imagen son claros: su texto vuelve a ser oscuro */
+#app .toggle button { color: #5A5859; }
+#app .toggle button[aria-pressed="true"] { color: #fff; }
+#app .badge-right { color: #303030; }
+
+/* ---------- Estados: ok / error con fondo oscuro ---------- */
+#app .banner-ok, #app .status-ok, #app .state-ok, #app .pill-av.ok { background: var(--ok-bg); color: var(--ok-text); }
+#app .render-status-ok, #app .chat-added { color: var(--ok-text); }
+#login .login-error, #app .pj-alert, #app .chat-img-error { background: var(--danger-bg) !important; }
+#app .pj-alert, #app .pj-alert--warn { color: var(--danger); }
+#app .pj-alert--warn { background: var(--warn-bg) !important; color: var(--warn-text); }
+#app .un-section .un-message.un-ok { background: #16301F !important; color: #7FD39B; }
+#app .un-section .un-problems { background: var(--danger-bg); color: var(--danger); }
+#app .un-plan.ok { color: #7FD39B; }
+
+/* ---------- Gráficos: la segunda serie era el color de marca oscuro ---------- */
+#app .ch-s1 { stroke: var(--series-2); }
+#app .ch-s1:not(.ch-line) { fill: var(--series-2); }
+#app .ch-key.ch-s1 { background: var(--series-2); }
+
+/* ---------- Detalles ---------- */
+#app .side-nav a.active { color: #fff; }
+#app dialog::backdrop, #app .cd::backdrop { background: rgba(0, 0, 0, .7); }
+
+/* Gráficos de clientes: los colores vivos de la maqueta (mockup-clientes). El color de marca de esta
+   inmobiliaria es casi negro y no se ve sobre el fondo oscuro. */
+#app {
+  --chart-main: #C10230;
+  --chart-second: #E0708A;
+  --heat-hot: #E5484D;
+  --heat-warm: #F2A33A;
+  --heat-cold: #7C8CA3;
+}
+#app .funnel-shape { background: var(--chart-main); color: #fff; }
+#app .ch-bar, #app .ch-cell { fill: var(--chart-main); }
+#app .bars .bar { background: var(--raised); }
+#app .bars .bar i { background: var(--chart-main); }
+#app .ch-s0 { stroke: var(--chart-second); }
+#app .ch-line.ch-s0 { stroke-dasharray: 5 4; }
+#app .ch-s0:not(.ch-line) { fill: var(--chart-second); }
+#app .ch-key.ch-s0 { background: var(--chart-second); }
+#app .ch-s1 { stroke: var(--chart-main); }
+#app .ch-s1:not(.ch-line) { fill: var(--chart-main); }
+#app .ch-key.ch-s1 { background: var(--chart-main); }

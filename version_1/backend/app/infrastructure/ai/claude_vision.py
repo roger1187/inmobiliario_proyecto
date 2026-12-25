@@ -20,6 +20,7 @@ EFFORT: Final = "high"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 FALLBACK_MODE: Final = "default"
 REFUSAL_STOP_REASON = "refusal"
+MAX_REASON_LENGTH = 300
 
 type MediaType = Literal["image/jpeg", "image/png", "image/gif", "image/webp"]
 SUPPORTED_MEDIA_TYPES: Final[dict[str, MediaType]] = {
@@ -80,7 +81,9 @@ class ClaudeVision:
                 messages=[{"role": "user", "content": content}],
             )
         except (anthropic.AnthropicError, ValidationError) as error:
-            logger.warning("Falló el pedido a Claude (%s).", type(error).__name__)
+            logger.warning(
+                "Falló el pedido a Claude (%s): %s", type(error).__name__, _reason(error)
+            )
             return None
         output = response.parsed_output
         if response.stop_reason == REFUSAL_STOP_REASON or output is None:
@@ -89,6 +92,11 @@ class ClaudeVision:
             )
             return None
         return output
+
+
+def _reason(error: Exception) -> str:
+    """Motivo del fallo que devolvió la API (por ejemplo, saldo insuficiente), acortado."""
+    return str(getattr(error, "message", error))[:MAX_REASON_LENGTH]
 
 
 def _image_block(data: bytes, mime_type: str) -> BetaImageBlockParam | None:

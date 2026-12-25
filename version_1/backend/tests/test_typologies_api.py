@@ -1,9 +1,11 @@
 import io
+import re
 
 import pypdfium2 as pdfium
 import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
+from PIL import Image, ImageDraw
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,15 +17,9 @@ TITLE = "Flat 1 dormitorio tipo B"
 CODE = "flat-1-dormitorio-tipo-b"
 SAMPLES = VERSION_DIR / "frontend" / "assets" / "muestras"
 DEMO_PDF = SAMPLES / "flat-1d-tipo-b.pdf"
-DEMO_CSV = SAMPLES / "flat-1d-tipo-b-ambientes.csv"
-TWO_LEVEL_CSV = (
-    "codigo,nombre,nivel,ancho_m,largo_m,tipo\n"
-    "sala,Sala,1,3,4,social\n"
-    "dorm1,Dormitorio principal,2,3,3,principal\n"
-    "dorm2,Dormitorio 2,2,3,3,secundario\n"
-    "bano1,Baño,1,2,2,bano\n"
-    "bano2,Baño 2,2,2,2,bano\n"
-)
+DEMO_DXF = SAMPLES / "flat-1d-tipo-b-ambientes.dxf"
+PLAN_PATH_PATTERN = rf"media/planos/{CODE}-n1-[0-9a-f]{{8}}\.png"
+ROOM_CODES = ["sala-comedor", "cocina", "lavanderia", "dormitorio-principal", "closet", "bano"]
 
 
 def pdf_with_pages(count: int, *, blank: bool = False) -> bytes:
@@ -40,27 +36,32 @@ def pdf_with_pages(count: int, *, blank: bool = False) -> bytes:
     return buffer.getvalue()
 
 
+def plan_image(image_format: str, *, blank: bool = False) -> bytes:
+    """Imagen de plano (``JPEG``, ``PNG``, ``GIF``…) de 300 x 200 con un rectángulo oscuro."""
+    image = Image.new("RGB", (300, 200), "white")
+    if not blank:
+        ImageDraw.Draw(image).rectangle((40, 30, 260, 170), outline="black", width=6)
+    buffer = io.BytesIO()
+    image.save(buffer, format=image_format)
+    return buffer.getvalue()
+
+
+DXF_SAMPLE = DEMO_DXF.read_bytes()
+
+
 def post_typology(
     client: TestClient,
     *,
     title: str = TITLE,
-    pdf: bytes | None = None,
-    csv_bytes: bytes | None = None,
+    plan: bytes | None = None,
+    dxf: bytes | None = None,
 ) -> Response:
     return client.post(
         URL,
         data={"title": title},
         files={
-            "plan_pdf": (
-                "plano.pdf",
-                DEMO_PDF.read_bytes() if pdf is None else pdf,
-                "application/pdf",
-            ),
-            "rooms_csv": (
-                "ambientes.csv",
-                DEMO_CSV.read_bytes() if csv_bytes is None else csv_bytes,
-                "text/csv",
-            ),
+            "plan_file": ("plano", DEMO_PDF.read_bytes() if plan is None else plan),
+            "plan_dxf": ("plano.dxf", DXF_SAMPLE if dxf is None else dxf, "application/dxf"),
         },
     )
 
@@ -81,14 +82,50 @@ def test_the_demo_files_create_a_one_level_typology(agent_client: TestClient) ->
     assert response.status_code == 201
     body = response.json()
     assert (body["id"], body["name"]) == (CODE, TITLE)
-    assert (body["area"], body["bedrooms"], body["bathrooms"]) == (36.0, 1, 1)
-    assert [r["id"] for r in body["rooms"]] == ["cocina", "social", "dorm1", "closet", "bano1"]
+    assert (body["area"], body["bedrooms"], body["bathrooms"]) == (31.8, 1, 1)
+    assert [r["id"] for r in body["rooms"]] == ROOM_CODES
     assert all("level" not in room for room in body["rooms"])  # un solo piso: sin nivel
     (plan,) = body["plans"]
     assert plan["label"] == "Planta única"
-    assert plan["img"] == f"media/planos/{CODE}-n1.png"
+    assert re.fullmatch(PLAN_PATH_PATTERN, plan["img"])
     x, y, w, h = plan["crop"]
     assert x >= 0 and y >= 0 and w > 0 and h > 0
+
+
+@pytest.mark.parametrize("image_format", ["JPEG", "PNG"])
+def test_the_plan_can_be_a_jpg_or_png_image(agent_client: TestClient, image_format: str) -> None:
+    response = post_typology(agent_client, plan=plan_image(image_format))
+
+    assert response.status_code == 201
+    (plan,) = response.json()["plans"]
+    assert re.fullmatch(PLAN_PATH_PATTERN, plan["img"])
+    assert agent_client.get("/" + plan["img"]).headers["content-type"] == "image/png"
+
+
+def test_creating_a_typology_starts_the_automatic_scene_preparation(
+    agent_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[tuple[object, ...]] = []
+    monkeypatch.setattr(
+        "app.api.v1.typologies.prepare_typology_scenes", lambda *args: calls.append(args)
+    )
+
+    created = post_typology(agent_client).json()
+
+    ((_factory, _settings, code, known_layouts, user_id, _session_id),) = calls
+    assert (code, known_layouts) == (created["id"], {})
+    assert isinstance(user_id, int) and user_id > 0
+
+
+def test_without_the_claude_key_the_rooms_wait_for_their_scene(
+    agent_client: TestClient, migrated_settings: Settings
+) -> None:
+    created = post_typology(agent_client).json()
+
+    catalog = agent_client.get("/api/v1/catalog").json()
+    new = next(t for t in catalog["typologies"] if t["id"] == created["id"])
+    assert all(not room.get("renders") for room in new["rooms"])
+    assert not list(migrated_settings.renders_dir.glob("*"))
 
 
 def test_the_new_typology_shows_up_in_the_catalog_and_its_plan_image_is_served(
@@ -97,13 +134,13 @@ def test_the_new_typology_shows_up_in_the_catalog_and_its_plan_image_is_served(
     created = post_typology(agent_client).json()
 
     catalog = agent_client.get("/api/v1/catalog").json()
-    plan_image = agent_client.get("/" + created["plans"][0]["img"])
+    plan_image_response = agent_client.get("/" + created["plans"][0]["img"])
 
     assert [t["id"] for t in catalog["typologies"]][-1] == CODE
     assert len(catalog["typologies"]) == 4
     assert catalog["typologies"][-1] == {**created, "rooms": catalog["typologies"][-1]["rooms"]}
-    assert plan_image.status_code == 200
-    assert plan_image.headers["content-type"] == "image/png"
+    assert plan_image_response.status_code == 200
+    assert plan_image_response.headers["content-type"] == "image/png"
 
 
 def test_creating_a_typology_is_recorded_in_the_audit_log(
@@ -115,29 +152,8 @@ def test_creating_a_typology_is_recorded_in_the_audit_log(
         select(AuditLogModel).where(AuditLogModel.action == "typology_created")
     ).one()
     assert (entry.entity, entry.entity_id) == ("typology", CODE)
-    assert entry.detail_json == {"rooms": 5, "levels": 1}
+    assert entry.detail_json == {"rooms": 6, "levels": 1}
     assert entry.user_id is not None and entry.session_id is not None
-
-
-def test_a_two_page_pdf_makes_a_two_level_typology(agent_client: TestClient) -> None:
-    response = post_typology(
-        agent_client,
-        title="Dúplex demo",
-        pdf=pdf_with_pages(2),
-        csv_bytes=TWO_LEVEL_CSV.encode(),
-    )
-
-    assert response.status_code == 201
-    body = response.json()
-    assert [p["label"] for p in body["plans"]] == ["Nivel 1", "Nivel 2"]
-    assert {r["id"]: r["level"] for r in body["rooms"]} == {
-        "sala": 1,
-        "dorm1": 2,
-        "dorm2": 2,
-        "bano1": 1,
-        "bano2": 2,
-    }
-    assert (body["bedrooms"], body["bathrooms"]) == (2, 2)
 
 
 def test_a_repeated_title_is_rejected_without_a_second_row(
@@ -150,7 +166,8 @@ def test_a_repeated_title_is_rejected_without_a_second_row(
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "typology_already_exists"
     assert db_session.scalars(select(TypologyModel).where(TypologyModel.code == CODE)).one()
-    assert stored_plans(migrated_settings) == [f"{CODE}-n1.png"]
+    (stored,) = stored_plans(migrated_settings)
+    assert stored.startswith(f"{CODE}-n1-")
 
 
 @pytest.mark.parametrize(
@@ -159,13 +176,15 @@ def test_a_repeated_title_is_rejected_without_a_second_row(
         ({"title": "  "}, "título"),
         ({"title": "ab"}, "título"),
         ({"title": "¡¡¡"}, "título"),
-        ({"pdf": b"%no es un pdf"}, "no es un PDF"),
-        ({"pdf": b"%PDF-1.4 roto"}, "PDF"),
-        ({"pdf": pdf_with_pages(1, blank=True)}, "en blanco"),
-        ({"csv_bytes": b"codigo,nombre\nx,Y"}, "ancho_m"),
-        ({"csv_bytes": b""}, "CSV"),
-        ({"pdf": pdf_with_pages(2)}, "no coinciden"),
-        ({"csv_bytes": TWO_LEVEL_CSV.encode()}, "no coinciden"),
+        ({"plan": b"%no es un pdf"}, "PDF, una imagen JPG"),
+        ({"plan": b"%PDF-1.4 roto"}, "PDF"),
+        ({"plan": plan_image("GIF")}, "PDF, una imagen JPG"),
+        ({"plan": pdf_with_pages(1, blank=True)}, "en blanco"),
+        ({"plan": plan_image("PNG", blank=True)}, "en blanco"),
+        ({"plan": pdf_with_pages(2)}, "una sola planta"),
+        ({"plan": b""}, "plano"),
+        ({"dxf": b"esto no es un dxf"}, "No se pudo leer el DXF"),
+        ({"dxf": b""}, "DXF"),
     ],
 )
 def test_invalid_input_is_rejected_and_nothing_is_saved(
@@ -191,8 +210,13 @@ def test_a_missing_file_is_rejected(agent_client: TestClient) -> None:
     assert response.status_code == 422
 
 
-def test_files_over_the_size_limit_are_rejected(agent_client: TestClient) -> None:
-    response = post_typology(agent_client, csv_bytes=b"x" * (256 * 1024 + 1))
+@pytest.mark.parametrize(("field", "expected"), [("plan", "plano"), ("dxf", "DXF")])
+def test_files_over_the_size_limit_are_rejected(
+    agent_client: TestClient, field: str, expected: str
+) -> None:
+    oversized = b"x" * (10 * 1024 * 1024 + 1)
+
+    response = post_typology(agent_client, **{field: oversized})  # type: ignore[arg-type]
 
     assert response.status_code == 422
-    assert "CSV" in response.json()["error"]["message"]
+    assert expected in response.json()["error"]["message"]

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from app.api.errors import error_response
-from app.api.v1.schemas.auth import LoginRequest, UserSchema
+from app.api.v1.schemas.auth import ChangePasswordRequest, LoginRequest, UserSchema
 from app.application.auth_service import AuthService
 from app.config import AppEnv, Settings
 from app.core.dependencies import (
@@ -50,6 +50,7 @@ def login(
         body.password,
         ip_masked=mask_ip(client_ip),
         user_agent=request.headers.get("user-agent"),
+        agency_slug=body.agency,
     )
     if result is None:
         return error_response(
@@ -82,6 +83,26 @@ def logout(request: Request, auth: Annotated[AuthService, Depends(get_auth_servi
     response = Response(status_code=status.HTTP_204_NO_CONTENT)
     response.delete_cookie(SESSION_COOKIE)
     return response
+
+
+@router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(
+    body: ChangePasswordRequest,
+    auth: Annotated[AuthService, Depends(get_auth_service)],
+    session: Annotated[ActiveSession, Depends(get_current_session)],
+) -> Response:
+    """Cambia la contraseña del usuario con sesión; debe escribir la actual.
+
+    Args:
+        body: contraseña actual y contraseña nueva.
+        auth: servicio de autenticación.
+        session: sesión vigente.
+
+    Returns:
+        Una respuesta vacía si se cambió; ``422`` si la actual no es correcta o la nueva es débil.
+    """
+    auth.change_password(session.user, session.id, body.current_password, body.new_password)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/me", response_model=UserSchema)

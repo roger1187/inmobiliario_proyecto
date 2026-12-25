@@ -58,7 +58,7 @@ class SqlCatalogRepository:
             return None
         return Catalog(
             project=to_project(project),
-            typologies=tuple(_to_typology(model) for model in project.typologies),
+            typologies=tuple(_to_typology(model) for model in project.typologies if model.plans),
             uses=self._load_uses(),
             palettes=self._load_palettes(),
         )

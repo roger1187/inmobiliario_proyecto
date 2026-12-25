@@ -9,6 +9,10 @@ Medidas aproximadas del ambiente: {width} m × {length} m, {area} m².
 FICHA DEL AMBIENTE (léela junto con el plano):
 {brief}
 
+ENTORNO (contexto, no lo inventes ni lo omitas): usa la planta completa para saber qué ambiente hay al otro lado de cada muro. Toda puerta o vano de un ambiente vecino que se abra sobre un muro que la cámara ve (por ejemplo, la puerta del baño en la pared de la cocina) DEBE aparecer en su lugar y con su ancho. Un volumen de muro que continúa hacia otro ambiente es un tabique continuo, no un pasadizo; y los ambientes abiertos entre sí (por ejemplo, cocina y estar) se mantienen abiertos, sin corredores ni muros inventados. Lo que queda fuera de cuadro o detrás de la cámara no se dibuja; sirve solo para que lo que sí se ve sea coherente.
+
+EQUIPAMIENTO: dibuja solo el equipamiento fijo que el plano muestra (mesones, artefactos, barras, tabiques, closets), en la posición exacta del plano respecto de los muros. No agregues muebles altos, alacenas, repisas colgadas, azulejos decorativos ni muebles bajo los lavaderos. Una barra o un mesón no se pega a un muro distinto del que muestra el plano, y un muro no se convierte en una columna suelta.
+
 PROHIBIDO:
 - Ventanas, puertas, mamparas, balcones o aberturas que no estén en el plano.
 - Escaleras, chimeneas, columnas sueltas, doble altura o tragaluces que no estén en el plano.

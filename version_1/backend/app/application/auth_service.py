@@ -6,11 +6,12 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from app.application.audit_log_service import AuditLogService
+from app.application.user_service import MIN_PASSWORD_LENGTH
 from app.domain.enums import AuditAction
-from app.domain.errors import NotAuthenticated
+from app.domain.errors import NotAuthenticated, WeakPassword, WrongCurrentPassword
 from app.domain.repositories import SessionRepository, UserRepository
 from app.domain.security import PasswordHasher
-from app.domain.users import ActiveSession, LoginResult
+from app.domain.users import ActiveSession, LoginResult, User
 
 TOKEN_BYTES = 32
 USER_AGENT_MAX_LENGTH = 300
@@ -61,6 +62,7 @@ class AuthService:
         password: str,
         ip_masked: str | None = None,
         user_agent: str | None = None,
+        agency_slug: str | None = None,
     ) -> LoginResult | None:
         """Inicia sesión.
 
@@ -71,15 +73,23 @@ class AuthService:
             password: clave en texto plano.
             ip_masked: IP del cliente con el último tramo oculto.
             user_agent: navegador del cliente.
+            agency_slug: inmobiliaria del enlace por el que se ingresa; si se indica, solo
+                pueden entrar los usuarios de esa inmobiliaria. ``None`` no restringe.
 
         Returns:
             El resultado con el token de la sesión, o ``None`` si las credenciales no son
-            válidas (usuario inexistente, desactivado o clave incorrecta).
+            válidas (usuario inexistente, desactivado, clave incorrecta o de otra
+            inmobiliaria: el mismo resultado en todos los casos, para no revelar cuál fue).
         """
         credentials = self._users.get_credentials(username.strip().lower())
         stored_hash = credentials.password_hash if credentials else self._dummy_hash
         valid = self._hasher.verify(stored_hash, password)
-        if credentials is None or not valid:
+        wrong_agency = (
+            credentials is not None
+            and agency_slug is not None
+            and credentials.user.agency_slug != agency_slug
+        )
+        if credentials is None or not valid or wrong_agency:
             self._audit.record(
                 AuditAction.LOGIN_FAILED, detail={"reason": INVALID_CREDENTIALS_REASON}
             )
@@ -123,6 +133,40 @@ class AuthService:
         if session is None:
             raise NotAuthenticated
         return session
+
+    def change_password(
+        self, user: User, session_id: int, current_password: str, new_password: str
+    ) -> None:
+        """Cambia la clave del propio usuario, que debe escribir la actual.
+
+        Args:
+            user: usuario con sesión.
+            session_id: sesión en curso, para la bitácora.
+            current_password: clave actual en texto plano.
+            new_password: clave nueva en texto plano.
+
+        Raises:
+            WrongCurrentPassword: si la clave actual no es correcta.
+            WeakPassword: si la clave nueva es demasiado corta o igual a la actual.
+        """
+        credentials = self._users.get_credentials(user.username)
+        if credentials is None or not self._hasher.verify(
+            credentials.password_hash, current_password
+        ):
+            raise WrongCurrentPassword
+        if len(new_password) < MIN_PASSWORD_LENGTH:
+            raise WeakPassword(f"La clave debe tener al menos {MIN_PASSWORD_LENGTH} caracteres.")
+        if new_password == current_password:
+            raise WeakPassword("La clave nueva debe ser distinta de la actual.")
+        self._users.set_password(user.id, self._hasher.hash(new_password))
+        self._audit.record(
+            AuditAction.USER_UPDATED,
+            user_id=user.id,
+            session_id=session_id,
+            entity="user",
+            entity_id=str(user.id),
+            detail={"fields": ["password"]},
+        )
 
     def logout(self, token: str | None) -> None:
         """Cierra la sesión de un token; si ya no es válida, no hace nada.

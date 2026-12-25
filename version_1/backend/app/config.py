@@ -23,7 +23,7 @@ DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5"
 DEFAULT_ANTHROPIC_BRIEF_MODEL = "claude-opus-5-5"
 DEFAULT_ANTHROPIC_REVIEW_MODEL = "claude-opus-5-5"
 DEFAULT_REVIEW_MAX_ATTEMPTS = 2
-MAX_REVIEW_ATTEMPTS = 4  # cada intento es una imagen más que se paga
+MAX_REVIEW_ATTEMPTS = 5  # cada intento es una imagen más que se paga
 SECRET_KEY_PLACEHOLDER = "cambia-esto-por-una-clave-larga-y-aleatoria"
 MIN_SECRET_KEY_LENGTH = 32
 IN_MEMORY_SQLITE = ":memory:"
@@ -82,6 +82,13 @@ class Settings(BaseSettings):
             documentación vigente).
         claude_review_max_attempts: cuántas imágenes se pueden generar por ambiente cuando la
             revisión encuentra contradicciones (1 = solo revisar; se guarda la mejor).
+        smtp_host: servidor SMTP con el que se envían los correos a los trabajadores; vacío =
+            sin envío (el portal lo avisa en pantalla en lugar de decir que se envió).
+        smtp_port: puerto del servidor SMTP.
+        smtp_username: usuario del servidor SMTP (vacío si no pide autenticación).
+        smtp_password: clave del servidor SMTP; nunca se muestra en logs.
+        smtp_sender: dirección que aparece como remitente.
+        smtp_starttls: si se cifra la conexión con STARTTLS (lo habitual en el puerto 587).
         log_level: nivel de logging.
         session_ttl_hours: horas que dura una sesión de agente.
         initial_agent_username: usuario del primer agente (lo usa ``scripts.create_agent``).
@@ -118,6 +125,12 @@ class Settings(BaseSettings):
     )
     image_cost_per_image_usd: float = 0.05
     image_daily_budget_usd: float = 5.0
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_sender: str = ""
+    smtp_starttls: bool = True
     log_level: str = "INFO"
     session_ttl_hours: int = 12
     initial_agent_username: str = ""

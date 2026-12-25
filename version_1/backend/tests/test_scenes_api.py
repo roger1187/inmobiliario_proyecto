@@ -37,40 +37,43 @@ def error_code(response: Any) -> str:
 
 def test_the_scenes_need_a_session(auth_client: TestClient) -> None:
     assert auth_client.get(SCENES_URL).status_code == 401
-    assert auth_client.put(scene_url(CODE, "dorm1"), json=scene_body()).status_code == 401
+    assert (
+        auth_client.put(scene_url(CODE, "dormitorio-principal"), json=scene_body()).status_code
+        == 401
+    )
 
 
 def test_only_an_admin_can_save_a_scene(agent_client: TestClient) -> None:
     post_typology(agent_client)
 
-    response = save_scene(agent_client, CODE, "dorm1")
+    response = save_scene(agent_client, CODE, "dormitorio-principal")
 
     assert response.status_code == 403
     assert error_code(response) == "not_authorized"
 
 
 def test_a_draft_is_saved_without_generating_an_image(typology_admin: TestClient) -> None:
-    response = save_scene(typology_admin, CODE, "dorm1", generate=False)
+    response = save_scene(typology_admin, CODE, "dormitorio-principal", generate=False)
 
     assert response.status_code == 200
     assert response.json()["render_id"] is None
     assert response.json()["scene"]["status"] == "draft"
-    assert "renders" not in rooms_of(typology_admin)["dorm1"]
+    assert "renders" not in rooms_of(typology_admin)["dormitorio-principal"]
     scenes = typology_admin.get(SCENES_URL).json()["scenes"]
-    assert list(scenes) == ["dorm1"]
-    assert scenes["dorm1"]["outline"] == SQUARE
-    assert scenes["dorm1"]["brief"] == BRIEF
-    assert scenes["dorm1"]["validated_at"] is None
+    assert list(scenes) == ["dormitorio-principal"]
+    assert scenes["dormitorio-principal"]["outline"] == SQUARE
+    assert scenes["dormitorio-principal"]["brief"] == BRIEF
+    assert scenes["dormitorio-principal"]["validated_at"] is None
 
 
 def test_validating_a_scene_generates_the_referencial_image(typology_admin: TestClient) -> None:
-    response = save_scene(typology_admin, CODE, "dorm1")
+    response = save_scene(typology_admin, CODE, "dormitorio-principal")
 
     body = response.json()
     assert response.status_code == 200
     assert body["scene"]["status"] == "validated"
     assert body["scene"]["validated_at"] is not None
-    (render,) = rooms_of(typology_admin)["dorm1"]["renders"]
+    (render,) = rooms_of(typology_admin)["dormitorio-principal"]["renders"]
     assert render["id"] == body["render_id"]
     assert render["status"] == "ready"
     assert render["name"] == "Referencial"
@@ -81,8 +84,8 @@ def test_a_draft_may_leave_the_brief_empty_but_a_validation_may_not(
 ) -> None:
     empty = dict.fromkeys(BRIEF, "")
 
-    draft = save_scene(typology_admin, CODE, "dorm1", generate=False, brief=empty)
-    validated = save_scene(typology_admin, CODE, "dorm1", brief=empty)
+    draft = save_scene(typology_admin, CODE, "dormitorio-principal", generate=False, brief=empty)
+    validated = save_scene(typology_admin, CODE, "dormitorio-principal", brief=empty)
 
     assert draft.status_code == 200
     assert validated.status_code == 422
@@ -110,7 +113,7 @@ def test_a_draft_may_leave_the_brief_empty_but_a_validation_may_not(
 def test_an_invalid_scene_is_rejected_with_a_clear_message(
     typology_admin: TestClient, changes: dict[str, Any], message: str
 ) -> None:
-    response = save_scene(typology_admin, CODE, "dorm1", **changes)
+    response = save_scene(typology_admin, CODE, "dormitorio-principal", **changes)
 
     assert response.status_code == 422
     assert error_code(response) == "invalid_scene_input"
@@ -120,7 +123,11 @@ def test_an_invalid_scene_is_rejected_with_a_clear_message(
 
 def test_a_camera_inside_an_l_shaped_room_is_accepted(typology_admin: TestClient) -> None:
     response = save_scene(
-        typology_admin, CODE, "dorm1", outline=L_SHAPE, camera={"x": 0.8, "y": 0.7, "angle": 315}
+        typology_admin,
+        CODE,
+        "dormitorio-principal",
+        outline=L_SHAPE,
+        camera={"x": 0.8, "y": 0.7, "angle": 315},
     )
 
     assert response.status_code == 200
@@ -136,15 +143,15 @@ def test_an_unknown_or_non_visual_room_is_not_found(typology_admin: TestClient, 
 def test_regenerating_replaces_the_referencial_and_marks_the_other_options_as_outdated(
     prepared_client: TestClient,
 ) -> None:
-    chat = f"/api/v1/typologies/{CODE}/rooms/dorm1/chat"
+    chat = f"/api/v1/typologies/{CODE}/rooms/dormitorio-principal/chat"
     reply = prepared_client.post(chat, json={"message": "Una opción con escritorio"}).json()
     option_id = reply["messages"][1]["render"]["id"]
     prepared_client.post(f"/api/v1/renders/{option_id}/alternative")
-    before = rooms_of(prepared_client)["dorm1"]["renders"]
+    before = rooms_of(prepared_client)["dormitorio-principal"]["renders"]
 
-    response = save_scene(prepared_client, CODE, "dorm1")
+    response = save_scene(prepared_client, CODE, "dormitorio-principal")
 
-    base, option = rooms_of(prepared_client)["dorm1"]["renders"]
+    base, option = rooms_of(prepared_client)["dormitorio-principal"]["renders"]
     assert response.json()["render_id"] == base["id"] == before[0]["id"]
     assert base["status"] == "ready" and base["img"] != before[0]["img"]
     assert "outdated" not in base
@@ -154,11 +161,11 @@ def test_regenerating_replaces_the_referencial_and_marks_the_other_options_as_ou
 def test_the_referencial_cannot_be_regenerated_while_it_is_being_generated(
     prepared_client: TestClient, db_session: Session
 ) -> None:
-    base_id = rooms_of(prepared_client)["dorm1"]["renders"][0]["id"]
+    base_id = rooms_of(prepared_client)["dormitorio-principal"]["renders"][0]["id"]
     with db_session.begin():
         db_session.get_one(RenderModel, base_id).status = RenderStatus.PENDING.value
 
-    response = save_scene(prepared_client, CODE, "dorm1")
+    response = save_scene(prepared_client, CODE, "dormitorio-principal")
 
     assert response.status_code == 409
     assert error_code(response) == "render_request_in_progress"
@@ -167,7 +174,7 @@ def test_the_referencial_cannot_be_regenerated_while_it_is_being_generated(
 def test_the_chat_prompt_includes_the_validated_brief(
     prepared_client: TestClient, db_session: Session
 ) -> None:
-    chat = f"/api/v1/typologies/{CODE}/rooms/dorm1/chat"
+    chat = f"/api/v1/typologies/{CODE}/rooms/dormitorio-principal/chat"
     reply = prepared_client.post(chat, json={"message": "Una opción con escritorio"}).json()
 
     prompt = db_session.get_one(RenderModel, reply["messages"][1]["render"]["id"]).prompt or ""
@@ -179,14 +186,14 @@ def test_the_chat_prompt_includes_the_validated_brief(
 def test_saving_a_scene_is_recorded_in_the_audit_log(
     typology_admin: TestClient, db_session: Session
 ) -> None:
-    save_scene(typology_admin, CODE, "dorm1", generate=False)
-    render_id = save_scene(typology_admin, CODE, "dorm1").json()["render_id"]
+    save_scene(typology_admin, CODE, "dormitorio-principal", generate=False)
+    render_id = save_scene(typology_admin, CODE, "dormitorio-principal").json()["render_id"]
 
     entries = db_session.scalars(
         select(AuditLogModel).where(AuditLogModel.action == "room_scene_saved")
     ).all()
 
-    assert [e.entity_id for e in entries] == [f"{CODE}/dorm1"] * 2
+    assert [e.entity_id for e in entries] == [f"{CODE}/dormitorio-principal"] * 2
     assert [e.detail_json for e in entries] == [
         {"validated": False, "render_id": None},
         {"validated": True, "render_id": render_id},

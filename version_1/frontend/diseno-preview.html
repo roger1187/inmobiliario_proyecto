@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vista previa de diseño · panel del agente (Dkasa)</title>
+<!-- Muestra de diseño, no forma parte del portal. Colores y tipografía: los de la inmobiliaria
+     (GET /api/v1/agency): primario #C10230, secundario #424041, acento #9B0505, Kumbh Sans.
+     Datos: los del catálogo de Magna. Los precios no se muestran: están pendientes de validar. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kumbh+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--font:"Kumbh Sans",Inter,system-ui,sans-serif;--radius:12px;--side:208px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#6b6869}
+body{font-family:var(--font);font-size:14px;color:#222}
+.switch{flex-wrap:wrap;position:sticky;top:0;z-index:50;display:flex;gap:8px;align-items:center;padding:10px 16px;background:#222;color:#fff;font-size:13px}
+.switch a{color:#fff;text-decoration:none;padding:6px 12px;border:1px solid #ffffff55;border-radius:8px}
+.switch a.on{background:#C10230;border-color:#C10230;font-weight:700}
+.switch span{margin-left:auto;opacity:.8;font-size:12px}
+.stage>div{min-width:0}
+.stage{display:grid;gap:24px;padding:24px;max-width:1400px;margin:0 auto}
+.stage h2{color:#fff;font-size:15px;font-weight:700;letter-spacing:.04em;margin-bottom:8px;text-transform:uppercase}
+
+/* ---------- Temas: mismas variables, otros valores ---------- */
+.frame[data-theme="claro"]{
+  --bg:#F4F8FB;--panel:#fff;--panel-2:#F4F8FB;--border:#DCE3E9;--text:#303030;--text-2:#5A5859;--muted:#6B6869;
+  --brand:#C10230;--brand-text:#C10230;--on-brand:#fff;--brand-soft:#FDF3F5;--brand-tint:#FBE6EB;--side-bg:#fff;--shadow:0 1px 2px #0000000f;
+  --ok-bg:#E3F5EC;--ok-tx:#0F6B43;--warn-bg:#FFF1D6;--warn-tx:#6B4300;--bad-bg:#FDE4E4;--bad-tx:#8A1020;--info-bg:#E6EEF8;--info-tx:#1F4A7A}
+.frame[data-theme="oscuro"]{
+  --bg:#1A191A;--panel:#252425;--panel-2:#2F2D2E;--border:#3E3C3D;--text:#F4F2F2;--text-2:#CFCACB;--muted:#A8A3A4;
+  --brand:#C10230;--brand-text:#FF7A92;--on-brand:#fff;--brand-soft:#33191F;--brand-tint:#4A1C27;--side-bg:#121112;--shadow:none;
+  --ok-bg:#16382A;--ok-tx:#7FDDB0;--warn-bg:#3B2E10;--warn-tx:#F2C46B;--bad-bg:#3E1A22;--bad-tx:#FFA3B3;--info-bg:#1B2D45;--info-tx:#9CC4F2}
+
+/* ---------- Estructura ---------- */
+.frame{background:var(--bg);color:var(--text);border-radius:14px;overflow:hidden;position:relative;min-height:640px}
+.side{position:absolute;inset:0 auto 0 0;width:var(--side);background:var(--side-bg);border-right:1px solid var(--border);padding:16px 10px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 18px}
+.brand i{width:34px;height:34px;border-radius:9px;background:var(--brand);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:18px}
+.brand b{font-size:16px;font-weight:800;letter-spacing:.01em}
+.brand small{display:block;color:var(--muted);font-size:11px;font-weight:600}
+.nav a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:9px;color:var(--text-2);font-weight:600;font-size:14px;margin-bottom:3px;text-decoration:none}
+.nav a svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+.nav a.on{background:var(--brand-tint);color:var(--brand-text);font-weight:700}
+.nav a:hover:not(.on){background:var(--panel-2)}
+.who{margin-top:auto;border-top:1px solid var(--border);padding:12px 8px 0;font-size:12px;color:var(--muted);line-height:1.5}
+.who b{color:var(--text);font-weight:700}
+.top{margin-left:var(--side);height:60px;display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--border);background:var(--panel)}
+.top .crumb{font-weight:700;font-size:15px}
+.top .crumb small{color:var(--muted);font-weight:600;margin-left:8px}
+.top .btn{margin-left:auto}
+.main{margin-left:var(--side);padding:24px}
+.head h1{font-size:28px;font-weight:800;line-height:1.15;letter-spacing:-.01em}
+.head p{color:var(--text-2);margin-top:4px;font-size:14px}
+.head{margin-bottom:20px}
+
+/* ---------- Componentes ---------- */
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:9px;padding:9px 16px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.btn:focus-visible,.nav a:focus-visible{outline:3px solid var(--brand-text);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.card{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.kpi .l{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kpi .v{font-size:34px;font-weight:800;line-height:1.1;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:15px;font-weight:700;color:var(--text-2);margin-left:3px}
+.kpi .v.brand{color:var(--brand-text)}
+.kpi .s{font-size:12.5px;color:var(--text-2)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:700;white-space:nowrap}
+.pill svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2}
+.pill.ok{background:var(--ok-bg);color:var(--ok-tx)}.pill.warn{background:var(--warn-bg);color:var(--warn-tx)}
+.pill.bad{background:var(--bad-bg);color:var(--bad-tx)}.pill.info{background:var(--info-bg);color:var(--info-tx)}
+.title{font-size:13px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--text-2);border-left:4px solid var(--brand);padding-left:10px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.title .pill{margin-left:auto;text-transform:none;letter-spacing:0}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--panel)}
+td{padding:13px 12px;border-bottom:1px solid var(--border);white-space:nowrap;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--panel-2)}
+td.r,th.r{text-align:right}
+td.n{font-weight:700}
+.bar{height:8px;border-radius:9px;background:var(--panel-2);overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:9px}
+.row2{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.list{display:grid;gap:10px}
+.list .it{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;color:var(--text-2);line-height:1.5}
+.list .it b{color:var(--text)}
+.tabs{display:none}
+
+/* ---------- Celular ---------- */
+@media (max-width:900px){
+  :root{--side:0px}
+  .frame{min-height:0}
+  .side{position:static;width:auto;flex-direction:row;align-items:center;padding:10px 12px;border-right:0;border-bottom:1px solid var(--border);gap:10px}
+  .brand{padding:0}.brand small,.who,.nav{display:none}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--border)}
+  .tabs a{flex:none;padding:8px 14px;border-radius:99px;color:var(--text-2);font-weight:700;font-size:13px;text-decoration:none;border:1px solid var(--border)}
+  .tabs a.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .top{padding:0 14px;height:52px}.main{padding:16px}
+  .head h1{font-size:23px}
+  .kpis{grid-template-columns:1fr 1fr}.kpi .v{font-size:27px}
+  .row2{grid-template-columns:1fr}
+}
+@media (max-width:520px){.stage{padding:10px}.top .btn span{display:none}}
+</style>
+</head>
+<body>
+<div class="switch" id="switch">
+  <a href="#ambos" data-v="ambos">Ver ambos</a><a href="#claro" data-v="claro">Claro</a><a href="#oscuro" data-v="oscuro">Oscuro</a>
+  <span>Muestra de diseño · panel del agente · Kumbh Sans + carmín Dkasa</span>
+</div>
+<div class="stage" id="stage"></div>
+
+<template id="tpl">
+<div class="frame" data-theme="">
+  <aside class="side">
+    <div class="brand"><i>D</i><div><b>Dkasa</b><small>Panel del agente</small></div></div>
+    <nav class="nav">
+      <a href="#" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Resumen</a>
+      <a href="#"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Tipologías</a>
+      <a href="#"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 4"/></svg>Visualizar</a>
+      <a href="#"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg>Publicar</a>
+      <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>Clientes</a>
+    </nav>
+    <div class="who"><b>Agente de demostración</b><br>dkasa.com.pe</div>
+  </aside>
+  <div class="tabs"><a href="#" class="on">Resumen</a><a href="#">Tipologías</a><a href="#">Visualizar</a><a href="#">Publicar</a><a href="#">Clientes</a></div>
+  <header class="top"><div class="crumb">Magna<small>Av. Tacna 650, San Miguel</small></div><button class="btn primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg><span>Nueva visualización</span></button></header>
+  <main class="main">
+    <div class="head"><h1>Resumen del proyecto</h1><p>Magna · 11 pisos · dormitorios de 1 a 3</p></div>
+    <section class="kpis">
+      <div class="card kpi"><div class="l">Tipologías</div><div class="v brand">5</div><div class="s">en el catálogo</div></div>
+      <div class="card kpi"><div class="l">Desde</div><div class="v">35.1<small>m²</small></div><div class="s">Flat 1 dormitorio</div></div>
+      <div class="card kpi"><div class="l">Ambientes</div><div class="v">43</div><div class="s">entre las 5 tipologías</div></div>
+      <div class="card kpi"><div class="l">Estado</div><div class="v" style="font-size:20px;margin:12px 0 8px"><span class="pill info"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 20V9l6-5 6 5v11"/></svg>En construcción</span></div><div class="s">Precio: <b>pendiente de validar</b></div></div>
+    </section>
+    <section class="row2">
+      <div class="card">
+        <div class="title">Tipologías<span class="pill warn"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>Precios pendientes de validar</span></div>
+        <div class="wrap"><table>
+          <thead><tr><th>Tipología</th><th class="r">Área</th><th class="r">Dorm.</th><th class="r">Baños</th><th class="r">Ambientes</th><th>Tamaño relativo</th></tr></thead>
+          <tbody>
+            <tr><td class="n">Flat 1 dormitorio</td><td class="r">35.10 m²</td><td class="r">1</td><td class="r">1</td><td class="r">5</td><td><div class="bar"><i style="width:27%"></i></div></td></tr>
+            <tr><td class="n">Flat 1B dormitorio</td><td class="r">36.00 m²</td><td class="r">1</td><td class="r">1</td><td class="r">5</td><td><div class="bar"><i style="width:28%"></i></div></td></tr>
+            <tr><td class="n">Flat 2 dormitorios tipo C</td><td class="r">50.00 m²</td><td class="r">2</td><td class="r">1</td><td class="r">6</td><td><div class="bar"><i style="width:39%"></i></div></td></tr>
+            <tr><td class="n">Flat 3 dormitorios</td><td class="r">67.47 m²</td><td class="r">3</td><td class="r">2</td><td class="r">11</td><td><div class="bar"><i style="width:52%"></i></div></td></tr>
+            <tr><td class="n">Dúplex</td><td class="r">129.28 m²</td><td class="r">3</td><td class="r">4</td><td class="r">16</td><td><div class="bar"><i style="width:100%"></i></div></td></tr>
+          </tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="title">Avisos</div>
+        <div class="list">
+          <div class="it"><span class="pill warn">Pendiente</span><div><b>Precios y disponibilidad</b><br>Validar con la inmobiliaria antes de publicar.</div></div>
+          <div class="it"><span class="pill ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Listo</span><div><b>Catálogo cargado</b><br>5 tipologías con planos y ambientes.</div></div>
+          <div class="it"><span class="pill bad"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Error</span><div><b>Ejemplo de error</b><br>Siempre con ícono y texto, no solo color.</div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</template>
+
+<script>
+// Crea una copia de la muestra por cada tema y decide cuáles mostrar según el hash.
+const THEMES = ["claro", "oscuro"];
+const stage = document.getElementById("stage");
+const tpl = document.getElementById("tpl");
+THEMES.forEach((theme) => {
+  const wrap = document.createElement("div");
+  const label = document.createElement("h2");
+  label.textContent = theme === "claro" ? "Opción A · Claro" : "Opción B · Oscuro";
+  const frame = tpl.content.firstElementChild.cloneNode(true);
+  frame.dataset.theme = theme;
+  wrap.dataset.theme = theme;
+  wrap.append(label, frame);
+  stage.append(wrap);
+});
+function applyHash() {
+  const view = THEMES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "ambos";
+  stage.querySelectorAll(":scope > div").forEach((d) => { d.hidden = view !== "ambos" && d.dataset.theme !== view; });
+  document.querySelectorAll("#switch a").forEach((a) => a.classList.toggle("on", a.dataset.v === view));
+}
+document.addEventListener("click", (e) => { if (e.target.closest(".frame a[href='#']")) e.preventDefault(); });
+window.addEventListener("hashchange", applyHash);
+applyHash();
+</script>
+</body>
+</html>

@@ -34,7 +34,7 @@ REQUEST = "Una opción para una familia con un bebé"
 PNG_MAGIC = b"\x89PNG"
 
 
-def chat_url(room: str = "dorm1", typology: str = CODE) -> str:
+def chat_url(room: str = "dormitorio-principal", typology: str = CODE) -> str:
     return f"/api/v1/typologies/{typology}/rooms/{room}/chat"
 
 
@@ -44,7 +44,7 @@ def typology_client(prepared_client: TestClient) -> TestClient:
     return prepared_client
 
 
-def ask(client: TestClient, text: str = REQUEST, room: str = "dorm1") -> Any:
+def ask(client: TestClient, text: str = REQUEST, room: str = "dormitorio-principal") -> Any:
     return client.post(chat_url(room), json={"message": text})
 
 
@@ -82,12 +82,12 @@ def test_a_request_answers_with_a_pending_image_that_is_ready_afterwards(
 def test_a_draft_is_not_an_option_until_it_is_added(typology_client: TestClient) -> None:
     ask(typology_client)
     render = typology_client.get(chat_url()).json()["messages"][1]["render"]
-    assert len(rooms_of(typology_client)["dorm1"]["renders"]) == 1
+    assert len(rooms_of(typology_client)["dormitorio-principal"]["renders"]) == 1
 
     added = typology_client.post(f"/api/v1/renders/{render['id']}/alternative")
 
     assert added.status_code == 200 and added.json()["added"] is True
-    options = rooms_of(typology_client)["dorm1"]["renders"]
+    options = rooms_of(typology_client)["dormitorio-principal"]["renders"]
     assert [o["name"] for o in options] == ["Referencial", render["name"]]
     assert options[1]["status"] == "ready" and options[1]["img"] == render["img"]
     history = typology_client.get(chat_url()).json()["messages"]
@@ -109,7 +109,7 @@ def test_an_image_can_only_be_added_once_and_unknown_ones_are_not_found(
 
 
 def test_the_original_image_cannot_be_added_again(typology_client: TestClient) -> None:
-    base_id = rooms_of(typology_client)["dorm1"]["renders"][0]["id"]
+    base_id = rooms_of(typology_client)["dormitorio-principal"]["renders"][0]["id"]
 
     response = typology_client.post(f"/api/v1/renders/{base_id}/alternative")
 
@@ -121,7 +121,7 @@ def test_a_second_request_while_one_is_pending_is_rejected(
 ) -> None:
     repository = SqlChatRepository(db_session)
     with db_session.begin():
-        context = repository.get_room_context(CODE, "dorm1")
+        context = repository.get_room_context(CODE, "dormitorio-principal")
         assert context is not None
         repository.add_request(context.room_id, 1, "pendiente")
 
@@ -236,12 +236,15 @@ def test_the_new_image_starts_from_the_original_one_and_uses_the_enriched_prompt
     recorder = Recorder()
     service = make_chat_service(db_session, migrated_settings, recorder)
     with db_session.begin():
-        render_id = service.send(CODE, "dorm1", REQUEST, user_id=1, session_id=1)
+        render_id = service.send(CODE, "dormitorio-principal", REQUEST, user_id=1, session_id=1)
         service.generate_reply(render_id)
 
     assert recorder.reference.startswith(PNG_MAGIC)
     assert "Agrega una cuna blanca junto a la cama." in recorder.prompt
-    assert "«Dormitorio»" in recorder.prompt and "«Flat 1 dormitorio tipo B»" in recorder.prompt
+    assert (
+        "«Dormitorio principal»" in recorder.prompt
+        and "«Flat 1 dormitorio tipo B»" in recorder.prompt
+    )
     assert REQUEST not in recorder.prompt  # el pedido llega ya interpretado
     saved = db_session.get_one(RenderModel, render_id)
     assert (saved.name, saved.status, saved.model) == ("Con bebé", "ready", "recorder")
@@ -255,7 +258,7 @@ def test_a_repeated_name_in_the_same_room_becomes_option_1_then_option_2(
     names = []
     with db_session.begin():
         for _ in range(3):
-            render_id = service.send(CODE, "dorm1", REQUEST, user_id=1, session_id=1)
+            render_id = service.send(CODE, "dormitorio-principal", REQUEST, user_id=1, session_id=1)
             service.generate_reply(render_id)
             names.append(db_session.get_one(RenderModel, render_id).name)
 
@@ -267,9 +270,9 @@ def test_a_failing_generator_leaves_the_request_as_failed_with_the_reason(
 ) -> None:
     service = make_chat_service(db_session, migrated_settings, Recorder(fail=True))
     with db_session.begin():
-        render_id = service.send(CODE, "dorm1", REQUEST, user_id=1, session_id=1)
+        render_id = service.send(CODE, "dormitorio-principal", REQUEST, user_id=1, session_id=1)
         service.generate_reply(render_id)
-        history = service.history(CODE, "dorm1")
+        history = service.history(CODE, "dormitorio-principal")
 
     render = history[1].render
     assert render is not None and render.status is RenderStatus.FAILED
@@ -283,7 +286,7 @@ def test_generating_twice_does_nothing_the_second_time(
     recorder = Recorder()
     service = make_chat_service(db_session, migrated_settings, recorder)
     with db_session.begin():
-        render_id = service.send(CODE, "dorm1", REQUEST, user_id=1, session_id=1)
+        render_id = service.send(CODE, "dormitorio-principal", REQUEST, user_id=1, session_id=1)
         service.generate_reply(render_id)
         recorder.prompt = ""
         service.generate_reply(render_id)

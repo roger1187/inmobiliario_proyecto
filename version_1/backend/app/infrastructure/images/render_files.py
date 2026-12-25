@@ -10,7 +10,7 @@ from app.domain.catalog import Plan
 from app.domain.errors import ImageGenerationError
 from app.domain.renders import GeneratedImage, PlanReferences
 from app.domain.scenes import RoomScene
-from app.infrastructure.images.plan_annotator import annotate_plan
+from app.infrastructure.images.plan_annotator import annotate_plan, grid_plan
 
 EXTENSION_BY_MIME = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
 PNG_FORMAT = "PNG"
@@ -31,6 +31,20 @@ class FileRenderFiles:
         self._renders_dir = renders_dir
         self._frontend_dir = frontend_dir
 
+    def plan_grid(self, plan: Plan) -> bytes:
+        """Devuelve la planta recortada con una cuadrícula de coordenadas de 0 a 1.
+
+        Args:
+            plan: planta con su imagen y su recorte.
+
+        Returns:
+            La planta con la cuadrícula, en PNG.
+
+        Raises:
+            OSError: si no se puede leer la imagen de la planta.
+        """
+        return grid_plan(self._cropped(plan))
+
     def plan_references(self, plan: Plan, scene: RoomScene) -> PlanReferences:
         """Dibuja sobre la planta el contorno del ambiente y la cámara de su escena.
 
@@ -44,10 +58,13 @@ class FileRenderFiles:
         Raises:
             OSError: si no se puede leer la imagen de la planta.
         """
+        return annotate_plan(self._cropped(plan), scene)
+
+    def _cropped(self, plan: Plan) -> Image.Image:
+        """Abre la planta y la recorta a su contenido."""
         x, y, width, height = plan.crop
         with Image.open(self._resolve(plan.image_path)) as image:
-            cropped = image.convert("RGB").crop((x, y, x + width, y + height))
-        return annotate_plan(cropped, scene)
+            return image.convert("RGB").crop((x, y, x + width, y + height))
 
     def read_render(self, image_path: str) -> bytes:
         """Lee una imagen realista ya generada, como PNG, para usarla de referencia.

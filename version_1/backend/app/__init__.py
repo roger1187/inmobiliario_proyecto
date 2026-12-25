@@ -1,4 +1,4 @@
-"""Portal inmobiliario de Dkasa: API y servidor del frontend."""
+"""Planova, portal inmobiliario: API y servidor del frontend."""
 
 from importlib.metadata import version
 

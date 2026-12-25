@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Detalle del proyecto · Planova</title>
+<!--
+  MAQUETA (solo HTML): no se conecta al backend ni a la base de datos.
+  Sirve para iterar el diseño de "Gestión de proyectos · Detalle del proyecto" (solo administrador).
+  - Datos reales del proyecto Magna: nombre, dirección, pisos, tipologías, áreas, dormitorios, baños.
+  - Datos de EJEMPLO (inventados para ver el diseño): unidades por piso y por tipología, y disponibilidad.
+    Cuando se conecte, esos números salen de una tabla de unidades que hoy NO existe.
+  Se abre directo con doble clic o en http://localhost:8000/mockup-proyecto-detalle.html
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kumbh+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #C10230; --accent: #910224; --secondary: #424041;
+    --bg: color-mix(in srgb, var(--secondary) 20%, #101010);
+    --card: color-mix(in srgb, var(--secondary) 30%, #191919);
+    --raised: color-mix(in srgb, var(--secondary) 40%, #222222);
+    --border: color-mix(in srgb, var(--secondary) 50%, #3A3A3A);
+    --line: color-mix(in srgb, var(--secondary) 50%, #727272);
+    --text: #F4F2F2; --text-2: #CFCACB; --muted: #A8A3A4;
+    --brand-text: color-mix(in srgb, var(--brand) 40%, #fff);
+    --title: color-mix(in srgb, var(--secondary) 22%, #fff);
+    --ok-bg: #16382A; --ok-text: #7FDDB0; --warn-bg: #3B2E10; --warn-text: #F2C46B;
+    --s1: #C10230; --s2: #E0708A; --s3: #8E8A8C;   /* tipología 1, 2, 3 */
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Kumbh Sans", system-ui, sans-serif; line-height: 1.45; }
+  h1, h2, h3 { color: var(--title); margin: 0; line-height: 1.15; }
+  h1 { font-size: clamp(30px, 4vw, 44px); letter-spacing: -.02em; }
+  h2 { font-size: 20px; }
+  h3 { font-size: 17px; }
+  p { margin: 0; }
+  button { font: inherit; cursor: pointer; }
+
+  .layout { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+  .side { background: var(--card); border-right: 1px solid var(--border); padding: 20px 14px; display: grid; gap: 6px; align-content: start; }
+  .side-brand { font-size: 24px; font-weight: 800; padding: 4px 12px 0; }
+  .side-agency { font-size: 13px; font-weight: 600; color: var(--text-2); padding: 0 12px 18px; }
+  .side a { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; color: var(--text-2); text-decoration: none; font-weight: 600; font-size: 15px; }
+  .side a.parent.active { background: var(--accent); color: #fff; }
+  .side .sub { margin: 0 0 6px 22px; padding-left: 12px; border-left: 2px solid var(--border); display: grid; gap: 2px; }
+  .side .sub a { font-size: 14px; padding: 8px 12px; }
+  .side .sub a.active { background: color-mix(in srgb, var(--brand) 14%, var(--card)); color: var(--brand-text); }
+
+  .main { min-width: 0; }
+  .top { display: flex; align-items: center; justify-content: flex-end; gap: 12px; height: 64px; padding: 0 32px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-2); }
+  .pill-btn { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 14px; }
+  .wrap { padding: 28px 32px 56px; display: grid; gap: 24px; max-width: 1280px; }
+
+  .mock-banner { background: var(--warn-bg); color: var(--warn-text); border-radius: 12px; padding: 12px 16px; font-size: 14px; }
+  .mock-banner b { color: #fff; }
+  .crumbs { font-size: 13px; color: var(--muted); }
+  .crumbs b { color: var(--brand-text); font-weight: 600; }
+  .head { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-start; justify-content: space-between; }
+  .head p { color: var(--text-2); max-width: 62ch; margin-top: 8px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--brand-text); margin-bottom: 6px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { border: 0; border-radius: 999px; padding: 11px 22px; font-weight: 700; font-size: 15px; background: var(--brand); color: #fff; text-decoration: none; display: inline-block; }
+  .btn:hover { background: var(--accent); }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  .btn.ghost:hover { background: var(--raised); }
+
+  .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 4px; }
+  .kpi small { color: var(--text-2); font-size: 13px; }
+  .kpi strong { font-size: 34px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--title); }
+  .kpi em { font-style: normal; font-size: 12px; color: var(--muted); }
+  .example { color: var(--warn-text); }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px 24px; display: grid; gap: 16px; }
+  .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+  .card-head p { color: var(--text-2); font-size: 14px; }
+  .show { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); cursor: pointer; user-select: none; }
+  .switch { position: relative; width: 38px; height: 22px; flex: none; }
+  .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--line); transition: .15s; }
+  .switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: .15s; }
+  .switch input:checked + span { background: var(--brand); }
+  .switch input:checked + span::after { transform: translateX(16px); }
+  .switch input:focus-visible + span { outline: 3px solid var(--brand-text); outline-offset: 2px; }
+
+  .two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--text-2); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  /* Barras por piso */
+  .floors { display: grid; gap: 7px; }
+  .floor { display: grid; grid-template-columns: 52px minmax(0, 1fr) 40px; align-items: center; gap: 10px; font-size: 14px; }
+  .floor label { color: var(--text-2); font-weight: 600; }
+  .floor .total { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: var(--raised); }
+  .bar > span { display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; min-width: 0; }
+
+  /* Tipologías */
+  .types { display: grid; gap: 14px; }
+  .type { background: var(--raised); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; }
+  .type-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .type-top h3 i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; }
+  .type-top strong { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .type-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--text-2); }
+  .meter { height: 8px; border-radius: 999px; background: var(--card); overflow: hidden; }
+  .meter span { display: block; height: 100%; border-radius: inherit; }
+  .type small { color: var(--muted); font-size: 12px; }
+
+  /* Tabla piso x tipología */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 14px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { background: var(--raised); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
+  tfoot td { font-weight: 800; background: var(--raised); border-bottom: 0; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.zero { color: var(--muted); }
+
+  /* Disponibilidad */
+  .stack { display: flex; height: 26px; border-radius: 8px; overflow: hidden; background: var(--raised); }
+  .stack span { display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #111; }
+  .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .state { background: var(--raised); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; }
+  .state strong { font-size: 26px; font-weight: 800; }
+  .state small { color: var(--text-2); font-size: 13px; }
+  .state i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+  /* Ficha */
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 24px; margin: 0; }
+  dl div { display: grid; gap: 2px; }
+  dt { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  dd { margin: 0; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
+  .chips li { background: var(--raised); border-radius: 999px; padding: 5px 13px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+  .note { font-size: 13px; color: var(--muted); }
+
+  @media (max-width: 1000px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .side { display: none; }
+    .two { grid-template-columns: minmax(0, 1fr); }
+    .top { padding: 0 16px; }
+    .wrap { padding: 20px 16px 48px; }
+  }
+  @media (max-width: 520px) {
+    .kpi strong { font-size: 28px; }
+    .card { padding: 18px 16px; }
+    .floor { grid-template-columns: 44px minmax(0, 1fr) 32px; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="side" aria-label="Menú">
+    <div class="side-brand">Planova</div>
+    <div class="side-agency">Dkasa</div>
+    <a class="parent active" href="#">Administrador</a>
+    <div class="sub">
+      <a href="#">Gestión de usuarios</a>
+      <a href="#">Gestión de inmobiliaria</a>
+      <a class="active" href="#">Gestión de proyectos</a>
+    </div>
+    <a class="parent" href="#">Proyectos</a>
+    <a class="parent" href="#">Clientes</a>
+  </aside>
+
+  <div class="main">
+    <header class="top"><span>Administrador demo</span><button class="pill-btn" type="button">Contraseña</button><button class="pill-btn" type="button">Salir</button></header>
+
+    <main class="wrap">
+      <p class="mock-banner" role="note"><b>Maqueta con datos de ejemplo.</b> El nombre, la dirección, los pisos, las tipologías, las áreas, dormitorios y baños son los de Magna. Las <b>unidades por piso y por tipología y la disponibilidad están inventadas</b> para ver el diseño: se validan con la sala de ventas antes de mostrarlas.</p>
+
+      <div>
+        <p class="crumbs">Administrador › Gestión de proyectos › <b>Magna</b></p>
+      </div>
+
+      <div class="head">
+        <div>
+          <span class="tag">Administrador · Solo lectura</span>
+          <h1>Magna · Detalle del proyecto</h1>
+          <p>Av. Tacna 650, San Miguel · En construcción. Resumen de cuántos departamentos tiene el proyecto, cómo se reparten por piso y por tipología.</p>
+        </div>
+        <div class="actions">
+          <a class="btn ghost" href="#">← Volver a proyectos</a>
+          <a class="btn" href="#">Editar datos</a>
+        </div>
+      </div>
+
+      <section class="grid-kpi" aria-label="Resumen" id="kpis"></section>
+
+      <section class="card">
+        <div class="card-head">
+          <div><h2>Departamentos por piso</h2><p>Cuántas unidades hay en cada piso y de qué tipología.</p></div>
+          <label class="show"><span class="switch"><input type="checkbox" checked data-block="floors"><span></span></span> Mostrar al cliente</label>
+        </div>
+        <div class="two">
+          <div>
+            <div class="legend" id="legend" style="margin-bottom:12px"></div>
+            <div class="floors" id="floors"></div>
+          </div>
+          <div class="types" id="types"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div><h2>Detalle: piso por tipología</h2><p>La misma información en tabla, con totales.</p></div>
+          <label class="show"><span class="switch"><input type="checkbox" data-block="matrix"><span></span></span> Mostrar al cliente</label>
+        </div>
+        <div class="tbl-wrap"><table id="matrix"></table></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div><h2>Disponibilidad</h2><p class="example">Dato de ejemplo · por validar con la sala de ventas. Aquí no se inventa disponibilidad real.</p></div>
+          <label class="show"><span class="switch"><input type="checkbox" data-block="stock"><span></span></span> Mostrar al cliente</label>
+        </div>
+        <div class="stack" id="stack" role="img" aria-label="Disponibilidad del proyecto"></div>
+        <div class="states" id="states"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div><h2>Ficha del proyecto</h2><p>Los datos que hoy se editan en «Editar datos».</p></div>
+          <label class="show"><span class="switch"><input type="checkbox" checked data-block="sheet"><span></span></span> Mostrar al cliente</label>
+        </div>
+        <dl>
+          <div><dt>Dirección</dt><dd>Av. Tacna 650, San Miguel</dd></div>
+          <div><dt>Estado</dt><dd>En construcción</dd></div>
+          <div><dt>Pisos</dt><dd>11</dd></div>
+          <div><dt>Dormitorios</dt><dd>1 a 3</dd></div>
+          <div><dt>Áreas desde</dt><dd>35,1 m²</dd></div>
+          <div><dt>Precios desde (referencial)</dt><dd>S/ 251,500</dd></div>
+          <div><dt>Atención</dt><dd>Lunes a domingo, de 10 a. m. a 6 p. m.</dd></div>
+          <div><dt>Financiamiento</dt><dd>Interbank</dd></div>
+        </dl>
+        <div>
+          <dt style="margin-bottom:8px">Áreas comunes</dt>
+          <ul class="chips"><li>Lobby</li><li>Bici parking</li><li>SUM</li><li>Zona de parrilla</li></ul>
+        </div>
+        <p class="note">Los precios, las áreas y la disponibilidad son referenciales: valídalos con la sala de ventas antes de publicar.</p>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+  // Tipologías reales de Magna (área, dormitorios y baños salen del catálogo).
+  const TYPES = [
+    { id: "flat-1d", name: "Flat 1 dormitorio", area: "35,1 m²", beds: 1, baths: 1, color: "var(--s1)" },
+    { id: "flat-3d", name: "Flat 3 dormitorios", area: "67,47 m²", beds: 3, baths: 2, color: "var(--s2)" },
+    { id: "duplex", name: "Dúplex", area: "129,28 m²", beds: 3, baths: 4, color: "var(--s3)" },
+  ];
+  // EJEMPLO: unidades por piso y tipología (inventadas para la maqueta).
+  const FLOORS = [
+    [6, 4, 0], [6, 4, 0], [6, 4, 0], [6, 4, 0],
+    [5, 4, 0], [5, 4, 0], [5, 4, 0], [5, 4, 0],
+    [4, 4, 0], [4, 4, 0],
+    [0, 2, 4],
+  ];
+  // EJEMPLO: disponibilidad (inventada para la maqueta).
+  const STOCK = [
+    { name: "Disponibles", count: 61, color: "#7FDDB0" },
+    { name: "Reservados", count: 14, color: "#F2C46B" },
+    { name: "Vendidos", count: 23, color: "#E0708A" },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  const rowTotal = (row) => sum(row);
+  const total = sum(FLOORS.map(rowTotal));
+  const byType = TYPES.map((_, i) => sum(FLOORS.map((row) => row[i])));
+  const pct = (n) => `${Math.round((n / total) * 100)} %`;
+
+  $("kpis").innerHTML = [
+    ["Departamentos", total, "en todo el proyecto", true],
+    ["Pisos", FLOORS.length, "con departamentos", false],
+    ["Por piso (promedio)", (total / FLOORS.length).toFixed(1).replace(".", ","), `de ${Math.min(...FLOORS.map(rowTotal))} a ${Math.max(...FLOORS.map(rowTotal))} según el piso`, true],
+    ["Tipologías", TYPES.length, TYPES.map((t) => t.name).join(" · "), false],
+  ].map(([label, value, note, example]) => `<div class="kpi"><small>${label}</small><strong>${value}</strong><em${example ? ' class="example"' : ""}>${note}${example ? " · ejemplo" : ""}</em></div>`).join("");
+
+  $("legend").innerHTML = TYPES.map((t) => `<span><i style="background:${t.color}"></i>${t.name}</span>`).join("");
+
+  const widest = Math.max(...FLOORS.map(rowTotal));
+  $("floors").innerHTML = FLOORS.map((row, i) => ({ row, level: i + 1 })).reverse().map(({ row, level }) => {
+    const segments = row.map((n, t) => n ? `<span style="flex:${n};background:${TYPES[t].color}" title="${TYPES[t].name}: ${n}">${n}</span>` : "").join("");
+    return `<div class="floor"><label>Piso ${level}</label><div class="bar" style="width:${(rowTotal(row) / widest) * 100}%">${segments}</div><span class="total">${rowTotal(row)}</span></div>`;
+  }).join("");
+
+  $("types").innerHTML = TYPES.map((t, i) => `
+    <article class="type">
+      <div class="type-top"><h3><i style="background:${t.color}"></i>${t.name}</h3><strong>${byType[i]}</strong></div>
+      <div class="meter" aria-hidden="true"><span style="width:${(byType[i] / total) * 100}%;background:${t.color}"></span></div>
+      <div class="type-facts"><span>${pct(byType[i])} del proyecto</span><span>${t.area}</span><span>${t.beds} dorm.</span><span>${t.baths} ${t.baths === 1 ? "baño" : "baños"}</span></div>
+      <small>Pisos: ${FLOORS.map((row, f) => row[i] ? f + 1 : null).filter(Boolean).join(", ")}</small>
+    </article>`).join("");
+
+  $("matrix").innerHTML =
+    `<thead><tr><th>Piso</th>${TYPES.map((t) => `<th>${t.name}</th>`).join("")}<th>Total</th></tr></thead><tbody>` +
+    FLOORS.map((row, i) => `<tr><td>Piso ${i + 1}</td>${row.map((n) => `<td${n ? "" : ' class="zero"'}>${n || "—"}</td>`).join("")}<td><b>${rowTotal(row)}</b></td></tr>`).join("") +
+    `</tbody><tfoot><tr><td>Total</td>${byType.map((n) => `<td>${n}</td>`).join("")}<td>${total}</td></tr></tfoot>`;
+
+  $("stack").innerHTML = STOCK.map((s) => `<span style="flex:${s.count};background:${s.color}">${s.count}</span>`).join("");
+  $("states").innerHTML = STOCK.map((s) => `<div class="state"><strong>${s.count}</strong><small><i style="background:${s.color}"></i>${s.name} · ${pct(s.count)}</small></div>`).join("");
+</script>
+</body>
+</html>

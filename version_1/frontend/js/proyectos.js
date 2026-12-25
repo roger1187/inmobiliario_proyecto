@@ -1,19 +1,20 @@
-// Pantalla inicial después del login: proyectos de la inmobiliaria.
+// Proyectos de la inmobiliaria (pantalla inicial) y su gestión por el administrador.
 //
-// Rutas (hash): #proyectos (lista), #proyectos-editar-<proyecto> (datos del proyecto) y
-// #proyectos-marca (datos de la inmobiliaria, colores, tipografía y logo).
+// Rutas (hash): #proyectos (lista de solo lectura, con «Entrar al proyecto»), y solo para el
+// administrador: #admin-proyectos (Gestión de proyectos), #admin-proyectos-<proyecto> (editar los
+// datos de uno) y #admin-inmobiliaria (Gestión de inmobiliaria: datos de la empresa, colores,
+// tipografía y logo).
 //
-// Todos pueden ver los proyectos; solo un administrador (roles del usuario) puede editarlos.
 // El servidor vuelve a comprobar el rol y valida cada dato: esta pantalla solo muestra sus
 // mensajes. Al guardar se vuelve a pedir el catálogo y se repinta el portal con los datos nuevos.
 //
-// API: GET /api/v1/projects, PUT /api/v1/projects/<slug>, GET/PUT /api/v1/agency,
-//      PUT/DELETE /api/v1/agency/logo.
+// API: GET /api/v1/projects, PUT /api/v1/projects/<slug>, GET/PUT /api/v1/agency (solo
+//      administrador), PUT/DELETE /api/v1/agency/logo.
 
 const ProjectsPanel = (() => {
   const API = "/api/v1";
-  const EDIT_PREFIX = "proyectos-editar";
-  const BRAND_HASH = "proyectos-marca";
+  const MANAGE_HASH = "admin-proyectos";
+  const BRAND_HASH = "admin-inmobiliaria";
   const MAX_LOGO_BYTES = 1024 * 1024;
   const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
   const MESSAGES = {
@@ -63,12 +64,16 @@ const ProjectsPanel = (() => {
   }
 
   async function load() {
-    const [list, owner, choices] = await Promise.all([request("/projects"), request("/agency"), request("/projects/options")]);
-    const failed = [list, owner, choices].find((r) => !r.ok);
+    const [list, choices, owner] = await Promise.all([
+      request("/projects"),
+      request("/projects/options"),
+      isAdmin() ? request("/agency") : Promise.resolve(null), // los datos de la empresa son solo del administrador
+    ]);
+    const failed = [list, choices, owner].find((r) => r && !r.ok);
     if (failed) return errorText(failed) || MESSAGES.load;
     projects = list.body;
-    agency = owner.body;
     options = choices.body;
+    agency = owner ? owner.body : null;
     return null;
   }
 
@@ -93,28 +98,31 @@ const ProjectsPanel = (() => {
     return rows.length ? `<p class="pj-line">${rows.join(" · ")}</p>` : "";
   }
 
-  function projectCardHtml(project) {
+  /** Tarjeta de un proyecto; `action` es el botón que va a la derecha, aparte de los beneficios. */
+  function projectCardHtml(project, action) {
     const amenities = project.amenities.map((a) => `<li>${text(a)}</li>`).join("");
-    const edit = isAdmin()
-      ? `<a class="btn btn-ghost" href="#${EDIT_PREFIX}-${text(project.slug)}">Editar datos</a>`
-      : "";
     return `
-      <article class="pj-card">
-        <div class="pj-card-head"><h2>${text(project.name)}</h2><span class="pj-status">${text(project.status)}</span></div>
-        <p class="pj-addr">${text(project.address)}</p>
-        <dl class="pj-facts">
-          ${factHtml(project.floors, "Pisos")}
-          ${factHtml(project.bedrooms_label, "Dormitorios")}
-          ${factHtml(`${String(project.from_area).replace(".", ",")} m²`, "Áreas desde")}
-          ${factHtml(`S/ ${money.format(project.from_price_pen)}`, "Precios desde")}
-        </dl>
-        <p class="pj-line">Atención: ${text(project.sales_hours)}</p>
-        <p class="pj-line">Financiamiento: ${text(project.financing)}</p>
-        ${contactHtml(project)}
-        ${amenities ? `<ul class="pj-chips" aria-label="Áreas comunes">${amenities}</ul>` : ""}
-        <div class="pj-actions"><a class="btn btn-primary" href="#planos">Entrar al proyecto</a>${edit}</div>
+      <article class="pj-card pj-card--split">
+        <div class="pj-card-main">
+          <div class="pj-card-head"><h2>${text(project.name)}</h2><span class="pj-status">${text(project.status)}</span></div>
+          <p class="pj-addr">${text(project.address)}</p>
+          <dl class="pj-facts">
+            ${factHtml(project.floors, "Pisos")}
+            ${factHtml(project.bedrooms_label, "Dormitorios")}
+            ${factHtml(`${String(project.from_area).replace(".", ",")} m²`, "Áreas desde")}
+            ${factHtml(`S/ ${money.format(project.from_price_pen)}`, "Precios desde")}
+          </dl>
+          <p class="pj-line">Atención: ${text(project.sales_hours)}</p>
+          <p class="pj-line">Financiamiento: ${text(project.financing)}</p>
+          ${contactHtml(project)}
+          ${amenities ? `<ul class="pj-chips" aria-label="Áreas comunes">${amenities}</ul>` : ""}
+        </div>
+        <div class="pj-card-side">${action}</div>
       </article>`;
   }
+
+  const enterAction = '<a class="btn btn-primary" href="#planos">Entrar al proyecto</a>';
+  const editAction = (project) => `<a class="btn btn-primary" href="#${MANAGE_HASH}-${text(project.slug)}">Editar datos</a>`;
 
   function swatchesHtml(brand) {
     return Brand.relatedColors(brand)
@@ -122,25 +130,28 @@ const ProjectsPanel = (() => {
       .join("");
   }
 
-  function brandCardHtml() {
-    const brand = { primary: agency.brand_primary_color, secondary: agency.brand_secondary_color, accent: agency.brand_accent_color };
-    const logo = agency.logo_path ? `<img class="pj-logo" src="${text(agency.logo_path)}" alt="Logo de ${text(agency.name)}">` : "";
-    const edit = isAdmin() ? `<a class="btn btn-ghost" href="#${BRAND_HASH}">Editar inmobiliaria y marca</a>` : "";
-    return `
-      <div class="pj-card-head"><h2 id="pj-brand-title">${text(agency.name)}</h2>${logo}</div>
-      <p class="pj-line">Tipografía: ${text(agency.brand_font || "Kumbh Sans")}</p>
-      <ul class="pj-swatches" aria-label="Colores de la marca">${swatchesHtml(brand)}</ul>
-      <div class="pj-actions">${edit}</div>`;
+  function renderList() {
+    el("pj-tag").textContent = PROJECT.agency;
+    el("pj-cards").innerHTML = projects.map((p) => projectCardHtml(p, enterAction)).join("");
+    renderUnits();
   }
 
-  function renderList() {
-    el("pj-tag").textContent = agency.name;
-    el("pj-cards").innerHTML = projects.map(projectCardHtml).join("");
-    el("pj-brand-card").innerHTML = brandCardHtml();
-    el("pj-readonly").hidden = isAdmin();
-    el("pj-saved").hidden = !flash;
-    el("pj-saved").textContent = flash;
-    flash = "";
+  /** Gráfico y matriz de departamentos de cada proyecto; la sección de uno sin cargar queda oculta. */
+  function renderUnits() {
+    const box = el("pj-units");
+    box.replaceChildren();
+    projects.forEach((p) => {
+      const section = document.createElement("section");
+      section.className = "un-section";
+      section.hidden = true;
+      section.innerHTML = `<h2>Departamentos · ${text(p.name)}</h2><p class="un-note">Precios y áreas referenciales: valídalos con la sala de ventas.</p><div class="un-body"></div>`;
+      box.append(section);
+      UnitsPanel.showReadOnly(section, p.slug);
+    });
+  }
+
+  function renderManage() {
+    el("pj-manage-cards").innerHTML = projects.map((p) => projectCardHtml(p, editAction(p))).join("");
   }
 
   // --- Formulario del proyecto ---
@@ -214,15 +225,16 @@ const ProjectsPanel = (() => {
     const result = await request(`/projects/${encodeURIComponent(slug)}`, jsonRequest("PUT", projectBody()));
     button.disabled = false;
     if (!result.ok) return showFormError("pj-form-error", errorText(result));
-    await finishSave();
+    await finishSave(MANAGE_HASH);
   }
 
   const jsonRequest = (method, body) => ({ method, headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) });
 
-  /** Tras guardar: repinta el portal con el catálogo nuevo y vuelve a la lista. */
-  async function finishSave() {
+  /** Tras guardar: repinta el portal con el catálogo nuevo y vuelve a `hash` mostrando el aviso. */
+  async function finishSave(hash) {
     flash = (await refreshPortal()) ? MESSAGES.saved : MESSAGES.stale;
-    location.hash = "#proyectos"; // el cambio de ruta repinta la lista y muestra el aviso
+    if (location.hash.slice(1) === hash) await render(); // ya estamos ahí: no habría cambio de ruta
+    else location.hash = "#" + hash;
   }
 
   // --- Formulario de inmobiliaria y marca ---
@@ -234,11 +246,9 @@ const ProjectsPanel = (() => {
     return Object.fromEntries(COLOR_FIELDS.map((name) => [name, clean(`br-${name}`)]));
   }
 
-  function syncColor(name, from) {
-    const input = el(`br-${name}`);
-    const picker = el(`br-${name}-pick`);
-    if (from === "picker") input.value = picker.value.toUpperCase();
-    else if (Brand.isHex(input.value)) picker.value = input.value;
+  /** El valor del texto siempre sale de la paleta: no se escribe a mano. */
+  function syncColor(name) {
+    el(`br-${name}`).value = el(`br-${name}-pick`).value.toUpperCase();
     updatePreview();
   }
 
@@ -272,7 +282,6 @@ const ProjectsPanel = (() => {
   }
 
   function fillBrandForm() {
-    el("br-title").textContent = agency.name;
     field("br-name").value = agency.name;
     field("br-legal").value = agency.legal_name || "";
     field("br-ruc").value = agency.tax_id || "";
@@ -282,8 +291,9 @@ const ProjectsPanel = (() => {
     field("br-address").value = agency.address || "";
     const colors = { primary: agency.brand_primary_color, secondary: agency.brand_secondary_color, accent: agency.brand_accent_color };
     COLOR_FIELDS.forEach((name) => {
-      field(`br-${name}`).value = colors[name] || "";
-      el(`br-${name}-pick`).value = colors[name] || Brand.derive(colors)[DERIVED_KEY[name]];
+      const value = colors[name] || Brand.derive(colors)[DERIVED_KEY[name]]; // sin acento guardado, se parte del calculado
+      field(`br-${name}`).value = value;
+      el(`br-${name}-pick`).value = value;
     });
     field("br-font").innerHTML = agency.available_fonts
       .map((font) => `<option value="${text(font)}">${text(font)}</option>`)
@@ -317,7 +327,7 @@ const ProjectsPanel = (() => {
     const result = await request("/agency", jsonRequest("PUT", agencyBody()));
     button.disabled = false;
     if (!result.ok) return showFormError("br-form-error", errorText(result));
-    await finishSave();
+    await finishSave(BRAND_HASH);
   }
 
   function showLogoMessage(message) {
@@ -349,33 +359,39 @@ const ProjectsPanel = (() => {
 
   function sectionFor(hash) {
     if (hash === BRAND_HASH) return "brand";
-    return hash.startsWith(EDIT_PREFIX) ? "edit" : "list";
+    if (hash === MANAGE_HASH) return "manage";
+    return hash.startsWith(`${MANAGE_HASH}-`) ? "edit" : "list";
   }
 
   function showSection(name) {
     el("pj-list-view").hidden = name !== "list";
+    el("pj-manage-view").hidden = name !== "manage";
     el("pj-edit-view").hidden = name !== "edit";
     el("pj-brand-view").hidden = name !== "brand";
   }
 
   let editingSlug = null;
 
-  /** Muestra la pantalla que corresponde al hash actual (los formularios solo para administradores). */
+  /** Muestra la pantalla que corresponde al hash actual (las de administración, solo para administradores). */
   async function render() {
     const hash = location.hash.slice(1);
-    let section = sectionFor(hash);
+    const section = isAdmin() ? sectionFor(hash) : "list";
     const failure = await load();
     el("pj-error").hidden = !failure;
     el("pj-error").textContent = failure || "";
+    el("pj-saved").hidden = !flash;
+    el("pj-saved").textContent = flash;
+    flash = "";
     if (failure) return showSection("list");
-    if (section !== "list" && !isAdmin()) section = "list";
     if (section === "edit") {
-      const slug = hash.slice(EDIT_PREFIX.length + 1);
+      const slug = hash.slice(MANAGE_HASH.length + 1);
       const project = projects.find((p) => p.slug === slug) || projects[0];
       editingSlug = project.slug;
       fillProjectForm(project);
+      UnitsPanel.show(project.slug);
     }
     if (section === "brand") fillBrandForm();
+    if (section === "manage") renderManage();
     if (section === "list") renderList();
     showSection(section);
   }
@@ -389,8 +405,9 @@ const ProjectsPanel = (() => {
     submitAgency();
   });
   COLOR_FIELDS.forEach((name) => {
-    el(`br-${name}`).addEventListener("input", () => syncColor(name, "text"));
-    el(`br-${name}-pick`).addEventListener("input", () => syncColor(name, "picker"));
+    const picker = el(`br-${name}-pick`);
+    picker.addEventListener("input", () => syncColor(name));
+    el(`br-${name}`).addEventListener("click", () => picker.showPicker?.()); // tocar el texto abre la paleta
   });
   el("br-font").addEventListener("change", updatePreview);
   el("br-logo-file").addEventListener("change", (e) => {

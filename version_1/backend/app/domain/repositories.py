@@ -7,7 +7,18 @@ from typing import Protocol
 from app.domain.administration import AgencyUpdate, ProjectUpdate
 from app.domain.catalog import Agency, Catalog, Plan, Project, Typology
 from app.domain.chat import ChatMessage, ChatRender, DraftJob, Interpretation, RoomContext
+from app.domain.clients import ClientData, ClientRecord
 from app.domain.enums import RoleCode
+from app.domain.follow_up import (
+    ContactEntry,
+    FollowUp,
+    NewContact,
+    NoteEntry,
+    Overview,
+    RoomVisitEntry,
+    StageEntry,
+    TaskEntry,
+)
 from app.domain.renders import (
     GeneratedImage,
     PlanReferences,
@@ -15,8 +26,9 @@ from app.domain.renders import (
     RenderReview,
     ReviewSummary,
 )
-from app.domain.scenes import RoomBrief, RoomScene, SceneRoom
-from app.domain.users import ActiveSession, AuditEntry, Credentials, NewUser, User
+from app.domain.scenes import RoomBrief, RoomLayout, RoomScene, SceneRoom
+from app.domain.units import TypologyInfo, UnitRow, UnitsOverview
+from app.domain.users import ActiveSession, AuditEntry, Credentials, NewUser, User, UserChanges
 
 
 class CatalogRepository(Protocol):
@@ -48,20 +60,21 @@ class TypologyRepository(Protocol):
 
 
 class PlanStore(Protocol):
-    """Convierte el PDF de un plano en imágenes y las guarda."""
+    """Convierte el plano de una tipología (PDF, JPG o PNG) en imágenes y las guarda."""
 
-    def save_pdf(self, code: str, pdf: bytes) -> tuple[Plan, ...]:
-        """Convierte cada página del PDF en la planta de un nivel y la guarda.
+    def save_plan(self, code: str, content: bytes) -> tuple[Plan, ...]:
+        """Convierte el plano en la planta de uno o más niveles y la guarda.
 
         Args:
             code: código de la tipología, para nombrar los archivos.
-            pdf: contenido del PDF.
+            content: contenido del archivo: un PDF (cada página es un nivel) o una imagen.
 
         Returns:
             Una planta por página, en orden de nivel.
 
         Raises:
-            InvalidTypologyInput: si el archivo no es un PDF legible o está en blanco.
+            InvalidTypologyInput: si el archivo no es un PDF ni una imagen legible, o está en
+                blanco.
         """
         ...
 
@@ -430,7 +443,60 @@ class UserRepository(Protocol):
         Raises:
             RoleNotFound: si el rol no existe.
             AgencyNotFound: si la inmobiliaria no existe.
+            ProjectNotFound: si el proyecto asociado no existe en esa inmobiliaria.
             UsernameAlreadyTaken: si el nombre de usuario ya existe.
+            DniAlreadyRegistered: si el DNI ya está registrado.
+        """
+        ...
+
+    def list_for_agency(self, agency_slug: str) -> list[User]:
+        """Lista los usuarios de una inmobiliaria, ordenados por nombre.
+
+        Args:
+            agency_slug: identificador de la inmobiliaria.
+
+        Returns:
+            Sus usuarios, activos o no.
+        """
+        ...
+
+    def get(self, user_id: int) -> User | None:
+        """Busca un usuario por su identificador.
+
+        Args:
+            user_id: identificador del usuario.
+
+        Returns:
+            El usuario, o ``None`` si no existe.
+        """
+        ...
+
+    def find_admin(self, agency_slug: str) -> User | None:
+        """Busca al administrador de una inmobiliaria (activo o no).
+
+        Args:
+            agency_slug: identificador de la inmobiliaria.
+
+        Returns:
+            El administrador, o ``None`` si todavía no tiene.
+        """
+        ...
+
+    def update(self, user_id: int, changes: UserChanges) -> User:
+        """Reemplaza los datos editables de un usuario.
+
+        Args:
+            user_id: usuario a editar.
+            changes: datos nuevos, ya validados.
+
+        Returns:
+            El usuario actualizado.
+
+        Raises:
+            UserNotFound: si el usuario no existe.
+            ProjectNotFound: si el proyecto asociado no existe en su inmobiliaria.
+            RoleNotFound: si el rol de administrador no existe.
+            DniAlreadyRegistered: si el DNI ya lo tiene otro usuario.
         """
         ...
 
@@ -451,6 +517,15 @@ class UserRepository(Protocol):
         Args:
             user_id: usuario que inició sesión.
             at: momento del inicio de sesión (UTC).
+        """
+        ...
+
+    def set_password(self, user_id: int, password_hash: str) -> None:
+        """Reemplaza la clave de un usuario.
+
+        Args:
+            user_id: usuario al que se le cambia la clave.
+            password_hash: hash de la clave nueva.
         """
         ...
 
@@ -680,6 +755,17 @@ class RoomSceneRepository(Protocol):
         """
         ...
 
+    def list_rooms(self, typology_code: str) -> dict[str, SceneRoom]:
+        """Devuelve los ambientes visualizables de una tipología.
+
+        Args:
+            typology_code: código de la tipología.
+
+        Returns:
+            Los ambientes con tipo, por código de ambiente y en el orden del CSV.
+        """
+        ...
+
     def list_for_typology(self, typology_code: str) -> dict[str, RoomScene]:
         """Devuelve las escenas de los ambientes de una tipología.
 
@@ -718,5 +804,394 @@ class BriefProposer(Protocol):
         Raises:
             BriefProposalUnavailable: si no hay clave de Anthropic configurada.
             BriefProposalFailed: si Claude falla o no devuelve una ficha utilizable.
+        """
+        ...
+
+
+class LayoutProposer(Protocol):
+    """Ubica los ambientes sobre la planta y elige la cámara de cada uno (lo hace Claude)."""
+
+    def propose(self, prompt: str, images: Sequence[bytes]) -> dict[str, RoomLayout]:
+        """Pide el contorno y la cámara de cada ambiente.
+
+        Args:
+            prompt: instrucciones con los ambientes de la tipología y sus medidas.
+            images: la planta con su cuadrícula de coordenadas, en PNG.
+
+        Returns:
+            El contorno y la cámara de cada ambiente, por código de ambiente.
+
+        Raises:
+            LayoutProposalFailed: si Claude falla o no devuelve una respuesta utilizable.
+        """
+        ...
+
+
+class UnitRepository(Protocol):
+    """Lectura y reemplazo de los departamentos de un proyecto."""
+
+    def overview(self, project_slug: str) -> UnitsOverview:
+        """Devuelve los departamentos y las tipologías de un proyecto.
+
+        Args:
+            project_slug: identificador del proyecto.
+
+        Returns:
+            Sus departamentos (por piso y código) y todas sus tipologías, con o sin plano.
+
+        Raises:
+            ProjectNotFound: si el proyecto no existe.
+        """
+        ...
+
+    def typologies(self, project_slug: str) -> list[TypologyInfo]:
+        """Lista las tipologías de un proyecto, con o sin departamentos y con o sin plano.
+
+        Args:
+            project_slug: identificador del proyecto.
+
+        Returns:
+            Sus tipologías, en el orden en que se muestran.
+
+        Raises:
+            ProjectNotFound: si el proyecto no existe.
+        """
+        ...
+
+    def replace(self, project_slug: str, rows: Sequence[UnitRow]) -> UnitsOverview:
+        """Reemplaza todos los departamentos del proyecto por los de ``rows``.
+
+        Las tipologías que no existen se crean (solo con nombre, área y niveles, pendientes de
+        plano); las que existen se reutilizan sin tocar su plano ni sus ambientes. Todo ocurre
+        en la misma transacción.
+
+        Args:
+            project_slug: identificador del proyecto.
+            rows: filas ya validadas.
+
+        Returns:
+            Los departamentos y tipologías resultantes.
+
+        Raises:
+            ProjectNotFound: si el proyecto no existe.
+        """
+        ...
+
+
+class ClientRepository(Protocol):
+    """Lectura y escritura de los clientes de un proyecto y de lo que hacen en el portal."""
+
+    def list_for_project(self, project_slug: str) -> list[ClientRecord]:
+        """Lista los clientes de un proyecto, del más reciente al más antiguo.
+
+        Args:
+            project_slug: identificador del proyecto.
+
+        Returns:
+            Los clientes con su actividad.
+
+        Raises:
+            ProjectNotFound: si el proyecto no existe.
+        """
+        ...
+
+    def find_by_dni(self, project_slug: str, dni: str) -> ClientRecord | None:
+        """Busca un cliente por su DNI dentro de un proyecto.
+
+        Args:
+            project_slug: identificador del proyecto.
+            dni: DNI de 8 dígitos.
+
+        Returns:
+            El cliente, o ``None`` si no está registrado.
+
+        Raises:
+            ProjectNotFound: si el proyecto no existe.
+        """
+        ...
+
+    def find_by_token(self, project_slug: str, token: str) -> ClientRecord | None:
+        """Busca un cliente por el código de su enlace único.
+
+        Args:
+            project_slug: identificador del proyecto.
+            token: código del enlace.
+
+        Returns:
+            El cliente, o ``None`` si el código no corresponde a ninguno.
+
+        Raises:
+            ProjectNotFound: si el proyecto no existe.
+        """
+        ...
+
+    def create(
+        self,
+        project_slug: str,
+        data: ClientData,
+        token: str,
+        channel: str,
+        assigned_user_id: int | None,
+    ) -> ClientRecord:
+        """Guarda un cliente nuevo.
+
+        Args:
+            project_slug: identificador del proyecto.
+            data: datos del cliente.
+            token: código de su enlace único.
+            channel: ``web`` si se registró solo o ``agent`` si lo registró un asesor.
+            assigned_user_id: asesor que lo atiende, si lo registró uno.
+
+        Returns:
+            El cliente guardado.
+
+        Raises:
+            ProjectNotFound: si el proyecto no existe.
+        """
+        ...
+
+    def update(self, client_id: int, data: ClientData) -> ClientRecord:
+        """Corrige los datos de un cliente.
+
+        Args:
+            client_id: identificador del cliente.
+            data: datos corregidos.
+
+        Returns:
+            El cliente actualizado.
+
+        Raises:
+            ClientNotFound: si el cliente no existe.
+        """
+        ...
+
+    def add_visit(self, client_id: int, device: str | None, agent_user_id: int | None) -> None:
+        """Registra un ingreso al portal con el enlace del cliente.
+
+        Args:
+            client_id: identificador del cliente.
+            device: ``mobile``, ``desktop`` o ``tablet``, si se conoce.
+            agent_user_id: asesor que entró «como el cliente»; ``None`` si fue el cliente.
+
+        Raises:
+            ClientNotFound: si el cliente no existe.
+        """
+        ...
+
+    def add_typology_view(self, client_id: int, typology_code: str) -> None:
+        """Registra que el cliente recorrió una tipología.
+
+        Args:
+            client_id: identificador del cliente.
+            typology_code: código de la tipología.
+
+        Raises:
+            ClientNotFound: si el cliente no existe.
+            InvalidClientInput: si la tipología no es del proyecto del cliente.
+        """
+        ...
+
+    def set_interest(
+        self, client_id: int, typology_code: str, marked: bool, agent_user_id: int | None
+    ) -> None:
+        """Marca o quita el interés del cliente en una tipología.
+
+        Args:
+            client_id: identificador del cliente.
+            typology_code: código de la tipología.
+            marked: ``True`` para marcar, ``False`` para quitar.
+            agent_user_id: asesor que lo hizo «como el cliente», o ``None``.
+
+        Raises:
+            ClientNotFound: si el cliente no existe.
+            InvalidClientInput: si la tipología no es del proyecto del cliente.
+        """
+        ...
+
+    def set_favorite(
+        self,
+        client_id: int,
+        typology_code: str,
+        room_code: str,
+        option: str | None,
+        agent_user_id: int | None,
+    ) -> None:
+        """Guarda o quita la favorita del cliente para un ambiente.
+
+        Args:
+            client_id: identificador del cliente.
+            typology_code: código de la tipología.
+            room_code: código del ambiente.
+            option: ``r:<id de la imagen>`` o ``p:<código de la paleta>``; ``None`` la quita.
+            agent_user_id: asesor que lo hizo «como el cliente», o ``None``.
+
+        Raises:
+            ClientNotFound: si el cliente no existe.
+            InvalidClientInput: si el ambiente o la opción no existen.
+        """
+        ...
+
+
+class FollowUpRepository(Protocol):
+    """Lectura y escritura del seguimiento de un cliente (contactos, notas y etapas)."""
+
+    def get(self, project_slug: str, client_id: int) -> FollowUp:
+        """Devuelve el seguimiento de un cliente.
+
+        Args:
+            project_slug: identificador del proyecto.
+            client_id: identificador del cliente.
+
+        Returns:
+            Contactos, notas y cambios de etapa, del más reciente al más antiguo.
+
+        Raises:
+            ClientNotFound: si el cliente no existe en el proyecto.
+        """
+        ...
+
+    def add_note(self, project_slug: str, client_id: int, user_id: int, body: str) -> NoteEntry:
+        """Agrega una nota del asesor.
+
+        Args:
+            project_slug: identificador del proyecto.
+            client_id: identificador del cliente.
+            user_id: asesor que escribe la nota.
+            body: texto de la nota.
+
+        Returns:
+            La nota guardada.
+
+        Raises:
+            ClientNotFound: si el cliente no existe en el proyecto.
+        """
+        ...
+
+    def add_contact(
+        self,
+        project_slug: str,
+        client_id: int,
+        user_id: int,
+        contact: NewContact,
+    ) -> ContactEntry:
+        """Registra un contacto del asesor con el cliente.
+
+        Args:
+            project_slug: identificador del proyecto.
+            client_id: identificador del cliente.
+            user_id: asesor que contactó al cliente.
+            contact: canal, dirección, resultado y resumen.
+
+        Returns:
+            El contacto guardado.
+
+        Raises:
+            ClientNotFound: si el cliente no existe en el proyecto.
+        """
+        ...
+
+    def change_stage(
+        self, project_slug: str, client_id: int, user_id: int, stage: str, reason: str | None
+    ) -> StageEntry:
+        """Cambia la etapa del cliente y deja el registro del cambio.
+
+        Args:
+            project_slug: identificador del proyecto.
+            client_id: identificador del cliente.
+            user_id: asesor que mueve al cliente.
+            stage: etapa nueva.
+            reason: motivo, si lo hay.
+
+        Returns:
+            El cambio guardado.
+
+        Raises:
+            ClientNotFound: si el cliente no existe en el proyecto.
+        """
+        ...
+
+    def overview(self, project_slug: str) -> Overview:
+        """Resume el seguimiento de todos los clientes del proyecto.
+
+        Args:
+            project_slug: identificador del proyecto.
+
+        Returns:
+            Contactos y notas por cliente, tareas pendientes y visitas a la sala.
+
+        Raises:
+            ProjectNotFound: si el proyecto no existe.
+        """
+        ...
+
+    def add_task(
+        self, project_slug: str, client_id: int, user_id: int, title: str, due_at: datetime
+    ) -> TaskEntry:
+        """Crea una tarea pendiente.
+
+        Args:
+            project_slug: identificador del proyecto.
+            client_id: identificador del cliente.
+            user_id: asesor responsable.
+            title: qué hay que hacer.
+            due_at: para cuándo.
+
+        Returns:
+            La tarea guardada.
+
+        Raises:
+            ClientNotFound: si el cliente no existe en el proyecto.
+        """
+        ...
+
+    def complete_task(self, project_slug: str, task_id: int) -> TaskEntry:
+        """Marca una tarea como hecha.
+
+        Args:
+            project_slug: identificador del proyecto.
+            task_id: identificador de la tarea.
+
+        Returns:
+            La tarea hecha.
+
+        Raises:
+            TaskNotFound: si la tarea no existe en el proyecto.
+        """
+        ...
+
+    def add_room_visit(
+        self, project_slug: str, client_id: int, user_id: int, scheduled_at: datetime
+    ) -> RoomVisitEntry:
+        """Agenda una visita a la sala de ventas.
+
+        Args:
+            project_slug: identificador del proyecto.
+            client_id: identificador del cliente.
+            user_id: asesor que atiende.
+            scheduled_at: fecha y hora de la visita.
+
+        Returns:
+            La visita guardada.
+
+        Raises:
+            ClientNotFound: si el cliente no existe en el proyecto.
+        """
+        ...
+
+    def set_room_visit_status(
+        self, project_slug: str, visit_id: int, status: str
+    ) -> RoomVisitEntry:
+        """Cambia el estado de una visita a la sala.
+
+        Args:
+            project_slug: identificador del proyecto.
+            visit_id: identificador de la visita.
+            status: estado nuevo.
+
+        Returns:
+            La visita actualizada.
+
+        Raises:
+            TaskNotFound: si la visita no existe en el proyecto.
         """
         ...

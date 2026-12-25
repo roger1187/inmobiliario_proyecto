@@ -9,28 +9,9 @@ from datetime import datetime
 
 from app.domain.catalog import Plan
 from app.domain.enums import SceneStatus
-
-
-@dataclass(frozen=True, slots=True)
-class Point:
-    """Punto del plano, normalizado entre 0 y 1."""
-
-    x: float
-    y: float
-
-
-@dataclass(frozen=True, slots=True)
-class Camera:
-    """Posición de la cámara y hacia dónde mira.
-
-    Attributes:
-        position: punto del plano donde está la cámara.
-        angle: dirección de la mirada en grados, en sentido horario: 0 mira hacia arriba del
-            plano, 90 hacia la derecha, 180 hacia abajo y 270 hacia la izquierda.
-    """
-
-    position: Point
-    angle: float
+from app.domain.geometry import Camera as Camera
+from app.domain.geometry import Point as Point
+from app.domain.geometry import RoomLayout as RoomLayout
 
 
 @dataclass(frozen=True, slots=True)

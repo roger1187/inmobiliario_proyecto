@@ -104,3 +104,25 @@ def test_a_deactivated_user_cannot_log_in(auth_client: TestClient, db_session: S
         db_session.scalars(select(UserModel)).one().is_active = False
 
     assert auth_client.post("/api/v1/auth/login", json=CREDENTIALS).status_code == 401
+
+
+def test_a_user_changes_their_own_password(agent_client: TestClient) -> None:
+    path = "/api/v1/auth/password"
+    fresh = "otra-clave-larga-456"
+    wrong = agent_client.post(path, json={"current_password": "mala", "new_password": fresh})
+    assert (wrong.status_code, wrong.json()["error"]["code"]) == (422, "wrong_current_password")
+    weak = agent_client.post(path, json={"current_password": "123456", "new_password": "corta"})
+    assert (weak.status_code, weak.json()["error"]["code"]) == (422, "weak_password")
+
+    done = agent_client.post(path, json={"current_password": "123456", "new_password": fresh})
+
+    assert done.status_code == 204
+    agent_client.post("/api/v1/auth/logout")
+    old = agent_client.post("/api/v1/auth/login", json=CREDENTIALS)
+    new = agent_client.post("/api/v1/auth/login", json={"username": "rcaceres", "password": fresh})
+    assert (old.status_code, new.status_code) == (401, 200)
+
+
+def test_changing_the_password_requires_a_session(client: TestClient) -> None:
+    body = {"current_password": "x", "new_password": "otra-clave-larga-456"}
+    assert client.post("/api/v1/auth/password", json=body).status_code == 401

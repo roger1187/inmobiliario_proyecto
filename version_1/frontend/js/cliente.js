@@ -38,10 +38,10 @@ const Client = (() => {
   const canBrowse = () => !!lead || isAgent() || skipped;
   const who = () => (lead?.nombre ? `${lead.nombre}${lead.apellido ? " " + lead.apellido : ""}` : "");
 
-  // Enlace del propietario: #cliente-c-<código de 14 caracteres>[-<tipología>]. El código se queda
+  // Enlace del propietario: #cliente-c-<código de 24 caracteres>[-<tipología>]. El código se queda
   // en la dirección mientras se mira la página como ese cliente, así que se puede copiar, recargar
   // y abrir en otra pestaña, y lo que se guarde va siempre a su ficha.
-  const TOKEN_HASH = /^cliente-c-([0-9a-z]{14})(?:-(.+))?$/;
+  const TOKEN_HASH = /^cliente-c-([0-9a-z]{24})(?:-(.+))?$/;
   let ownerToken = null; // código del cliente con el que se abrió la página (null si no es por enlace)
   function parseHash() {
     const h = location.hash.slice(1);
@@ -54,7 +54,7 @@ const Client = (() => {
 
   function activate(rec) {
     lead = rec || null;
-    Clients.setActive(rec ? rec.id : null);
+    Clients.setActive(rec);
     Object.keys(favs).forEach((k) => delete favs[k]);
     Object.keys(tips).forEach((k) => delete tips[k]);
     if (rec) {
@@ -62,18 +62,25 @@ const Client = (() => {
       Object.assign(tips, rec.tipologias || {});
     }
   }
+  // Copia local de lo que eligió, para repintar sin esperar al servidor
   function persist() {
     if (!lead) return;
     lead.favoritas = JSON.parse(JSON.stringify(favs));
     lead.tipologias = { ...tips };
-    Clients.save(lead);
   }
-  // Registra lo que hace el cliente para que el agente vea sus gustos
-  function track(tipo, data) {
-    if (!lead || isAgent()) return;
-    Clients.event(lead, tipo, data);
+  // Envía al servidor lo que eligió el cliente. Si falla, lo dice y vuelve a traer su registro:
+  // no se muestra como guardado algo que no llegó a la base de datos.
+  function saveToServer(request) {
+    const token = lead.token;
+    request.catch(async (error) => {
+      toast(error.message || "No se pudo guardar tu elección. Inténtalo de nuevo.");
+      try {
+        activate(await Clients.load(token));
+        renderAll(false);
+        renderHeader();
+      } catch {}
+    });
   }
-  activate(Clients.byId(Clients.activeId()));
 
   let toastTimer;
   function toast(msg) {
@@ -300,7 +307,7 @@ const Client = (() => {
       $c("reg-hint").textContent = "DNI nuevo: completa los datos.";
     }
   }
-  function submitReg(e) {
+  async function submitReg(e) {
     e.preventDefault();
     const v = (id) => $c(id).value.trim();
     const agent = reg.mode === "agente";
@@ -311,31 +318,23 @@ const Client = (() => {
     const first = FIELDS.find((k) => errs[k]);
     if (first) { $c("reg-" + first).focus(); return; }
 
-    let rec = Clients.byDni(data.dni);
-    let created = false;
-    if (rec && !agent) {
-      // Un DNI ya registrado no da acceso a nada: el enlace único solo lo tiene su dueño o su asesor.
-      Clients.event(rec, "reingreso-intento");
-      setErr("dni", "Este DNI ya está registrado. Abre tu enlace único o pídeselo a tu asesor.");
-      $c("reg-dni").focus();
-      return;
+    const submit = $c("reg-submit");
+    submit.disabled = true;
+    try {
+      // El servidor no da acceso a un DNI ya registrado desde el formulario público (409).
+      const { rec, created } = await Clients.register(data, agent);
+      activate(rec);
+      if (!agent) { Clients.trackVisit(rec).catch(() => {}); visitTracked = true; }
+      // Al registrar un cliente nuevo, su vista se abre en una pestaña nueva con su enlace único
+      const opened = agent && created ? openAs(rec) : null;
+      showDone(rec, agent, opened);
+      renderHeader();
+    } catch (error) {
+      if (error.status === 409) { setErr("dni", error.message); $c("reg-dni").focus(); }
+      else $c("reg-hint").textContent = error.message || "No se pudo guardar. Inténtalo de nuevo.";
+    } finally {
+      submit.disabled = false;
     }
-    if (rec) {
-      // El agente puede corregir los datos de un cliente ya registrado.
-      Object.assign(rec, { nombre: data.nombre, apellido: data.apellido, email: data.email, celular: data.celular, consentimiento: rec.consentimiento || data.consentimiento });
-      PROFILE_FIELDS.forEach((k) => { rec[k] = data[k] || ""; });
-      Clients.save(rec);
-      Clients.event(rec, "reingreso");
-    } else {
-      rec = Clients.create({ ...data, origen: agent ? "agente" : "web" });
-      Clients.event(rec, "registro");
-      created = true;
-    }
-    activate(rec);
-    // Al registrar un cliente nuevo, su vista se abre en una pestaña nueva con su enlace único
-    const opened = agent && created ? openAs(rec) : null;
-    showDone(rec, agent, opened);
-    renderHeader();
   }
   function showDone(rec, agent, opened) {
     const link = Clients.linkFor(rec);
@@ -350,7 +349,7 @@ const Client = (() => {
     const wa = $c("reg-wa");
     wa.hidden = !agent;
     if (agent) wa.href = `https://wa.me/${Clients.waNumber(rec)}?text=${encodeURIComponent(`Hola ${rec.nombre}, te comparto tu enlace personal para ver y elegir tus opciones en ${PROJECT.name}: ${link}`)}`;
-    $c("reg-sim").hidden = Clients.mode !== "local";
+    $c("reg-sim").hidden = true;
     $c("reg-go").textContent = agent && reg.onDone ? "Listo" : "Ver departamentos";
     $c("reg-form").hidden = true;
     $c("reg-done").hidden = false;
@@ -468,7 +467,7 @@ const Client = (() => {
     document.body.classList.add("cl-lock");
     if (!dlg().open) dlg().showModal();
     renderAll(true);
-    track("tipologia-vista", { typId });
+    if (lead) Clients.trackTypology(lead, typId).catch(() => {});
     if (location.hash.slice(1) !== clientHash(typId)) location.hash = clientHash(typId);
   }
 
@@ -568,8 +567,7 @@ const Client = (() => {
     if (removing) delete favs[ex.typId][room.id];
     else favs[ex.typId][room.id] = opt.key;
     persist();
-    if (removing) track("favorita-quitada", { typId: ex.typId, roomId: room.id });
-    else track("favorita", { typId: ex.typId, roomId: room.id, paleta: Clients.paletteOfFav(ex.typId, room.id, opt.key) });
+    saveToServer(Clients.setFavorite(lead, ex.typId, room.id, removing ? null : opt.key));
     renderAll(false);
     renderHeader();
     e?.currentTarget?.focus?.();
@@ -578,7 +576,7 @@ const Client = (() => {
     if (needClient()) return;
     if (tips[id]) delete tips[id]; else tips[id] = true;
     persist();
-    track(tips[id] ? "tipologia-interes" : "tipologia-quitada", { typId: id });
+    saveToServer(Clients.setInterest(lead, id, !!tips[id]));
     btn?.setAttribute("aria-pressed", String(!!tips[id]));
     renderHeader();
   }
@@ -706,24 +704,34 @@ const Client = (() => {
 
   let firstShow = true;
   let visitTracked = false;
-  function show() {
+  let loadingToken = null; // código que se está cargando (evita pedirlo dos veces)
+  async function show() {
     ensureReady();
     $c("client").hidden = false;
     document.body.classList.add("is-client");
     // Enlace único (#cliente-c-<código>): entra como ese cliente y carga sus favoritas
     const route = parseHash();
     if (route.token && ownerToken !== route.token) {
-      const rec = Clients.byToken(route.token);
+      if (loadingToken === route.token) return;
+      loadingToken = route.token;
+      let rec = null;
+      try { rec = await Clients.load(route.token); } catch {}
+      loadingToken = null;
       if (!rec) {
-        toast("No encontramos este enlace en este dispositivo. En esta versión de prueba solo funciona donde se creó.");
+        toast("No encontramos este enlace. Pídele a tu asesor que te lo vuelva a enviar.");
         location.hash = "cliente"; // vuelve a ejecutar show() sin el código
         return;
       }
       activate(rec);
       ownerToken = route.token;
-      if (!isAgent()) { Clients.event(rec, "visita"); visitTracked = true; }
+      // Si lo abre un asesor con sesión, el servidor lo guarda como suyo y no cuenta en los indicadores
+      Clients.trackVisit(rec).catch(() => {});
+      visitTracked = true;
       cardsSig = "";
       toast(`Hola, ${rec.nombre}. Cargamos tus favoritas.`);
+    } else if (!route.token && !lead && !isAgent() && Clients.activeToken()) {
+      // El cliente que ya se registró en este navegador vuelve a entrar sin su enlace
+      try { activate(await Clients.load(Clients.activeToken())); } catch { Clients.setActive(null); }
     }
 
     const first = firstShow;
@@ -731,7 +739,7 @@ const Client = (() => {
     renderCards(first);
     renderHeader();
     if (first) window.scrollTo(0, 0);
-    if (first && lead && !isAgent() && !visitTracked) { Clients.event(lead, "visita"); visitTracked = true; }
+    if (first && lead && !isAgent() && !visitTracked) { Clients.trackVisit(lead).catch(() => {}); visitTracked = true; }
 
     if (first && !canBrowse()) {
       // Primera visita: primero el registro y después lo que quería abrir

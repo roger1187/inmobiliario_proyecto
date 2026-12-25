@@ -46,6 +46,18 @@ def plan_of(room: RoomModel) -> Plan:
     return Plan(plan.label, plan.image_path, (plan.crop_x, plan.crop_y, plan.crop_w, plan.crop_h))
 
 
+def _to_scene_room(room: RoomModel) -> SceneRoom:
+    return SceneRoom(
+        room_id=room.id,
+        typology_name=room.typology.name,
+        room_name=room.name,
+        width=room.width,
+        length=room.length,
+        area=room.area,
+        plan=plan_of(room),
+    )
+
+
 class SqlRoomSceneRepository:
     """Lee y guarda la escena de cada ambiente."""
 
@@ -74,17 +86,25 @@ class SqlRoomSceneRepository:
             .where(RoomModel.code == room_code)
             .where(RoomModel.kind.is_not(None))
         )
-        if room is None:
-            return None
-        return SceneRoom(
-            room_id=room.id,
-            typology_name=room.typology.name,
-            room_name=room.name,
-            width=room.width,
-            length=room.length,
-            area=room.area,
-            plan=plan_of(room),
+        return None if room is None else _to_scene_room(room)
+
+    def list_rooms(self, typology_code: str) -> dict[str, SceneRoom]:
+        """Devuelve los ambientes visualizables de una tipología.
+
+        Args:
+            typology_code: código de la tipología.
+
+        Returns:
+            Los ambientes con tipo, por código de ambiente y en el orden del CSV.
+        """
+        rooms = self._session.scalars(
+            select(RoomModel)
+            .join(TypologyModel)
+            .where(TypologyModel.code == typology_code)
+            .where(RoomModel.kind.is_not(None))
+            .order_by(RoomModel.sort_order)
         )
+        return {room.code: _to_scene_room(room) for room in rooms}
 
     def list_for_typology(self, typology_code: str) -> dict[str, RoomScene]:
         """Devuelve las escenas de los ambientes de una tipología.

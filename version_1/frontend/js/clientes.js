@@ -1,11 +1,11 @@
 // Clientes: registros, actividad y panel de seguimiento del agente.
 //
-// SIMULADO en esta fase: todo se guarda en el navegador (localStorage), así que
-// los datos no viajan entre dispositivos. `Clients` es el único punto de acceso
-// a los datos: cuando haya servidor, solo se reemplaza su implementación y las
-// pantallas no cambian.
+// Los clientes y su actividad se guardan en el servidor (base de datos). `Clients` es el único
+// punto de acceso: lee de una copia en memoria que se refresca con `refresh()` (asesor) o `load()`
+// (cliente con su enlace), y escribe con llamadas al servidor. Solo la disponibilidad por
+// tipología sigue en el navegador.
 //
-// Un registro de cliente:
+// Un registro de cliente (la forma que devuelve la API):
 //   { id, token, dni, nombre, apellido (opcional), email, celular, consentimiento, origen,
 //     distrito, edad (rango), genero, familia ("si" | "no"), medio (cómo se enteró): opcionales,
 //     creado, actualizado, ultima,
@@ -30,6 +30,9 @@ const CLIENT_OPTIONS = {
   familia: [["si", "Sí, tiene familia"], ["no", "No"]],
   medio: [["redes", "Redes sociales"], ["web", "Página web"], ["referido", "Referido"], ["visita", "Visita directa"], ["otro", "Otro"]],
 };
+/** Etapas del seguimiento comercial, en orden: [valor del servidor, texto]. */
+const CLIENT_STAGES = [["nuevo", "Nuevo"], ["contactado", "Contactado"], ["interesado", "Interesado"], ["visita_agendada", "Visita agendada"], ["negociacion", "Negociación"], ["ganado", "Ganado"], ["perdido", "Perdido"]];
+const stageLabel = (value) => CLIENT_STAGES.find((s) => s[0] === value)?.[1] || value || "—";
 const PROFILE_FIELDS = ["distrito", "edad", "genero", "familia", "medio"];
 const NO_DATA = "Sin dato";
 /** Texto de una opción (por ejemplo, «25-34» → «25 a 34 años»); vacío si no se completó. */
@@ -40,10 +43,21 @@ const optionLabel = (field, value) => {
 /** Nombre completo del cliente (el apellido es opcional). */
 const fullName = (c) => [c.nombre, c.apellido].filter(Boolean).join(" ");
 
+/** Error de una llamada al servidor de clientes (con el mensaje en español para mostrar). */
+class ClientsError extends Error {
+  /** @param {number} status código HTTP @param {string} message explicación en español */
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
 const Clients = (() => {
-  const KEY = "portal-" + PROJECT.id + "-clientes";
-  const ACTIVE_KEY = "portal-" + PROJECT.id + "-cliente-activo";
+  const ACTIVE_KEY = "portal-" + PROJECT.id + "-cliente-activo"; // código del enlace del cliente que usa este navegador
   const STOCK_KEY = "portal-" + PROJECT.id + "-disponibilidad";
+  const API = `/api/v1/projects/${encodeURIComponent(PROJECT.id)}/clients`;
+  const PORTAL = `/api/v1/portal/${encodeURIComponent(PROJECT.id)}/clients`;
+  const GENERIC_ERROR = "No se pudo conectar con el servidor. Inténtalo de nuevo.";
 
   const read = (key, fallback) => {
     try {
@@ -59,19 +73,35 @@ const Clients = (() => {
     } catch {}
   };
 
-  let db = read(KEY, {});
-  const persist = () => write(KEY, db);
-  const now = () => new Date().toISOString();
-  const newId = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  // Código largo y aleatorio: no se puede adivinar ni deducir del DNI.
-  const newToken = () => {
-    const a = new Uint8Array(14);
-    crypto.getRandomValues(a);
-    return Array.from(a, (b) => (b % 36).toString(36)).join("");
+  // Copia de lo último que devolvió el servidor: las pantallas leen de aquí, de forma síncrona.
+  let db = {};
+  const keep = (rec) => {
+    db[rec.id] = rec;
+    return rec;
   };
-  const baseUrl = () => (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.href.split("#")[0] : PROJECT.publicUrl);
+  const baseUrl = () => (/^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/.test(location.hostname) ? location.href.split("#")[0] : PROJECT.publicUrl);
+  const deviceType = () => (/iPad|Tablet/i.test(navigator.userAgent) ? "tablet" : /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "mobile" : "desktop");
 
-  // Disponibilidad de cada tipología (por defecto todas disponibles)
+  /** Llama al servidor y devuelve el JSON (o null si no hay cuerpo); lanza ClientsError si falla. */
+  async function call(url, method = "GET", body) {
+    let response;
+    try {
+      response = await fetch(url, {
+        method,
+        headers: { Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch {
+      throw new ClientsError(0, GENERIC_ERROR);
+    }
+    if (response.status === 204) return null;
+    const json = await response.json().catch(() => null);
+    if (!response.ok) throw new ClientsError(response.status, json?.error?.message || GENERIC_ERROR);
+    return json;
+  }
+
+  // Disponibilidad de cada tipología (por defecto todas disponibles). Todavía en el navegador:
+  // el estado vendido/disponible por departamento está en la base, pero aún no se usa aquí.
   let stock = read(STOCK_KEY, {});
 
   // Paleta (id) que corresponde a una opción favorita
@@ -83,48 +113,64 @@ const Clients = (() => {
   }
 
   return {
-    mode: "local",
+    mode: "server",
     all: () => Object.values(db).sort((a, b) => (b.ultima || b.actualizado || "").localeCompare(a.ultima || a.actualizado || "")),
     byId: (id) => (id ? db[id] || null : null),
     byDni: (dni) => Object.values(db).find((c) => c.dni === dni) || null,
     byToken: (token) => Object.values(db).find((c) => c.token === token) || null,
-    create(data) {
-      const t = now();
-      const rec = {
-        id: newId(), token: newToken(),
-        dni: data.dni, nombre: data.nombre, apellido: data.apellido || "", email: data.email, celular: data.celular,
-        distrito: data.distrito || "", edad: data.edad || "", genero: data.genero || "", familia: data.familia || "", medio: data.medio || "",
-        consentimiento: !!data.consentimiento, origen: data.origen || "web",
-        creado: t, actualizado: t, ultima: t,
-        favoritas: {}, tipologias: {}, actividad: [],
-      };
-      db[rec.id] = rec;
-      persist();
-      return rec;
+
+    /** Trae del servidor todos los clientes del proyecto (solo para asesores con sesión). */
+    async refresh() {
+      db = {};
+      (await call(API)).forEach(keep);
+      return this.all();
     },
-    save(rec) {
-      rec.actualizado = now();
-      db[rec.id] = rec;
-      persist();
+    /** Trae al cliente dueño de un enlace único; lanza ClientsError (404) si no existe. */
+    async load(token) {
+      return keep(await call(`${PORTAL}/${encodeURIComponent(token)}`));
     },
-    event(rec, tipo, data) {
-      rec.actividad.push({ t: now(), tipo, ...(data || {}) });
-      if (rec.actividad.length > 300) rec.actividad.splice(0, rec.actividad.length - 300);
-      rec.ultima = now();
-      db[rec.id] = rec;
-      persist();
+    /**
+     * Registra a un cliente (el asesor, o el propio cliente desde el formulario público).
+     * Devuelve `{ rec, created }`; lanza ClientsError con el mensaje a mostrar.
+     */
+    async register(data, agent) {
+      const known = agent && this.byDni(data.dni);
+      const rec = keep(await call(agent ? API : `${API}/register`, "POST", data));
+      return { rec, created: !known };
     },
-    remove(id) {
-      delete db[id];
-      if (read(ACTIVE_KEY, null) === id) write(ACTIVE_KEY, null);
-      persist();
+    /** Registra un ingreso con el enlace del cliente; si lo abre un asesor con sesión, queda marcado como suyo. */
+    async trackVisit(rec) {
+      return keep(await call(`${PORTAL}/${encodeURIComponent(rec.token)}/visits`, "POST", { device: deviceType() }));
     },
-    removeWhere(fn) {
-      Object.values(db).filter(fn).forEach((c) => delete db[c.id]);
-      persist();
+    /** Registra que el cliente recorrió una tipología. */
+    trackTypology: (rec, typId) => call(`${PORTAL}/${encodeURIComponent(rec.token)}/typology-views`, "POST", { typology: typId }),
+    /** Marca o quita el interés en una tipología. */
+    setInterest: (rec, typId, on) => call(`${PORTAL}/${encodeURIComponent(rec.token)}/interests/${encodeURIComponent(typId)}`, on ? "PUT" : "DELETE"),
+    /** Guarda la favorita de un ambiente; con `key` vacío la quita. */
+    setFavorite(rec, typId, roomId, key) {
+      const base = `${PORTAL}/${encodeURIComponent(rec.token)}/favorites`;
+      return key
+        ? call(base, "PUT", { typology: typId, room: roomId, option: key })
+        : call(`${base}/${encodeURIComponent(typId)}/${encodeURIComponent(roomId)}`, "DELETE");
     },
-    activeId: () => read(ACTIVE_KEY, null),
-    setActive: (id) => write(ACTIVE_KEY, id),
+    // --- Seguimiento del asesor (solo con sesión): contactos, notas, etapas, tareas y visitas ---
+    followUp: (rec) => call(`${API}/${rec.id}/follow-up`),
+    /** Seguimiento de todos los clientes: contactos y notas por cliente, tareas pendientes y visitas a la sala. */
+    overview: () => call(`/api/v1/projects/${encodeURIComponent(PROJECT.id)}/follow-up`),
+    addNote: (rec, texto) => call(`${API}/${rec.id}/notes`, "POST", { texto }),
+    addContact: (rec, contact) => call(`${API}/${rec.id}/contacts`, "POST", contact),
+    /** Mueve al cliente de etapa y actualiza la copia en memoria. */
+    async changeStage(rec, etapa, motivo) {
+      const change = await call(`${API}/${rec.id}/stage`, "PUT", { etapa, motivo: motivo || null });
+      if (db[rec.id]) db[rec.id].etapa = etapa;
+      return change;
+    },
+    addTask: (rec, titulo, vence) => call(`${API}/${rec.id}/tasks`, "POST", { titulo, vence }),
+    completeTask: (id) => call(`/api/v1/projects/${encodeURIComponent(PROJECT.id)}/tasks/${id}/done`, "PUT"),
+    scheduleVisit: (rec, fecha) => call(`${API}/${rec.id}/room-visits`, "POST", { fecha }),
+    setVisitStatus: (id, estado) => call(`/api/v1/projects/${encodeURIComponent(PROJECT.id)}/room-visits/${id}`, "PUT", { estado }),
+    activeToken: () => read(ACTIVE_KEY, null),
+    setActive: (rec) => write(ACTIVE_KEY, rec ? rec.token : null),
     linkFor: (rec) => baseUrl() + "#cliente-c-" + rec.token,
     isAvailable: (typId) => stock[typId] !== false,
     setAvailable(typId, yes) {
@@ -150,7 +196,7 @@ const ClientsPanel = (() => {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const area2 = (n) => Number(n).toFixed(2).replace(".", ",");
   const KIND_LABEL = { social: "Sala-comedor", estar: "Sala de estar", principal: "Dormitorio principal", secundario: "Dormitorios", cocina: "Cocina", bano: "Baños", terraza: "Terraza y balcón" };
-  const ORIGIN = { web: "Web", agente: "Agente", ejemplo: "Ejemplo" };
+  const ORIGIN = { web: "Web", agente: "Agente" };
   const typ = (id) => TYPOLOGIES.find((t) => t.id === id);
   const palName = (id) => PALETTES.find((p) => p.id === id)?.name || id;
   const roomOf = (typId, roomId) => typ(typId)?.rooms.find((r) => r.id === roomId);
@@ -247,7 +293,7 @@ const ClientsPanel = (() => {
 
   function renderList(list, total) {
     if (!total) {
-      $p("cli-list").innerHTML = `<p class="cli-empty">Todavía no hay clientes. Usa <strong>Registrar cliente</strong> para crear uno de prueba, o carga unos ejemplos para ver cómo se ve el panel.</p>`;
+      $p("cli-list").innerHTML = `<p class="cli-empty">Todavía no hay clientes. Usa <strong>Registrar cliente</strong> para crear el primero; también aparecen aquí los que se registran solos desde el portal.</p>`;
     } else if (!list.length) {
       $p("cli-list").innerHTML = `<p class="cli-empty">Ningún cliente coincide con la búsqueda.</p>`;
     } else {
@@ -270,15 +316,16 @@ const ClientsPanel = (() => {
         </article>`;
       }).join("");
     }
-    const examples = Clients.all().filter((c) => c.origen === "ejemplo").length;
-    $p("cli-samples").innerHTML = examples
-      ? `Hay ${plural(examples, "cliente de ejemplo", "clientes de ejemplo")}. <button class="link-btn" type="button" id="cli-clear-samples">Borrar ejemplos</button>`
-      : `<button class="link-btn" type="button" id="cli-load-samples">Cargar clientes de ejemplo</button>`;
+    $p("cli-samples").innerHTML = "";
   }
 
   // Las tres secciones del menú Clientes: registro, resumen y detallado.
   const SECTIONS = {
     registro: ["Registro de clientes", "Registra a cada cliente con lo mínimo (DNI, nombre, celular y correo) y completa su perfil cuando puedas: distrito, edad, género y si tiene familia."],
+    panorama: ["Panorama", "Cuánta gente llega, cuánta avanza y qué necesita atención hoy. Cada cifra se calcula con lo que los clientes hacen en el portal."],
+    prioridades: ["Prioridades", "A quién llamar primero: cada cliente recibe un puntaje según lo que hizo en el portal."],
+    ficha: ["Ficha del cliente", "Todo lo que hizo el cliente, en orden, y qué hacer ahora."],
+    seguimiento: ["Tablero de seguimiento", "Cada cliente está en una etapa. Muévelo arrastrando su tarjeta a otra columna. También avanza sola al registrar un primer contacto o agendar una visita."],
     resumen: ["Resumen de uso", "El vistazo general: cuántos clientes se registran, cuántos entran a la plataforma, qué tan lejos llegan y quiénes son."],
     detalle: ["Análisis detallado", "Filtra por DNI, nombre, género, edad, distrito o número de ingresos, y mira cómo se comporta ese grupo."],
   };
@@ -303,6 +350,12 @@ const ClientsPanel = (() => {
       const q = $p("cli-q").value.trim().toLowerCase();
       const list = q ? all.filter((c) => [c.dni, c.nombre, c.apellido, c.email, c.celular].join(" ").toLowerCase().includes(q)) : all;
       renderList(list, all.length);
+    } else if (section === "panorama" || section === "prioridades") {
+      ClientsPriority.render(section);
+    } else if (section === "ficha") {
+      ClientsFicha.render();
+    } else if (section === "seguimiento") {
+      ClientsBoard.render();
     } else if (section === "resumen") {
       renderStock();
       renderInsights(all);
@@ -311,10 +364,6 @@ const ClientsPanel = (() => {
       ClientsAnalytics.render("detalle");
     }
   }
-
-  // --- Detalle de un cliente ---
-  let current = null;
-  let confirmDelete = false;
 
   function eventText(e) {
     const t = typ(e.typId)?.name;
@@ -325,7 +374,7 @@ const ClientsPanel = (() => {
       case "reingreso-intento": return "Alguien intentó registrarse de nuevo con su DNI";
       case "visita": return "Abrió su enlace";
       case "tipologia-vista": return `Recorrió el ${t}`;
-      case "favorita": return `Eligió la paleta ${palName(e.paleta)} para ${room} (${t})`;
+      case "favorita": return e.paleta ? `Eligió la paleta ${palName(e.paleta)} para ${room} (${t})` : `Eligió una imagen para ${room} (${t})`;
       case "favorita-quitada": return `Quitó su favorita de ${room} (${t})`;
       case "tipologia-interes": return `Marcó que le interesa el ${t}`;
       case "tipologia-quitada": return `Quitó el interés en el ${t}`;
@@ -349,171 +398,11 @@ const ClientsPanel = (() => {
     return `${hi}Vi que te gustó el ${t.name} (${area2(t.area)} m²) de ${PROJECT.name}${likes.length ? ", con la paleta " + likes.join(", ") : ""}. Sigue disponible. ¿Coordinamos una visita para verlo en persona? Tu enlace: ${link}`;
   }
 
-  function renderDetail() {
-    const rec = current;
-    const ids = interest(rec);
-    const rows = favRows(rec);
-    $p("cd-sub").textContent = `DNI ${rec.dni} · ${ORIGIN[rec.origen] || rec.origen} · registrado el ${when(rec.creado)}`;
-    $p("cd-title").textContent = fullName(rec);
-    const link = Clients.linkFor(rec);
-    const wa = Clients.waNumber(rec);
-    $p("cd-body").innerHTML = `
-      <section class="cd-sec">
-        <h3>Contacto</h3>
-        <dl class="cd-dl">
-          <dt>Correo</dt><dd>${esc(rec.email)}</dd>
-          <dt>Celular</dt><dd>${esc(rec.celular)}</dd>
-          <dt>Autorizó el uso de sus datos</dt><dd>${rec.consentimiento ? "Sí" : "No"}</dd>
-        </dl>
-      </section>
-
-      <section class="cd-sec">
-        <h3>Perfil y uso</h3>
-        <dl class="cd-dl">
-          <dt>Distrito</dt><dd>${esc(rec.distrito || "Sin completar")}</dd>
-          <dt>Edad</dt><dd>${esc(optionLabel("edad", rec.edad) || "Sin completar")}</dd>
-          <dt>Género</dt><dd>${esc(optionLabel("genero", rec.genero) || "Sin completar")}</dd>
-          <dt>Familia</dt><dd>${esc(optionLabel("familia", rec.familia) || "Sin completar")}</dd>
-          <dt>Cómo se enteró</dt><dd>${esc(optionLabel("medio", rec.medio) || "Sin completar")}</dd>
-          <dt>Veces que ingresó</dt><dd>${Analytics.visitCount(rec)}</dd>
-          <dt>Primer ingreso</dt><dd>${Analytics.firstVisit(rec) ? when(Analytics.firstVisit(rec)) : "Todavía no ingresó"}</dd>
-          <dt>Último ingreso</dt><dd>${Analytics.lastVisit(rec) ? when(Analytics.lastVisit(rec)) : "—"}</dd>
-        </dl>
-        <div class="cd-actions"><button class="btn btn-ghost" type="button" id="cd-edit">Completar o editar datos</button></div>
-      </section>
-
-      <section class="cd-sec">
-        <h3>Enlace único</h3>
-        <p class="cli-hint">Solo muestra la información de este cliente. Puedes enviárselo las veces que quieras.</p>
-        <input class="cd-input" id="cd-link" readonly value="${esc(link)}" aria-label="Enlace único del cliente">
-        <div class="cd-actions">
-          <button class="btn btn-primary" type="button" id="cd-copy">Copiar enlace</button>
-          <button class="btn btn-ghost" type="button" id="cd-as">Abrir como este cliente</button>
-        </div>
-      </section>
-
-      <section class="cd-sec">
-        <h3>Lo que le gusta</h3>
-        ${ids.length ? ids.map((id) => {
-          const t = typ(id);
-          const free = Clients.isAvailable(id);
-          const mine = rows.filter((r) => r.typId === id);
-          const snap = PubStore.get(id);
-          return `<div class="cd-typ">
-            <header><strong>${esc(t.name)}</strong><span class="pill-av ${free ? "ok" : "off"}">${free ? "Disponible" : "Agotada"}</span></header>
-            ${mine.length ? `<ul>${mine.map((r) => {
-              const room = roomOf(id, r.roomId);
-              const opt = snap?.rooms?.find((x) => x.id === r.roomId)?.options?.find((o) => o.key === r.key) || null;
-              const pal = PALETTES.find((p) => p.id === r.paleta);
-              const scene = opt?.img ? `<img src="${esc(opt.img)}" alt="" loading="lazy">`
-                : opt ? sceneSvg(opt.scene, opt.palette, opt.variant || 0) : (pal && room ? sceneSvg(USES[room.kind][0].scene, pal.p, 0) : "");
-              return `<li><span class="t">${scene}</span><div><strong>${esc(room?.name || r.roomId)}</strong><small>${opt?.img ? esc(opt.label) : "Paleta " + esc(palName(r.paleta))}</small></div></li>`;
-            }).join("")}</ul>` : '<p class="cli-hint">Marcó la tipología, pero todavía no eligió paletas.</p>'}
-          </div>`;
-        }).join("") : '<p class="cli-hint">Todavía no eligió ninguna tipología ni paleta.</p>'}
-      </section>
-
-      <section class="cd-sec">
-        <h3>Seguimiento sugerido</h3>
-        <p class="cli-hint">Mensaje armado con lo que le gustó y lo que sigue disponible. Edítalo antes de enviarlo.</p>
-        <textarea class="cd-input" id="cd-msg" rows="5">${esc(followText(rec))}</textarea>
-        <div class="cd-actions">
-          <a class="btn btn-primary" id="cd-wa" target="_blank" rel="noopener" href="#">Enviar por WhatsApp a ${esc(rec.celular)}</a>
-          <button class="btn btn-ghost" type="button" id="cd-copy-msg">Copiar mensaje</button>
-        </div>
-      </section>
-
-      <section class="cd-sec">
-        <h3>Actividad reciente</h3>
-        ${rec.actividad.length ? `<ol class="cd-log">${rec.actividad.slice(-15).reverse().map((e) => `<li><time>${when(e.t)}</time><span>${esc(eventText(e))}</span></li>`).join("")}</ol>` : '<p class="cli-hint">Sin actividad todavía.</p>'}
-      </section>
-
-      <section class="cd-sec cd-danger">
-        <button class="btn btn-ghost" type="button" id="cd-del">${confirmDelete ? "¿Seguro? Pulsa de nuevo para eliminar" : "Eliminar cliente"}</button>
-      </section>`;
-    syncWa();
-    void wa;
-  }
-  function syncWa() {
-    const a = $p("cd-wa");
-    if (!a || !current) return;
-    const n = Clients.waNumber(current);
-    a.href = `https://wa.me/${n}?text=${encodeURIComponent($p("cd-msg").value)}`;
-  }
-
+  /** Abre la ficha de un cliente (pestaña «Ficha»). */
   function openDetail(id) {
-    current = Clients.byId(id);
-    if (!current) return;
-    confirmDelete = false;
-    renderDetail();
-    if (!$p("cli-detail").open) $p("cli-detail").showModal();
-  }
-  function closeDetail() {
-    if ($p("cli-detail").open) $p("cli-detail").close();
-    current = null;
-    render();
-  }
-
-  // --- Clientes de ejemplo para ver el panel con datos ---
-  // Reparte registros e ingresos en los últimos 45 días, con datos de perfil completos a medias
-  // (como pasa en la realidad), para que Resumen y Detallado tengan algo que mostrar.
-  function seed() {
-    const people = [["María", "Quispe"], ["Carlos", "Rojas"], ["Lucía", "Vargas"], ["Jorge", "Salazar"], ["Rosa", "Huamán"], ["Diego", "Campos"],
-      ["Ana", "Flores"], ["Luis", "Mendoza"], ["Patricia", ""], ["Miguel", "Torres"], ["Carmen", "Ríos"], ["Pedro", "Castillo"],
-      ["Sofía", "Paredes"], ["Andrés", "Ramírez"], ["Gabriela", ""], ["Raúl", "Chávez"], ["Elena", "Soto"], ["Víctor", "Navarro"],
-      ["Julia", "Herrera"], ["Óscar", "Delgado"], ["Milagros", "Cruz"], ["Fernando", "Aguilar"], ["Verónica", "Luna"], ["Hugo", "Medina"]];
-    const likes = ["calida", "suave", "estandar", "fresca", "magna", "dkasa", "contraste"];
-    const districts = ["San Miguel", "San Miguel", "Pueblo Libre", "Magdalena del Mar", "Lima", "Jesús María", "Surco", "La Molina", "Breña", "Callao", "San Borja", "Los Olivos"]
-      .map((d) => (d === "Lima" ? "Cercado de Lima" : d === "Surco" ? "Santiago de Surco" : d));
-    const rand = (n) => Math.floor(Math.random() * n);
-    const pick = (arr) => arr[rand(arr.length)];
-    const option = (field) => { const o = pick(CLIENT_OPTIONS[field]); return Array.isArray(o) ? o[0] : o; };
-    const maybe = (p, value) => (Math.random() < p ? value : "");
-    // Más ingresos por la tarde y la noche, y más en fin de semana
-    const hourOfVisit = () => { const r = Math.random(); return r < 0.5 ? 18 + rand(4) : r < 0.8 ? 12 + rand(6) : 8 + rand(4); };
-    const DAY = 86400000;
-
-    people.forEach(([nombre, apellido], i) => {
-      const dni = "7000" + String(i + 1).padStart(4, "0");
-      if (Clients.byDni(dni)) return;
-      const rec = Clients.create({
-        dni, nombre, apellido, email: `ejemplo${i + 1}@correo.com`, celular: "9000000" + String(i + 10), consentimiento: true, origen: "ejemplo",
-        distrito: maybe(0.85, pick(districts)), edad: maybe(0.8, option("edad")), genero: maybe(0.85, option("genero")),
-        familia: maybe(0.75, option("familia")), medio: maybe(0.7, option("medio")),
-      });
-      const born = Date.now() - (1 + rand(44)) * DAY - rand(10) * 3600000;
-      const at = (ms) => new Date(ms).toISOString();
-      rec.creado = at(born);
-      rec.actividad.push({ t: rec.creado, tipo: "registro" });
-
-      // Ingresos: el primero poco después de registrarse y los demás con días de por medio
-      const visits = i % 5 === 4 ? 0 : 1 + rand(6);
-      let when = born + (0.2 + Math.random() * 40) * 3600000;
-      for (let v = 0; v < visits && when < Date.now(); v++) {
-        const d = new Date(when);
-        d.setHours(hourOfVisit(), rand(60));
-        when = Math.max(d.getTime(), born + 60000);
-        if (when > Date.now()) break;
-        rec.actividad.push({ t: at(when), tipo: "visita" });
-        if (v === 0) {
-          const typs = TYPOLOGIES.slice().sort(() => Math.random() - 0.5).slice(0, 1 + (i % 2));
-          typs.forEach((t, k) => {
-            rec.actividad.push({ t: at(when + (k + 1) * 600000), tipo: "tipologia-vista", typId: t.id });
-            if (i % 3 !== 2) { rec.tipologias[t.id] = true; rec.actividad.push({ t: at(when + (k + 1.5) * 600000), tipo: "tipologia-interes", typId: t.id }); }
-            const rooms = t.rooms.filter((r) => r.kind).sort(() => Math.random() - 0.5).slice(0, i % 4 === 0 ? 0 : 1 + (i % 3));
-            rooms.forEach((r, j) => {
-              const pal = j === 0 ? pick(["calida", "suave", "calida", "estandar"]) : pick(likes);
-              (rec.favoritas[t.id] ??= {})[r.id] = "p:" + pal;
-              rec.actividad.push({ t: at(when + (k + 2 + j * 0.2) * 600000), tipo: "favorita", typId: t.id, roomId: r.id, paleta: pal });
-            });
-          });
-        }
-        when += (0.5 + Math.random() * 6) * DAY;
-      }
-      rec.actividad.sort((a, b) => a.t.localeCompare(b.t));
-      rec.ultima = rec.actividad.at(-1).t;
-      Clients.save(rec);
-    });
+    ClientsFicha.select(id);
+    if (location.hash === "#clientes-ficha") render();
+    else location.hash = "#clientes-ficha";
   }
 
   function bind() {
@@ -534,41 +423,25 @@ const ClientsPanel = (() => {
       try { await navigator.clipboard.writeText(Clients.linkFor(rec)); copy.textContent = "Enlace copiado"; } catch { copy.textContent = "No se pudo copiar"; }
       setTimeout(() => { copy.textContent = "Copiar enlace"; }, 2500);
     });
-    $p("cli-samples").addEventListener("click", (e) => {
-      if (e.target.closest("#cli-load-samples")) { seed(); render(); }
-      if (e.target.closest("#cli-clear-samples")) { Clients.removeWhere((c) => c.origen === "ejemplo"); render(); }
-    });
-    $p("cd-close").addEventListener("click", closeDetail);
-    $p("cli-detail").addEventListener("cancel", () => setTimeout(closeDetail, 0));
-    $p("cli-detail").addEventListener("click", (e) => { if (e.target === $p("cli-detail")) closeDetail(); });
-    $p("cd-body").addEventListener("input", (e) => { if (e.target.id === "cd-msg") syncWa(); });
-    $p("cd-body").addEventListener("click", async (e) => {
-      if (e.target.closest("#cd-copy")) {
-        $p("cd-link").select();
-        try { await navigator.clipboard.writeText($p("cd-link").value); e.target.textContent = "Enlace copiado"; } catch { e.target.textContent = "Selecciona y copia el enlace"; }
-      }
-      if (e.target.closest("#cd-copy-msg")) {
-        try { await navigator.clipboard.writeText($p("cd-msg").value); e.target.textContent = "Mensaje copiado"; } catch { e.target.textContent = "Selecciona y copia el mensaje"; }
-      }
-      if (e.target.closest("#cd-as")) { const rec = current; closeDetail(); Client.openAs(rec); }
-      if (e.target.closest("#cd-edit")) { const dni = current.dni; closeDetail(); Client.registerClient(() => render(), dni); }
-      if (e.target.closest("#cd-del")) {
-        if (!confirmDelete) { confirmDelete = true; renderDetail(); return; }
-        Clients.remove(current.id);
-        closeDetail();
-      }
-    });
   }
 
   let bound = false;
   return {
     /** Pinta una sección: "registro" (por omisión), "resumen" o "detalle". */
-    render(name) {
+    async render(name) {
       section = SECTIONS[name] ? name : "registro";
       if (!bound) { bound = true; bind(); }
+      try {
+        await Clients.refresh();
+      } catch (error) {
+        $p("cli-list").innerHTML = `<p class="cli-empty">${esc(error.message)}</p>`;
+        return;
+      }
       render();
     },
     openDetail,
     eventText,
+    /** Ayudas que comparten las pantallas de clientes. */
+    util: { esc, when, ago, favRows, interest, typ, roomOf, palName, followText, plural },
   };
 })();

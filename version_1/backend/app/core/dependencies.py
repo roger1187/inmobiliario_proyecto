@@ -8,31 +8,42 @@ from fastapi import Depends, Request
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.application.agency_directory_service import AgencyDirectoryService
 from app.application.audit_log_service import AuditLogService
 from app.application.auth_service import AuthService
 from app.application.catalog_service import CatalogService
+from app.application.client_service import ClientService
+from app.application.follow_up_service import FollowUpService
 from app.application.project_admin_service import ProjectAdminService
 from app.application.render_visibility_service import RenderVisibilityService
 from app.application.room_chat_service import RoomChatService
 from app.application.room_scene_service import RoomSceneService
 from app.application.typology_service import TypologyService
+from app.application.unit_service import UnitService
+from app.application.user_admin_service import UserAdminService
 from app.config import FRONTEND_DIR, Settings
 from app.core.render_jobs import build_chat_service, build_render_service
+from app.domain.errors import NotAuthenticated
+from app.domain.notifications import EmailSender
 from app.domain.repositories import BriefProposer
-from app.domain.users import ActiveSession
+from app.domain.users import ActiveSession, User
 from app.infrastructure.ai.claude_brief_proposer import ClaudeBriefProposer
 from app.infrastructure.ai.unconfigured_brief_proposer import UnconfiguredBriefProposer
 from app.infrastructure.brand.file_logo_store import FileLogoStore
 from app.infrastructure.db.audit_log_repository import SqlAuditLogRepository
 from app.infrastructure.db.catalog_repository import SqlCatalogRepository
+from app.infrastructure.db.client_repository import SqlClientRepository
+from app.infrastructure.db.follow_up_repository import SqlFollowUpRepository
 from app.infrastructure.db.project_repository import SqlAgencyRepository, SqlProjectRepository
 from app.infrastructure.db.render_visibility_repository import SqlRenderVisibilityRepository
 from app.infrastructure.db.room_scene_repository import SqlRoomSceneRepository
 from app.infrastructure.db.session_repository import SqlSessionRepository
 from app.infrastructure.db.typology_repository import SqlTypologyRepository
+from app.infrastructure.db.unit_repository import SqlUnitRepository
 from app.infrastructure.db.user_repository import SqlUserRepository
+from app.infrastructure.email.smtp_sender import NotConfiguredEmailSender, SmtpEmailSender
 from app.infrastructure.images.render_files import FileRenderFiles
-from app.infrastructure.plans.pdf_plan_store import PdfPlanStore
+from app.infrastructure.plans.plan_file_store import PlanFileStore
 from app.infrastructure.security.argon2_hasher import Argon2PasswordHasher
 
 SESSION_COOKIE = "portal_session"
@@ -100,6 +111,56 @@ def get_catalog_service(session: Annotated[Session, Depends(get_session)]) -> Ca
     return CatalogService(SqlCatalogRepository(session))
 
 
+def get_user_admin_service(
+    session: Annotated[Session, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> UserAdminService:
+    """Arma el servicio con el que un administrador registra y edita trabajadores.
+
+    Args:
+        session: sesión de la petición.
+        settings: ajustes de la aplicación.
+
+    Returns:
+        El servicio de gestión de trabajadores.
+    """
+    mailer: EmailSender = (
+        SmtpEmailSender(
+            host=settings.smtp_host,
+            port=settings.smtp_port,
+            sender=settings.smtp_sender,
+            username=settings.smtp_username,
+            password=settings.smtp_password.get_secret_value(),
+            starttls=settings.smtp_starttls,
+        )
+        if settings.smtp_host and settings.smtp_sender
+        else NotConfiguredEmailSender()
+    )
+    return UserAdminService(
+        users=SqlUserRepository(session),
+        projects=SqlProjectRepository(session),
+        agencies=SqlAgencyRepository(session),
+        hasher=Argon2PasswordHasher(),
+        mailer=mailer,
+        audit=AuditLogService(SqlAuditLogRepository(session)),
+        portal_base_url=settings.public_base_url,
+    )
+
+
+def get_agency_directory_service(
+    session: Annotated[Session, Depends(get_session)],
+) -> AgencyDirectoryService:
+    """Arma el servicio que consulta los datos públicos de una inmobiliaria.
+
+    Args:
+        session: sesión de la petición.
+
+    Returns:
+        El servicio de consulta de inmobiliarias.
+    """
+    return AgencyDirectoryService(SqlAgencyRepository(session))
+
+
 def get_project_admin_service(
     session: Annotated[Session, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_app_settings)],
@@ -117,6 +178,22 @@ def get_project_admin_service(
         projects=SqlProjectRepository(session),
         agencies=SqlAgencyRepository(session),
         logos=FileLogoStore(settings.brand_dir),
+        audit=AuditLogService(SqlAuditLogRepository(session)),
+    )
+
+
+def get_unit_service(session: Annotated[Session, Depends(get_session)]) -> UnitService:
+    """Arma el servicio con el que un administrador carga los departamentos de un proyecto.
+
+    Args:
+        session: sesión de la petición.
+
+    Returns:
+        El servicio de departamentos.
+    """
+    return UnitService(
+        projects=SqlProjectRepository(session),
+        units=SqlUnitRepository(session),
         audit=AuditLogService(SqlAuditLogRepository(session)),
     )
 
@@ -154,7 +231,7 @@ def get_typology_service(
     return TypologyService(
         catalog=SqlCatalogRepository(session),
         typologies=SqlTypologyRepository(session),
-        plans=PdfPlanStore(settings.plans_dir),
+        plans=PlanFileStore(settings.plans_dir),
         audit=AuditLogService(SqlAuditLogRepository(session)),
     )
 
@@ -254,3 +331,51 @@ def get_current_session(
         NotAuthenticated: si no hay sesión vigente.
     """
     return auth.authenticate(request.cookies.get(SESSION_COOKIE))
+
+
+def get_optional_agent(
+    request: Request, auth: Annotated[AuthService, Depends(get_auth_service)]
+) -> User | None:
+    """Devuelve al asesor con sesión vigente, o ``None`` si quien llama es un cliente.
+
+    Args:
+        request: petición en curso.
+        auth: servicio de autenticación.
+
+    Returns:
+        El usuario de la sesión vigente, o ``None`` si no hay sesión.
+    """
+    try:
+        return auth.authenticate(request.cookies.get(SESSION_COOKIE)).user
+    except NotAuthenticated:
+        return None
+
+
+def get_client_service(session: Annotated[Session, Depends(get_session)]) -> ClientService:
+    """Arma el servicio de clientes con sus repositorios.
+
+    Args:
+        session: sesión de la petición.
+
+    Returns:
+        El servicio de clientes.
+    """
+    return ClientService(
+        projects=SqlProjectRepository(session), clients=SqlClientRepository(session)
+    )
+
+
+def get_follow_up_service(session: Annotated[Session, Depends(get_session)]) -> FollowUpService:
+    """Arma el servicio de seguimiento de clientes con sus repositorios.
+
+    Args:
+        session: sesión de la petición.
+
+    Returns:
+        El servicio de seguimiento.
+    """
+    return FollowUpService(
+        projects=SqlProjectRepository(session),
+        clients=SqlClientRepository(session),
+        follow_up=SqlFollowUpRepository(session),
+    )
