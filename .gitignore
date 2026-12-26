@@ -33,3 +33,6 @@ Thumbs.db
 
 # Instantánea de demostración (sin datos de personas): sí se versiona
 !version_1/demo/*.db
+
+# Binarios de apoyo descargados (Cloud SQL Auth Proxy)
+version_1/tools/
