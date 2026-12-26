@@ -50,7 +50,15 @@ Para que se ejecuten solas al hacer commit: `pre-commit install` (una vez, desde
 |---|---|
 | `fastapi`, `uvicorn` | Framework web y servidor ASGI |
 | `pydantic-settings` | Configuración tipada desde `.env` |
-| `sqlalchemy`, `alembic` | Acceso a datos y migraciones (SQLite hoy, PostgreSQL mañana) |
+| `sqlalchemy`, `alembic`, `psycopg` | Acceso a datos y migraciones (SQLite en local, PostgreSQL / Cloud SQL en la nube) |
 | `argon2-cffi` | Hash Argon2id de las claves de los usuarios |
 | `pytest`, `pytest-cov`, `httpx2` | Pruebas, cobertura y cliente HTTP de `TestClient` |
 | `ruff`, `mypy`, `pre-commit` | Formato y análisis, tipos y ganchos de commit |
+
+## Probar contra PostgreSQL (sin Docker)
+
+El portal y sus 16 migraciones funcionan sobre SQLite y sobre PostgreSQL; el motor sale de `DATABASE_URL`.
+Para validar en PostgreSQL en local: `pip install -e ".[dev]"` (incluye `pgserver`, un PostgreSQL embebido),
+levantar un servidor con `pgserver.get_server(<carpeta>)` y correr las pruebas con
+`TEST_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:<puerto>/postgres pytest`. Cada prueba crea y
+borra su propia base. Sin esa variable las pruebas usan SQLite.

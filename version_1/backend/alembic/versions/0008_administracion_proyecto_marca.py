@@ -18,6 +18,12 @@ Create Date: 2026-12-01 09:00:00.000000
 import sqlalchemy as sa
 from alembic import op
 
+from app.infrastructure.db.migration_support import (
+    batch_recreate_mode,
+    create_audit_log_triggers,
+    drop_audit_log_triggers,
+)
+
 revision = "0008"
 down_revision = "0007"
 branch_labels = None
@@ -35,27 +41,10 @@ ADMIN_ROLE_INSERT = (
     "('admin', 'Administrador', "
     "'Edita los datos del proyecto, de la inmobiliaria y de su marca.')"
 )
-AUDIT_LOG_TRIGGERS = {
-    "audit_log_no_update": "UPDATE",
-    "audit_log_no_delete": "DELETE",
-}
-
-
-def _drop_triggers() -> None:
-    for name in AUDIT_LOG_TRIGGERS:
-        op.execute(f"DROP TRIGGER IF EXISTS {name}")
-
-
-def _create_triggers() -> None:
-    for name, operation in AUDIT_LOG_TRIGGERS.items():
-        op.execute(
-            f"CREATE TRIGGER {name} BEFORE {operation} ON audit_log "
-            "BEGIN SELECT RAISE(ABORT, 'audit_log es de solo inserción'); END"
-        )
 
 
 def _replace_check(actions: str) -> None:
-    with op.batch_alter_table("audit_log", schema=None, recreate="always") as batch_op:
+    with op.batch_alter_table("audit_log", schema=None, recreate=batch_recreate_mode()) as batch_op:
         batch_op.drop_constraint(op.f(CHECK_NAME), type_="check")
         batch_op.create_check_constraint("action", f"action IN ({actions})")
 
@@ -80,7 +69,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("user_id", "role_id", name=op.f("pk_user_roles")),
     )
     op.execute("INSERT INTO user_roles (user_id, role_id) SELECT id, role_id FROM users")
-    with op.batch_alter_table("users", schema=None, recreate="always") as batch_op:
+    with op.batch_alter_table("users", schema=None, recreate=batch_recreate_mode()) as batch_op:
         batch_op.drop_constraint(op.f("fk_users_role_id_roles"), type_="foreignkey")
         batch_op.drop_column("role_id")
     op.execute(ADMIN_ROLE_INSERT)
@@ -93,19 +82,19 @@ def upgrade() -> None:
         batch_op.add_column(sa.Column("sales_phone", sa.String(length=15), nullable=True))
         batch_op.add_column(sa.Column("sales_whatsapp", sa.String(length=15), nullable=True))
 
-    _drop_triggers()
+    drop_audit_log_triggers()
     _replace_check(NEW_ACTIONS)
-    _create_triggers()
+    create_audit_log_triggers()
 
 
 def downgrade() -> None:
     # Se pierden el rol de administrador, la marca extra, los teléfonos de la sala de ventas y
     # las acciones nuevas de la bitácora (los triggers están quitados mientras tanto). Cada
     # usuario conserva el rol de agente. Solo se usa en desarrollo.
-    _drop_triggers()
+    drop_audit_log_triggers()
     op.execute(f"DELETE FROM audit_log WHERE action IN ({NEW_ACTION_NAMES})")
     _replace_check(OLD_ACTIONS)
-    _create_triggers()
+    create_audit_log_triggers()
 
     with op.batch_alter_table("projects", schema=None) as batch_op:
         batch_op.drop_column("sales_whatsapp")
@@ -118,7 +107,7 @@ def downgrade() -> None:
     with op.batch_alter_table("users", schema=None) as batch_op:
         batch_op.add_column(sa.Column("role_id", sa.Integer(), nullable=True))
     op.execute(f"UPDATE users SET role_id = (SELECT id FROM roles WHERE code = '{AGENT_ROLE}')")
-    with op.batch_alter_table("users", schema=None, recreate="always") as batch_op:
+    with op.batch_alter_table("users", schema=None, recreate=batch_recreate_mode()) as batch_op:
         batch_op.alter_column("role_id", existing_type=sa.Integer(), nullable=False)
         batch_op.create_foreign_key(
             batch_op.f("fk_users_role_id_roles"), "roles", ["role_id"], ["id"], ondelete="RESTRICT"

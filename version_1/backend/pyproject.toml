@@ -11,7 +11,8 @@ dependencies = [
     "fastapi",              # framework web y documentación OpenAPI
     "uvicorn[standard]",    # servidor ASGI
     "pydantic-settings",    # configuración tipada desde .env
-    "sqlalchemy>=2.0",      # acceso a datos (SQLite hoy, PostgreSQL mañana)
+    "sqlalchemy>=2.0",      # acceso a datos (SQLite en local, PostgreSQL en la nube)
+    "psycopg[binary]",      # controlador de PostgreSQL (Cloud SQL)
     "alembic",              # migraciones del esquema
     "argon2-cffi",          # hash seguro de claves de usuarios
     "python-multipart",     # recibe los archivos (plano y DXF) del formulario de tipologías
@@ -31,6 +32,7 @@ dev = [
     "ruff",
     "mypy",
     "pre-commit",
+    "pgserver",             # PostgreSQL embebido: valida migraciones y pruebas sin Docker
 ]
 
 [tool.setuptools.packages.find]

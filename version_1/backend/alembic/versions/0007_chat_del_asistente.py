@@ -14,6 +14,12 @@ Create Date: 2026-11-25 09:00:00.000000
 import sqlalchemy as sa
 from alembic import op
 
+from app.infrastructure.db.migration_support import (
+    batch_recreate_mode,
+    create_audit_log_triggers,
+    drop_audit_log_triggers,
+)
+
 revision = "0007"
 down_revision = "0006"
 branch_labels = None
@@ -23,27 +29,10 @@ CHECK_NAME = "ck_audit_log_action"
 OLD_ACTIONS = "'login', 'logout', 'login_failed', 'typology_created'"
 NEW_ACTIONS = f"{OLD_ACTIONS}, 'render_requested', 'render_added'"
 NEW_ACTION_NAMES = "'render_requested', 'render_added'"
-AUDIT_LOG_TRIGGERS = {
-    "audit_log_no_update": "UPDATE",
-    "audit_log_no_delete": "DELETE",
-}
-
-
-def _drop_triggers() -> None:
-    for name in AUDIT_LOG_TRIGGERS:
-        op.execute(f"DROP TRIGGER IF EXISTS {name}")
-
-
-def _create_triggers() -> None:
-    for name, operation in AUDIT_LOG_TRIGGERS.items():
-        op.execute(
-            f"CREATE TRIGGER {name} BEFORE {operation} ON audit_log "
-            "BEGIN SELECT RAISE(ABORT, 'audit_log es de solo inserción'); END"
-        )
 
 
 def _replace_check(actions: str) -> None:
-    with op.batch_alter_table("audit_log", schema=None, recreate="always") as batch_op:
+    with op.batch_alter_table("audit_log", schema=None, recreate=batch_recreate_mode()) as batch_op:
         batch_op.drop_constraint(op.f(CHECK_NAME), type_="check")
         batch_op.create_check_constraint("action", f"action IN ({actions})")
 
@@ -92,21 +81,21 @@ def upgrade() -> None:
     )
     with op.batch_alter_table("room_chat_messages", schema=None) as batch_op:
         batch_op.create_index("ix_room_chat_messages_room_id", ["room_id"], unique=False)
-    _drop_triggers()
+    drop_audit_log_triggers()
     _replace_check(NEW_ACTIONS)
-    _create_triggers()
+    create_audit_log_triggers()
 
 
 def downgrade() -> None:
     # Se pierden las acciones nuevas de la bitácora, el chat y las imágenes que aún eran
     # borradores (los triggers están quitados mientras tanto). Solo se usa en desarrollo.
-    _drop_triggers()
+    drop_audit_log_triggers()
     op.execute(f"DELETE FROM audit_log WHERE action IN ({NEW_ACTION_NAMES})")
     _replace_check(OLD_ACTIONS)
-    _create_triggers()
+    create_audit_log_triggers()
     with op.batch_alter_table("room_chat_messages", schema=None) as batch_op:
         batch_op.drop_index("ix_room_chat_messages_room_id")
     op.drop_table("room_chat_messages")
-    op.execute("DELETE FROM room_renders WHERE in_options = 0")
+    op.execute("DELETE FROM room_renders WHERE NOT in_options")
     with op.batch_alter_table("room_renders", schema=None) as batch_op:
         batch_op.drop_column("in_options")

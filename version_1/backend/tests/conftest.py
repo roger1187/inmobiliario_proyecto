@@ -1,3 +1,5 @@
+import os
+import uuid
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -5,6 +7,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.application.user_service import UserService
@@ -22,6 +26,9 @@ from tests.test_typologies_api import CODE, post_typology
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 MOCKUP_DATA_JS = VERSION_DIR.parent / "js" / "data.js"
 CREDENTIALS = {"username": "rcaceres", "password": "123456"}
+# Si existe, las pruebas usan una base PostgreSQL temporal por prueba en ese servidor
+# (por ejemplo ``postgresql+psycopg://postgres@127.0.0.1:5432/postgres``); si no, SQLite.
+POSTGRES_TEST_URL_VARIABLE = "TEST_DATABASE_URL"
 
 
 def alembic_config(database_url: str) -> Config:
@@ -33,16 +40,33 @@ def alembic_config(database_url: str) -> Config:
 
 
 @pytest.fixture
-def settings(tmp_path: Path) -> Settings:
-    """Ajustes de prueba con una base SQLite temporal y sin leer el .env real."""
-    return Settings(
+def settings(tmp_path: Path) -> Iterator[Settings]:
+    """Ajustes de prueba con una base temporal (SQLite o PostgreSQL) y sin leer el .env real."""
+    server_url = os.environ.get(POSTGRES_TEST_URL_VARIABLE)
+    if server_url is None:
+        database_url = f"sqlite:///{tmp_path / 'test.db'}"
+    else:
+        database_name = f"test_{uuid.uuid4().hex}"
+        _run_on_server(server_url, f'CREATE DATABASE "{database_name}"')
+        database_url = make_url(server_url).set(database=database_name).render_as_string(False)
+    yield Settings(
         _env_file=None,
-        database_url=f"sqlite:///{tmp_path / 'test.db'}",
+        database_url=database_url,
         plans_dir=tmp_path / "plans",
         renders_dir=tmp_path / "renders",
         brand_dir=tmp_path / "brand",
         image_provider=ImageProvider.FAKE,
     )
+    if server_url is not None:
+        _run_on_server(server_url, f'DROP DATABASE IF EXISTS "{database_name}" WITH (FORCE)')
+
+
+def _run_on_server(server_url: str, statement: str) -> None:
+    """Ejecuta una sentencia de administración (crear o borrar una base) en el servidor."""
+    engine = create_engine(server_url, isolation_level="AUTOCOMMIT")
+    with engine.connect() as connection:
+        connection.execute(text(statement))
+    engine.dispose()
 
 
 @pytest.fixture

@@ -11,6 +11,11 @@ Create Date: 2026-11-22 16:33:15.036467
 import sqlalchemy as sa
 from alembic import op
 
+from app.infrastructure.db.migration_support import (
+    create_audit_log_triggers,
+    drop_audit_log_triggers,
+)
+
 revision = "0003"
 down_revision = "0002"
 branch_labels = None
@@ -21,12 +26,6 @@ AGENT_ROLE_INSERT = (
     "('real_estate_agent', 'Agente inmobiliario', "
     "'Gestiona las opciones, publica y da seguimiento a clientes de su inmobiliaria.')"
 )
-# La bitácora es de solo inserción: la base rechaza modificar o borrar sus filas.
-# (Sintaxis de SQLite; en PostgreSQL se reemplaza por un trigger equivalente.)
-AUDIT_LOG_TRIGGERS = {
-    "audit_log_no_update": "UPDATE",
-    "audit_log_no_delete": "DELETE",
-}
 
 
 def upgrade() -> None:
@@ -151,16 +150,11 @@ def upgrade() -> None:
         batch_op.create_index(
             "ix_audit_log_user_id_created_at", ["user_id", "created_at"], unique=False
         )
-    for name, operation in AUDIT_LOG_TRIGGERS.items():
-        op.execute(
-            f"CREATE TRIGGER {name} BEFORE {operation} ON audit_log "
-            "BEGIN SELECT RAISE(ABORT, 'audit_log es de solo inserción'); END"
-        )
+    create_audit_log_triggers()
 
 
 def downgrade() -> None:
-    for name in AUDIT_LOG_TRIGGERS:
-        op.execute(f"DROP TRIGGER {name}")
+    drop_audit_log_triggers()
     with op.batch_alter_table("audit_log", schema=None) as batch_op:
         batch_op.drop_index("ix_audit_log_user_id_created_at")
         batch_op.drop_index("ix_audit_log_session_id")

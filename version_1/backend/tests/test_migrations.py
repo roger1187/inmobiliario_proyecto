@@ -29,12 +29,18 @@ TABLES = {
     "user_sessions",
     "audit_log",
 }
+_AUDIT_TRIGGERS_QUERY = {
+    "sqlite": "SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'audit_log'",
+    "postgresql": (
+        "SELECT tgname FROM pg_trigger WHERE tgrelid = 'audit_log'::regclass AND NOT tgisinternal"
+    ),
+}
 INSERT_AGENCY = "INSERT INTO real_estate_agencies (slug, name) VALUES ('a', 'A')"
 INSERT_PROJECT = (
     "INSERT INTO projects (slug, name, address, agency_id, status, floors, bedrooms_label,"
     " from_area, from_price_pen, sales_hours, financing, amenities_json, public_url,"
     " registration_required) VALUES ('p', 'P', 'a', 1, 's', 1, '1', 1, 1, 'h', 'f',"
-    " '[]', 'u', 1)"
+    " '[]', 'u', TRUE)"
 )
 
 
@@ -60,7 +66,7 @@ def test_agency_migration_keeps_the_agency_of_existing_projects(settings: Settin
                 "INSERT INTO projects (slug, name, address, agency, status, floors,"
                 " bedrooms_label, from_area, from_price_pen, sales_hours, financing,"
                 " amenities_json, public_url, registration_required) VALUES ('magna', 'Magna',"
-                " 'a', 'Dkasa', 's', 1, '1', 1, 1, 'h', 'f', '[]', 'u', 1)"
+                " 'a', 'Dkasa', 's', 1, '1', 1, 1, 'h', 'f', '[]', 'u', TRUE)"
             )
         )
 
@@ -137,7 +143,7 @@ def test_roles_migration_keeps_each_users_role_and_downgrade_restores_it(
         connection.execute(
             text(
                 "INSERT INTO users (role_id, agency_id, username, password_hash, display_name,"
-                " is_active) VALUES (1, 1, 'rcaceres', 'x', 'R', 1)"
+                " is_active) VALUES (1, 1, 'rcaceres', 'x', 'R', TRUE)"
             )
         )
 
@@ -180,7 +186,7 @@ CLIENT_TABLES = {
 INSERT_CLIENT = (
     "INSERT INTO clients (project_id, dni, first_name, email, phone, access_token,"
     " consent_accepted, registration_channel) VALUES (1, :dni, 'Ana', 'a@x.pe', '999999999',"
-    " :token, 1, 'web')"
+    " :token, TRUE, 'web')"
 )
 
 
@@ -265,7 +271,7 @@ def test_visit_made_by_an_agent_is_kept_but_marked(settings: Settings) -> None:
     engine, _ = _migrated_with_project(settings)
     with engine.begin() as connection:
         connection.execute(text(INSERT_CLIENT), {"dni": "70000001", "token": "t1"})
-        connection.execute(text("INSERT INTO client_visits (client_id, is_first) VALUES (1, 1)"))
+        connection.execute(text("INSERT INTO client_visits (client_id, is_first) VALUES (1, TRUE)"))
         own = connection.execute(
             text("SELECT count(*) FROM client_visits WHERE agent_user_id IS NULL")
         ).scalar_one()
@@ -280,9 +286,7 @@ def test_follow_up_migration_downgrades_and_keeps_the_audit_triggers(settings: S
     assert {"clients", "audit_log"} <= names
     assert not names & {"client_contacts", "insights", "insight_runs", "client_tasks"}
     with engine.connect() as connection:
-        triggers = connection.execute(
-            text("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'audit_log'")
-        ).scalars()
+        triggers = connection.execute(text(_AUDIT_TRIGGERS_QUERY[engine.dialect.name])).scalars()
         assert set(triggers) == {"audit_log_no_update", "audit_log_no_delete"}
     engine.dispose()
 

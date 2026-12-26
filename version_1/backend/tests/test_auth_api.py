@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.infrastructure.db.models import AuditLogModel, UserModel, UserSessionModel
@@ -98,7 +98,8 @@ def test_the_database_keeps_the_session_and_the_audit_trail(
         ("login", user.id, session.id),
         ("logout", user.id, session.id),
     ]
-    stored = db_session.execute(text("SELECT group_concat(detail_json) FROM audit_log")).scalar()
+    details = db_session.scalars(select(AuditLogModel.detail_json))
+    stored = " ".join(str(detail) for detail in details)
     assert "rcaceres" not in str(stored)
     assert "mala" not in str(stored)
 

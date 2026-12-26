@@ -14,6 +14,12 @@ Create Date: 2026-12-08 10:00:00.000000
 import sqlalchemy as sa
 from alembic import op
 
+from app.infrastructure.db.migration_support import (
+    batch_recreate_mode,
+    create_audit_log_triggers,
+    drop_audit_log_triggers,
+)
+
 revision = "0010"
 down_revision = "0009"
 branch_labels = None
@@ -27,27 +33,10 @@ OLD_ACTIONS = (
 )
 NEW_ACTION_NAMES = "'room_scene_saved'"
 NEW_ACTIONS = f"{OLD_ACTIONS}, {NEW_ACTION_NAMES}"
-AUDIT_LOG_TRIGGERS = {
-    "audit_log_no_update": "UPDATE",
-    "audit_log_no_delete": "DELETE",
-}
-
-
-def _drop_triggers() -> None:
-    for name in AUDIT_LOG_TRIGGERS:
-        op.execute(f"DROP TRIGGER IF EXISTS {name}")
-
-
-def _create_triggers() -> None:
-    for name, operation in AUDIT_LOG_TRIGGERS.items():
-        op.execute(
-            f"CREATE TRIGGER {name} BEFORE {operation} ON audit_log "
-            "BEGIN SELECT RAISE(ABORT, 'audit_log es de solo inserción'); END"
-        )
 
 
 def _replace_check(actions: str) -> None:
-    with op.batch_alter_table("audit_log", schema=None, recreate="always") as batch_op:
+    with op.batch_alter_table("audit_log", schema=None, recreate=batch_recreate_mode()) as batch_op:
         batch_op.drop_constraint(op.f(CHECK_NAME), type_="check")
         batch_op.create_check_constraint("action", f"action IN ({actions})")
 
@@ -97,18 +86,18 @@ def upgrade() -> None:
         batch_op.add_column(
             sa.Column("outdated", sa.Boolean(), server_default=sa.false(), nullable=False)
         )
-    _drop_triggers()
+    drop_audit_log_triggers()
     _replace_check(NEW_ACTIONS)
-    _create_triggers()
+    create_audit_log_triggers()
 
 
 def downgrade() -> None:
     # Se pierden las escenas, la marca de opciones desactualizadas y las entradas nuevas de la
     # bitácora (los triggers están quitados mientras tanto). Solo se usa en desarrollo.
-    _drop_triggers()
+    drop_audit_log_triggers()
     op.execute(f"DELETE FROM audit_log WHERE action IN ({NEW_ACTION_NAMES})")
     _replace_check(OLD_ACTIONS)
-    _create_triggers()
+    create_audit_log_triggers()
     with op.batch_alter_table("room_renders", schema=None) as batch_op:
         batch_op.drop_column("outdated")
     op.drop_table("room_scenes")
