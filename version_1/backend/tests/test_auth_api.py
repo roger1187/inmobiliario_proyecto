@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -20,11 +22,13 @@ def test_login_returns_the_user_and_sets_an_httponly_cookie(auth_client: TestCli
         "roles": ["real_estate_agent"],
         "is_admin": False,
         "agency": "dkasa",
+        "idle_timeout_minutes": 30,
     }
     cookie = response.headers["set-cookie"].lower()
     assert f"{COOKIE}=" in cookie
     assert "httponly" in cookie
     assert "samesite=lax" in cookie
+    assert "max-age" not in cookie  # no hay tope: la vence el servidor por inactividad
     assert "password" not in response.text.lower()
 
 
@@ -104,6 +108,24 @@ def test_a_deactivated_user_cannot_log_in(auth_client: TestClient, db_session: S
         db_session.scalars(select(UserModel)).one().is_active = False
 
     assert auth_client.post("/api/v1/auth/login", json=CREDENTIALS).status_code == 401
+
+
+def test_an_idle_session_is_rejected_and_activity_renews_it(
+    auth_client: TestClient, db_session: Session
+) -> None:
+    auth_client.post("/api/v1/auth/login", json=CREDENTIALS)
+    with db_session.begin():
+        row = db_session.scalars(select(UserSessionModel)).one()
+        row.expires_at = datetime.now(UTC) + timedelta(minutes=1)
+
+    assert auth_client.get("/api/v1/auth/me").status_code == 200  # la actividad la renueva
+
+    with db_session.begin():
+        row = db_session.scalars(select(UserSessionModel)).one()
+        assert row.expires_at.replace(tzinfo=UTC) > datetime.now(UTC) + timedelta(minutes=20)
+        row.expires_at = datetime.now(UTC) - timedelta(seconds=1)  # pasó el tiempo sin actividad
+
+    assert auth_client.get("/api/v1/auth/me").status_code == 401
 
 
 def test_a_user_changes_their_own_password(agent_client: TestClient) -> None:

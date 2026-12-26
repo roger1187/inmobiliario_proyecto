@@ -108,6 +108,15 @@ const UsersPanel = (() => {
     return `<span class="state state-none">Inactivo</span>${since}`;
   }
 
+  const formatDateTime = (iso) => new Date(iso).toLocaleString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+  /** Último inicio de sesión y última actividad en el portal («Nunca» si todavía no ingresó). */
+  function lastAccessHtml(user) {
+    if (!user.last_login_at) return "Nunca";
+    const activity = user.last_activity_at ? `<br><small>Actividad: ${formatDateTime(user.last_activity_at)}</small>` : "";
+    return `${formatDateTime(user.last_login_at)}${activity}`;
+  }
+
   function actionsHtml(user) {
     const removable = user.profile !== "admin" && user.is_active;
     const title = user.profile === "admin" ? MESSAGES.removeAdmin : MESSAGES.removeLabel(user.display_name);
@@ -127,12 +136,13 @@ const UsersPanel = (() => {
       <td>${PROFILE[user.profile]}</td>
       <td>${text(project)}</td>
       <td>${stateHtml(user)}</td>
+      <td>${lastAccessHtml(user)}</td>
       <td>${actionsHtml(user)}</td>
     </tr>`;
   }
 
   function renderList() {
-    el("usr-rows").innerHTML = users.map(rowHtml).join("") || '<tr><td colspan="8">Todavía no hay trabajadores registrados.</td></tr>';
+    el("usr-rows").innerHTML = users.map(rowHtml).join("") || '<tr><td colspan="9">Todavía no hay trabajadores registrados.</td></tr>';
   }
 
   // --- Formulario ---

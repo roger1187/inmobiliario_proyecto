@@ -35,7 +35,7 @@ class AuthService:
         sessions: SessionRepository,
         audit: AuditLogService,
         hasher: PasswordHasher,
-        session_ttl: timedelta,
+        session_idle: timedelta,
         clock: Callable[[], datetime] = _utc_now,
     ) -> None:
         """Crea el servicio.
@@ -45,14 +45,14 @@ class AuthService:
             sessions: repositorio de sesiones.
             audit: bitácora de cambios.
             hasher: verifica las claves.
-            session_ttl: cuánto dura una sesión.
+            session_idle: cuánto puede pasar una sesión sin actividad antes de vencer.
             clock: devuelve la hora actual en UTC (se inyecta en las pruebas).
         """
         self._users = users
         self._sessions = sessions
         self._audit = audit
         self._hasher = hasher
-        self._session_ttl = session_ttl
+        self._session_idle = session_idle
         self._clock = clock
         self._dummy_hash = hasher.hash(DUMMY_PASSWORD)
 
@@ -97,7 +97,7 @@ class AuthService:
 
         now = self._clock()
         token = secrets.token_urlsafe(TOKEN_BYTES)
-        expires_at = now + self._session_ttl
+        expires_at = now + self._session_idle
         session_id = self._sessions.add(
             user_id=credentials.user.id,
             token_hash=_hash_token(token),
@@ -125,11 +125,12 @@ class AuthService:
             La sesión vigente, con su usuario.
 
         Raises:
-            NotAuthenticated: si no hay token o la sesión no existe, venció o fue revocada.
+            NotAuthenticated: si no hay token o la sesión no existe, pasó mucho tiempo sin
+                actividad o fue revocada.
         """
         if not token:
             raise NotAuthenticated
-        session = self._sessions.get_active(_hash_token(token), self._clock())
+        session = self._sessions.get_active(_hash_token(token), self._clock(), self._session_idle)
         if session is None:
             raise NotAuthenticated
         return session
@@ -176,7 +177,7 @@ class AuthService:
         """
         if not token:
             return
-        session = self._sessions.get_active(_hash_token(token), self._clock())
+        session = self._sessions.get_active(_hash_token(token), self._clock(), self._session_idle)
         if session is None:
             return
         self._sessions.revoke(session.id, self._clock())

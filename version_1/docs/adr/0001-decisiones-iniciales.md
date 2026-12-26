@@ -54,7 +54,7 @@ Cambiar cualquiera de estas decisiones no exige reescribir capas: los adaptadore
 
 ## Login real de agentes (migración `0004`)
 - **`users.phone`** (opcional, 9 a 15 dígitos) y correo con formato validado.
-- **Rutas:** `POST /api/v1/auth/login` (crea la sesión y entrega la cookie `portal_session`: `HttpOnly`, `SameSite=Lax`, `Secure` en producción), `POST /api/v1/auth/logout` (revoca la sesión y borra la cookie) y `GET /api/v1/auth/me`. La duración de la sesión sale de `SESSION_TTL_HOURS` (12 por omisión).
+- **Rutas:** `POST /api/v1/auth/login` (crea la sesión y entrega la cookie `portal_session`: `HttpOnly`, `SameSite=Lax`, `Secure` en producción), `POST /api/v1/auth/logout` (revoca la sesión y borra la cookie) y `GET /api/v1/auth/me`. La sesión no tiene tope de duración: vence tras `SESSION_IDLE_MINUTES` (30 por omisión) sin actividad, y cada petición la renueva; la cookie dura hasta cerrar el navegador.
 - **Respuesta genérica:** usuario inexistente, desactivado o clave incorrecta devuelven el mismo `401` con el mismo mensaje, y un usuario inexistente igual cuesta una verificación de clave (sin diferencia de tiempo evidente).
 - **Token:** se genera con una fuente criptográfica y solo se guarda su hash SHA-256 en `user_sessions`. La IP se guarda enmascarada (`192.168.1.x`).
 - **Bitácora:** `login` y `logout` con usuario y sesión; `login_failed` sin usuario ni nombre escrito.

@@ -1,7 +1,7 @@
 """Dobles en memoria de repositorios y del hasher, para probar los servicios sin base de datos."""
 
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from app.domain.enums import RoleCode
 from app.domain.errors import UserNotFound
@@ -107,7 +107,7 @@ class FakeSessions:
         }
         return session_id
 
-    def get_active(self, token_hash: str, now: datetime) -> ActiveSession | None:
+    def get_active(self, token_hash: str, now: datetime, idle: timedelta) -> ActiveSession | None:
         for session_id, row in self.rows.items():
             expires_at = row["expires_at"]
             assert isinstance(expires_at, datetime)
@@ -115,6 +115,7 @@ class FakeSessions:
                 user = next(
                     c.user for c in self._users.credentials.values() if c.user.id == row["user_id"]
                 )
+                row["expires_at"] = now + idle
                 return ActiveSession(session_id, user)
         return None
 

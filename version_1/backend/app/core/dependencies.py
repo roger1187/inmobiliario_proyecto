@@ -311,7 +311,7 @@ def get_auth_service(
         sessions=SqlSessionRepository(session),
         audit=AuditLogService(SqlAuditLogRepository(session)),
         hasher=Argon2PasswordHasher(),
-        session_ttl=timedelta(hours=settings.session_ttl_hours),
+        session_idle=timedelta(minutes=settings.session_idle_minutes),
     )
 
 

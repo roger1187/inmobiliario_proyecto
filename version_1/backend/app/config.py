@@ -90,7 +90,8 @@ class Settings(BaseSettings):
         smtp_sender: dirección que aparece como remitente.
         smtp_starttls: si se cifra la conexión con STARTTLS (lo habitual en el puerto 587).
         log_level: nivel de logging.
-        session_ttl_hours: horas que dura una sesión de agente.
+        session_idle_minutes: minutos sin actividad tras los cuales la sesión se cierra; cada
+            petición la renueva, así que no hay un tope que corte a quien trabaja.
         initial_agent_username: usuario del primer agente (lo usa ``scripts.create_agent``).
         initial_agent_password: clave del primer agente; nunca se muestra en logs.
     """
@@ -132,7 +133,7 @@ class Settings(BaseSettings):
     smtp_sender: str = ""
     smtp_starttls: bool = True
     log_level: str = "INFO"
-    session_ttl_hours: int = 12
+    session_idle_minutes: int = Field(default=30, ge=1)
     initial_agent_username: str = ""
     initial_agent_password: SecretStr = SecretStr("")
 

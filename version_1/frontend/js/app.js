@@ -477,10 +477,10 @@ const LOGIN_ERRORS = {
   network: "No hay conexión con el servidor.",
 };
 
-let currentSession = null; // { user: nombre de usuario, name: nombre para mostrar, isAdmin }
+let currentSession = null; // { user: nombre de usuario, name: nombre para mostrar, isAdmin, idleMinutes }
 
 const getSession = () => currentSession;
-const sessionFrom = (u) => ({ user: u.username, name: u.display_name, isAdmin: !!u.is_admin });
+const sessionFrom = (u) => ({ user: u.username, name: u.display_name, isAdmin: !!u.is_admin, idleMinutes: u.idle_timeout_minutes });
 
 // Pregunta al servidor si hay una sesión vigente (por ejemplo, al recargar la página).
 async function loadSession() {
@@ -508,8 +508,10 @@ function gate() {
   $("app").hidden = !session;
   if (session) {
     $("user-chip").textContent = session.name;
+    IdleWatch.start(session.idleMinutes);
     route();
   } else {
+    IdleWatch.stop();
     $("login-user").focus({ preventScroll: true });
   }
 }
@@ -557,6 +559,89 @@ $("btn-logout").addEventListener("click", async () => {
   $("login-user").value = "";
   gate();
 });
+
+// --- Cierre por inactividad ---
+// El servidor es quien manda: vence la sesión tras IDLE minutos sin peticiones (SESSION_IDLE_MINUTES
+// en el .env) y cada petición la renueva. Esto solo avisa antes y lleva al inicio de sesión; mientras
+// la persona usa la pantalla, avisa al servidor (GET /auth/me) para que no la cierre por error.
+const IdleWatch = (() => {
+  const ACTIVITY_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"];
+  const CHECK_MS = 15000;
+  const WARNING_MS = 60000;
+  const MESSAGES = {
+    warning: "Tu sesión se cerrará en un minuto por inactividad.",
+    closed: "Tu sesión se cerró por inactividad. Inicia sesión de nuevo.",
+  };
+  let idleMs = 0;
+  let lastActivity = 0;
+  let lastPing = 0;
+  let timer = null;
+
+  const markActivity = () => {
+    lastActivity = Date.now();
+    $("idle-warning").hidden = true;
+  };
+
+  // Avisa al servidor de que la persona sigue aquí; si ya la cerró, termina la sesión en pantalla.
+  async function ping() {
+    lastPing = Date.now();
+    try {
+      const response = await fetch(`${AUTH_URL}/me`);
+      if (response.status === 401) expire();
+    } catch {
+      // Sin conexión: no se cierra nada; se reintenta más adelante.
+    }
+  }
+
+  function expire() {
+    stop();
+    currentSession = null;
+    $("login-user").value = "";
+    gate();
+    $("login-error").textContent = MESSAGES.closed;
+    $("login-error").hidden = false;
+  }
+
+  async function check() {
+    const idleFor = Date.now() - lastActivity;
+    if (idleFor >= idleMs) {
+      try {
+        await fetch(`${AUTH_URL}/logout`, { method: "POST" });
+      } catch {
+        // Sin conexión: el servidor la vence solo.
+      }
+      expire();
+    } else if (idleFor >= idleMs - WARNING_MS) {
+      $("idle-warning-text").textContent = MESSAGES.warning;
+      $("idle-warning").hidden = false;
+    } else if (lastActivity > lastPing && Date.now() - lastPing >= idleMs / 3) {
+      await ping();
+    }
+  }
+
+  function start(minutes) {
+    if (timer || !minutes) return;
+    idleMs = minutes * 60000;
+    lastActivity = lastPing = Date.now();
+    ACTIVITY_EVENTS.forEach((name) => window.addEventListener(name, markActivity, { passive: true, capture: true }));
+    timer = setInterval(check, CHECK_MS);
+  }
+
+  function stop() {
+    if (!timer) return;
+    clearInterval(timer);
+    timer = null;
+    ACTIVITY_EVENTS.forEach((name) => window.removeEventListener(name, markActivity, { capture: true }));
+    $("idle-warning").hidden = true;
+  }
+
+  $("idle-warning-keep").addEventListener("click", async () => {
+    markActivity();
+    await ping();
+  });
+
+  return { start, stop };
+})();
 
 // --- Cambiar la propia contraseña (cualquier usuario con sesión) ---
 

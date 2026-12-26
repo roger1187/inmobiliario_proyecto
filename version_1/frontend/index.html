@@ -255,7 +255,7 @@
       <p class="pj-alert pj-alert--warn" id="usr-warn" role="status" hidden></p>
       <p class="pj-alert" id="usr-error" role="alert" hidden></p>
       <div class="tbl-wrap"><table class="tbl" id="usr-table" aria-label="Trabajadores">
-        <thead><tr><th>Trabajador</th><th>DNI</th><th>Correo</th><th>Celular</th><th>Perfil</th><th>Proyecto</th><th>Estado</th><th class="usr-actions-h">Acciones</th></tr></thead>
+        <thead><tr><th>Trabajador</th><th>DNI</th><th>Correo</th><th>Celular</th><th>Perfil</th><th>Proyecto</th><th>Estado</th><th>Último acceso</th><th class="usr-actions-h">Acciones</th></tr></thead>
         <tbody id="usr-rows"></tbody>
       </table></div>
     </section>
@@ -800,6 +800,12 @@
   </div>
 
   <div class="cl-toast" id="cl-toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Aviso de cierre de sesión por inactividad (fuera de #app, como #cl-toast) -->
+  <div class="idle-warning" id="idle-warning" role="alert" hidden>
+    <span id="idle-warning-text"></span>
+    <button type="button" id="idle-warning-keep">Seguir conectado</button>
+  </div>
 
   <!-- Registro de clientes (lo abre el cliente o el agente) -->
   <dialog class="rg" id="reg" aria-labelledby="reg-title">

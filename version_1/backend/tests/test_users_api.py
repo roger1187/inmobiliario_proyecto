@@ -131,6 +131,19 @@ def test_the_admin_deactivates_a_worker_and_the_list_shows_the_date(
     assert admin_client.delete(f"{USERS}/9999").status_code == 404
 
 
+def test_the_list_shows_last_login_and_last_activity(admin_client: TestClient) -> None:
+    admin_client.get("/api/v1/auth/me")  # actividad en el portal
+    created = admin_client.post(USERS, json=NEW_USER).json()["user"]
+
+    listed = {u["username"]: u for u in admin_client.get(USERS).json()}
+
+    assert created["last_login_at"] is None  # nunca ha ingresado
+    assert listed["ana.perez"]["last_activity_at"] is None
+    admin = next(u for u in listed.values() if u["profile"] == "admin")
+    assert admin["last_login_at"] is not None
+    assert admin["last_activity_at"] is not None
+
+
 def test_a_worker_needs_a_phone_and_separate_names(admin_client: TestClient) -> None:
     for missing in ("phone", "first_name", "last_name"):
         body = {k: v for k, v in NEW_USER.items() if k != missing}

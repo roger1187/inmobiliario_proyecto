@@ -1,8 +1,9 @@
 """Repositorio SQL de usuarios."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -21,6 +22,7 @@ from app.infrastructure.db.models import (
     RealEstateAgencyModel,
     RoleModel,
     UserModel,
+    UserSessionModel,
 )
 
 
@@ -87,7 +89,7 @@ class SqlUserRepository:
             agency_slug: identificador de la inmobiliaria.
 
         Returns:
-            Sus usuarios, activos o no.
+            Sus usuarios, activos o no, con su última actividad en el portal.
         """
         models = self._session.scalars(
             select(UserModel)
@@ -95,7 +97,10 @@ class SqlUserRepository:
             .where(RealEstateAgencyModel.slug == agency_slug)
             .order_by(UserModel.display_name, UserModel.id)
         )
-        return [to_user(model) for model in models]
+        activity = self._last_activity_by_user()
+        return [
+            replace(to_user(model), last_activity_at=activity.get(model.id)) for model in models
+        ]
 
     def get(self, user_id: int) -> User | None:
         """Busca un usuario por su identificador.
@@ -221,6 +226,15 @@ class SqlUserRepository:
         """
         self._session.get_one(UserModel, user_id).password_hash = password_hash
 
+    def _last_activity_by_user(self) -> dict[int, datetime | None]:
+        """Última actividad (la más reciente de todas sus sesiones) de cada usuario."""
+        rows = self._session.execute(
+            select(UserSessionModel.user_id, func.max(UserSessionModel.last_seen_at)).group_by(
+                UserSessionModel.user_id
+            )
+        )
+        return {user_id: _as_utc(seen) for user_id, seen in rows}
+
     def _set_admin_role(self, model: UserModel, is_admin: bool) -> None:
         """Agrega o quita el rol de administrador, sin tocar el de agente."""
         admin = self._get_role(RoleCode.ADMIN)
@@ -292,4 +306,5 @@ def to_user(model: UserModel) -> User:
         first_name=model.first_name,
         last_name=model.last_name,
         deactivated_at=_as_utc(model.deactivated_at),
+        last_login_at=_as_utc(model.last_login_at),
     )

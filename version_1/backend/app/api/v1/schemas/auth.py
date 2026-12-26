@@ -30,13 +30,15 @@ class UserSchema(BaseModel):
     roles: list[RoleCode]
     is_admin: bool
     agency: str
+    idle_timeout_minutes: int
 
     @classmethod
-    def from_domain(cls, user: User) -> "UserSchema":
+    def from_domain(cls, user: User, idle_timeout_minutes: int) -> "UserSchema":
         """Convierte el usuario del dominio a su forma pública.
 
         Args:
             user: usuario del dominio.
+            idle_timeout_minutes: minutos sin actividad tras los cuales se cierra la sesión.
 
         Returns:
             El usuario listo para serializarse.
@@ -48,4 +50,5 @@ class UserSchema(BaseModel):
             roles=sorted(user.roles),
             is_admin=user.is_admin,
             agency=user.agency_slug,
+            idle_timeout_minutes=idle_timeout_minutes,
         )

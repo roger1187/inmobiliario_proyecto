@@ -1,6 +1,5 @@
 """Rutas de autenticación de agentes (sesión por cookie ``HttpOnly``)."""
 
-from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response, status
@@ -41,7 +40,8 @@ def login(
         settings: ajustes de la aplicación.
 
     Returns:
-        Los datos del usuario, con la cookie ``portal_session``; o un ``401`` genérico
+        Los datos del usuario, con la cookie ``portal_session`` (dura hasta cerrar el navegador;
+        el servidor la vence por inactividad); o un ``401`` genérico
         (el mismo mensaje para usuario inexistente y clave incorrecta).
     """
     client_ip = request.client.host if request.client else None
@@ -56,11 +56,12 @@ def login(
         return error_response(
             status.HTTP_401_UNAUTHORIZED, INVALID_CREDENTIALS_CODE, INVALID_CREDENTIALS_MESSAGE
         )
-    response = JSONResponse(UserSchema.from_domain(result.user).model_dump(mode="json"))
+    response = JSONResponse(
+        UserSchema.from_domain(result.user, settings.session_idle_minutes).model_dump(mode="json")
+    )
     response.set_cookie(
         SESSION_COOKIE,
         result.token,
-        max_age=int((result.expires_at - datetime.now(UTC)).total_seconds()),
         httponly=True,
         samesite="lax",
         secure=settings.app_env is AppEnv.PRODUCTION,
@@ -106,13 +107,17 @@ def change_password(
 
 
 @router.get("/me", response_model=UserSchema)
-def me(session: Annotated[ActiveSession, Depends(get_current_session)]) -> UserSchema:
+def me(
+    session: Annotated[ActiveSession, Depends(get_current_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> UserSchema:
     """Devuelve el usuario de la sesión vigente.
 
     Args:
-        session: sesión vigente.
+        session: sesión vigente (consultar esta ruta cuenta como actividad).
+        settings: ajustes de la aplicación.
 
     Returns:
-        Los datos del usuario.
+        Los datos del usuario y los minutos de inactividad que tolera la sesión.
     """
-    return UserSchema.from_domain(session.user)
+    return UserSchema.from_domain(session.user, settings.session_idle_minutes)

@@ -11,7 +11,7 @@ from app.domain.errors import InvalidContact, NotAuthenticated, WeakPassword
 from tests.fakes import FakeAuditLog, FakeHasher, FakeSessions, FakeUsers
 
 START = datetime(2026, 11, 23, 9, 0, tzinfo=UTC)
-TTL = timedelta(hours=12)
+IDLE = timedelta(minutes=30)
 
 
 class Clock:
@@ -35,7 +35,7 @@ class World:
             "rcaceres", "123456", "Roger Caceres", "dkasa", enforce_password_policy=False
         )
         self.auth = AuthService(
-            self.users, self.sessions, AuditLogService(self.audit), self.hasher, TTL, self.clock
+            self.users, self.sessions, AuditLogService(self.audit), self.hasher, IDLE, self.clock
         )
 
 
@@ -46,7 +46,7 @@ def test_login_with_valid_credentials_creates_a_session_and_logs_it() -> None:
 
     assert result is not None
     assert result.user.username == "rcaceres"
-    assert result.expires_at == START + TTL
+    assert result.expires_at == START + IDLE
     row = world.sessions.rows[result.session_id]
     assert row["token_hash"] != result.token  # solo se guarda el hash del token
     assert (row["ip_masked"], row["user_agent"]) == ("10.0.0.x", "Edge")
@@ -104,13 +104,27 @@ def test_authenticate_accepts_a_valid_token_and_rejects_the_rest() -> None:
             world.auth.authenticate(token)
 
 
-def test_a_session_expires_after_its_ttl() -> None:
+def test_a_session_expires_after_the_idle_time_without_activity() -> None:
     world = World()
     result = world.auth.login("rcaceres", "123456")
     assert result is not None
 
-    world.clock.now = START + TTL + timedelta(seconds=1)
+    world.clock.now = START + IDLE + timedelta(seconds=1)
 
+    with pytest.raises(NotAuthenticated):
+        world.auth.authenticate(result.token)
+
+
+def test_activity_renews_the_session_so_there_is_no_fixed_cap() -> None:
+    world = World()
+    result = world.auth.login("rcaceres", "123456")
+    assert result is not None
+
+    for _ in range(10):  # cinco horas de trabajo, con actividad cada 29 minutos
+        world.clock.now += IDLE - timedelta(minutes=1)
+        assert world.auth.authenticate(result.token).user.username == "rcaceres"
+
+    world.clock.now += IDLE + timedelta(seconds=1)
     with pytest.raises(NotAuthenticated):
         world.auth.authenticate(result.token)
 

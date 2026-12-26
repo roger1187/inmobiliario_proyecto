@@ -1,7 +1,7 @@
 """Interfaces de los repositorios que necesitan los servicios."""
 
 from collections.abc import Mapping, Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Protocol
 
 from app.domain.administration import AgencyUpdate, ProjectUpdate
@@ -562,7 +562,7 @@ class SessionRepository(Protocol):
         Args:
             user_id: dueño de la sesión.
             token_hash: hash del token de la cookie.
-            expires_at: vencimiento (UTC).
+            expires_at: vencimiento por inactividad (UTC).
             ip_masked: IP con el último tramo oculto.
             user_agent: navegador, recortado.
 
@@ -571,12 +571,14 @@ class SessionRepository(Protocol):
         """
         ...
 
-    def get_active(self, token_hash: str, now: datetime) -> ActiveSession | None:
-        """Busca una sesión vigente y marca su última actividad.
+    def get_active(self, token_hash: str, now: datetime, idle: timedelta) -> ActiveSession | None:
+        """Busca una sesión vigente, marca su última actividad y la renueva.
 
         Args:
             token_hash: hash del token de la cookie.
             now: momento actual (UTC).
+            idle: tiempo sin actividad que tolera la sesión; el vencimiento pasa a ser
+                ``now + idle``.
 
         Returns:
             La sesión si existe, no venció, no fue revocada y su usuario sigue activo.

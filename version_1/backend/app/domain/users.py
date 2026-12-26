@@ -58,6 +58,8 @@ class User:
     first_name: str | None = None
     last_name: str | None = None
     deactivated_at: datetime | None = None
+    last_login_at: datetime | None = None
+    last_activity_at: datetime | None = None
 
     @property
     def is_admin(self) -> bool:
@@ -89,7 +91,7 @@ class LoginResult:
         user: el usuario autenticado.
         session_id: identificador de la sesión creada.
         token: token en texto plano que viaja en la cookie (solo se guarda su hash).
-        expires_at: cuándo vence la sesión.
+        expires_at: cuándo vence la sesión si no hay actividad.
     """
 
     user: User

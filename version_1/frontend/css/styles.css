@@ -372,6 +372,9 @@ dialog label.check { display: flex; align-items: center; gap: 8px; }
 .pubbar .btn:disabled { background: var(--brand-tint); color: var(--text-2); opacity: 1; }
 
 .state { font-size: 13px; font-weight: 700; border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+.idle-warning { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 14px; max-width: min(94vw, 560px); padding: 12px 18px; border-radius: 12px; background: #fff7e6; color: #5c3b00; border: 1px solid #f0c36d; box-shadow: 0 12px 34px rgba(0, 0, 0, .3); font-size: 14px; font-weight: 600; }
+.idle-warning[hidden] { display: none; }
+.idle-warning button { flex: none; padding: 8px 14px; border-radius: 8px; border: 0; background: #5c3b00; color: #fff; font: inherit; cursor: pointer; }
 .state-none { background: var(--bg); color: var(--text-2); border: 1px solid var(--border); }
 .state-ok { background: #E4F3EB; color: #14663D; }
 .state-pending { background: var(--warn-bg); color: var(--warn-text); }

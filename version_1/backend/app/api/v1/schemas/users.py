@@ -66,6 +66,8 @@ class UserSchema(BaseModel):
     project_slug: str | None
     is_active: bool
     deactivated_at: datetime | None
+    last_login_at: datetime | None
+    last_activity_at: datetime | None
 
     @classmethod
     def from_domain(cls, user: User) -> "UserSchema":
@@ -90,6 +92,8 @@ class UserSchema(BaseModel):
             project_slug=user.project_slug,
             is_active=user.is_active,
             deactivated_at=user.deactivated_at,
+            last_login_at=user.last_login_at,
+            last_activity_at=user.last_activity_at,
         )
 
 
